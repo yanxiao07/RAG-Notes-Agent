@@ -164,8 +164,8 @@ Content-Type: application/json
 `text/event-stream`。事件依次为：
 
 - `started`：返回会话、assistant 消息、Provider 和模型标识。
-- `citation`：返回本轮检索到的引用快照；客户端可在文本未完成时先展示来源。
-- `delta`：返回回答文本增量。
+- `citation`：在首次使用该来源的 delta 前发送引用快照，每个编号最多一次。编号对应上下文位置，允许不连续，客户端以 citationIndex 关联来源。
+- `delta`：返回回答文本增量。citation 与 delta 可交替出现。知识库生成路径可能按核验后的完整行发送。
 - `completed`：返回已持久化的完整 assistant 消息。
 - `error`：模型不可用或生成失败；对应消息会持久化为 `failed`。
 
