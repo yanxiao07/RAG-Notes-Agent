@@ -45,3 +45,18 @@ def test_answerability_gate_preserves_supported_and_graph_candidates() -> None:
     assert supported.reason == "lexical_support"
     assert graph.is_answerable is True
     assert graph.reason == "graph_profile_exempt"
+
+
+def test_explicit_time_questions_require_time_in_relevant_body() -> None:
+    def accepts(query: str, *texts: str) -> bool:
+        return RetrievalAnswerabilityGate.decide(
+            query=query, evidences=[evidence(t) for t in texts], enabled=True, query_profile="local"
+        ).is_answerable
+
+    query = "梯度下降由谁在哪一年提出？"
+    assert not accepts(query, "梯度下降用于优化模型参数。", "学校成立于1998年。")
+    assert accepts(query, "梯度下降由柯西于1847年提出。")
+    assert accepts(query, "梯度下降提出时间为一八四七年。")
+    assert not accepts("课程报告几月几日截止？", "课程报告应包含实验结果。")
+    assert accepts("课程报告几月几日截止？", "课程报告截止日期为6月18日。")
+    assert accepts("课程报告几月几日截止？", "课程报告须于2026-06-18前提交。")

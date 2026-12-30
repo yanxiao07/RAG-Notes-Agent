@@ -13,6 +13,11 @@ from app.rag.retrieval import Evidence
 
 _LATIN_TOKEN = re.compile(r"[a-zA-Z0-9_]{2,}")
 _CJK_SEQUENCE = re.compile(r"[\u4e00-\u9fff]+")
+_YEAR = re.compile(r"(?<!\d)\d{4}(?!\d)|[零〇一二三四五六七八九]{4}年")
+_DAY = re.compile(
+    r"[\d一二三四五六七八九十]{1,3}\s*月\s*[\d一二三四五六七八九十]{1,3}\s*[日号]"
+    r"|(?<!\d)\d{1,2}[-./]\d{1,2}(?!\d)"
+)
 _GENERIC_SIGNALS = frozenset(
     {
         "什么",
@@ -72,6 +77,18 @@ class RetrievalAnswerabilityGate:
             return AnswerabilityDecision(True, "insufficient_query_signals", 0)
         corpus = "\n".join(f"{item.title}\n{item.content}".lower() for item in evidences)
         matched = sum(signal in corpus for signal in signals)
+        # 只对明确询问年份或月日的局部问题加约束，不能用另一篇无关资料的日期补足。
+        required = None
+        if re.search("几月几[日号]|哪月哪[日号]", query):
+            required = _DAY
+        elif re.search("哪一年|哪年|何年", query):
+            required = _YEAR
+        if matched and required and not any(
+            required.search(item.content)
+            and any(signal in (item.title + "\n" + item.content).lower() for signal in signals)
+            for item in evidences
+        ):
+            return AnswerabilityDecision(False, "missing_time_evidence", matched)
         if matched:
             return AnswerabilityDecision(True, "lexical_support", matched)
         return AnswerabilityDecision(False, "no_lexical_support", 0)

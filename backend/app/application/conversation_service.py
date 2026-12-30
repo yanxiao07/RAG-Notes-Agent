@@ -372,6 +372,7 @@ class ConversationService:
                 "lexical_support": (
                     f"检测到 {diagnostics.answerability_matched_signals} 个有效短语支持"
                 ),
+                "missing_time_evidence": "相关资料缺少所问年份或日期，无法确认",
                 "no_lexical_support": "候选未包含有效实体或短语支持，已转为证据不足拒答",
                 "empty_candidates": "没有候选证据，已转为证据不足拒答",
                 "graph_profile_exempt": "关系/全局问题豁免局部短语门禁",
