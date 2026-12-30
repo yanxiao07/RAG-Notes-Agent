@@ -94,3 +94,26 @@ def test_research_uses_missing_fields_instead_of_candidate_count(
     assert output["agentic"]["decision"]["reason"] == "facts_answer"
     assert output["data"]["evidenceCount"] == 4
     assert "平时成绩占30%" not in response.text
+
+
+def test_fragmented_external_claims_never_leak_invalid_numbers_or_unused_sources(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    simulate(monkeypatch, [["请假需要审批。", "带薪休假为5天。"]])
+
+    class Generated:
+        name = "openai_compatible"
+        model_name = "test"
+
+        def stream_answer(self, **kwargs):
+            yield "带薪休假为5天。["
+            yield "2]\n带薪休假为15天。[2]\n没有审批限制。[99]\n无来源推断。"
+
+    monkeypatch.setattr(
+        "app.application.conversation_service.build_llm_provider", lambda settings: Generated()
+    )
+    stream, msg = ask(client, "带薪休假有什么规定？")
+    assert "5天" in msg["content"] and "未通过" in msg["content"]
+    assert not any(bad in stream for bad in ["15天", "[99]", "无来源推断"])
+    assert stream.count("event: citation") == 1
+    assert [item["citationIndex"] for item in msg["citations"]] == [2]

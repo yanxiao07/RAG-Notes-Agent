@@ -54,6 +54,7 @@ from app.domain.agent.models import (
     FeedbackKnowledgeDraft,
     FeedbackTriage,
 )
+from app.rag.citation_check import references
 
 router = APIRouter(tags=["Conversations"])
 logger = get_logger(__name__)
@@ -491,16 +492,21 @@ def _answer_events(
     if prepared.explain_retrieval:
         for item in service.explain_trace(prepared):
             yield _sse_event("trace", item)
-    for citation in prepared.assistant_message.citations:
-        # SSE 与 REST 共用公开 Schema，避免客户端在流式阶段收到内部 snake_case 字段。
-        yield _sse_event(
-            "citation",
-            CitationResponse.model_validate(citation).model_dump(mode="json", by_alias=True),
-        )
-
+    sent: set[int] = set()
     fragments: list[str] = []
     try:
         for fragment in service.stream_answer(prepared):
+            used = references(fragment)
+            for citation in prepared.assistant_message.citations:
+                number = int(citation["citation_index"])
+                if number in used and number not in sent:
+                    sent.add(number)
+                    yield _sse_event(
+                        "citation",
+                        CitationResponse.model_validate(citation).model_dump(
+                            mode="json", by_alias=True
+                        ),
+                    )
             fragments.append(fragment)
             yield _sse_event("delta", {"text": fragment})
         completed = service.complete_answer(session, prepared=prepared, content="".join(fragments))

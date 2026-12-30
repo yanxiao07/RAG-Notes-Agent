@@ -24,6 +24,7 @@ from app.domain.agent.repositories import (
 )
 from app.extensions.contracts import ChatTurn, GroundingEvidence, LLMProvider
 from app.rag.cache import build_cache
+from app.rag.citation_check import references, verified_lines
 from app.rag.context_budget import ContextBudgetStats, EvidenceBudgetBuilder
 from app.rag.query_routing import HybridQueryRouter, QueryRoute
 from app.rag.retrieval import Evidence
@@ -481,12 +482,24 @@ class ConversationService:
         return trace
 
     def stream_answer(self, prepared: PreparedAnswer) -> Iterator[str]:
-        yield from prepared.provider.stream_answer(
+        if (
+            prepared.route.requires_rag
+            and not prepared.generation_evidence
+            and not prepared.review_detail
+        ):
+            yield "当前知识库没有检索到足以支撑该问题的证据，因此无法给出可靠结论。"
+            return
+        fragments = prepared.provider.stream_answer(
             conversation=prepared.history,
             evidence=self._grounding_evidence(prepared.generation_evidence),
             response_mode=prepared.route.mode,
             route_reason=prepared.route.reason,
         )
+
+        if prepared.route.requires_rag and prepared.provider.name == "openai_compatible":
+            yield from verified_lines(fragments, prepared.generation_evidence)
+        else:
+            yield from fragments
 
     def complete_answer(
         self,
@@ -499,6 +512,8 @@ class ConversationService:
         run = session.get(AgentRun, prepared.agent_run.id)
         if message is None or run is None:
             raise ResourceNotFoundError(details={"resource": "conversation_answer"})
+        used = references(content)
+        message.citations = [row for row in message.citations if row["citation_index"] in used]
         message.content = content
         message.state = "completed"
         run.state = "completed"
@@ -546,6 +561,7 @@ class ConversationService:
         run = session.get(AgentRun, prepared.agent_run.id)
         if assistant_message is None or run is None:
             return
+        assistant_message.citations = []
         assistant_message.state = "failed"
         assistant_message.content = "问答生成失败，请稍后重试。"
         run.state = "failed"
