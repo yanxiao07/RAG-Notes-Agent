@@ -126,6 +126,7 @@ export function App() {
   const [modalView, setModalView] = useState<ModalView>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const interruptedConversation = useRef<string | null>(null);
   const [isAnswering, setIsAnswering] = useState(false);
   const [isRebuildingEmbeddings, setIsRebuildingEmbeddings] = useState(false);
   const [isRebuildingGraph, setIsRebuildingGraph] = useState(false);
@@ -346,7 +347,11 @@ export function App() {
   }, [loadConversations, loadDocuments, loadNotes, selectedId]);
 
   useEffect(() => {
-    if (selectedConversationId && !isAnswering) {
+    if (isAnswering) return;
+    // 断流后暂时保留已收到的正文，防止服务端未完成的历史快照覆盖它。
+    const interrupted = interruptedConversation.current;
+    interruptedConversation.current = null;
+    if (selectedConversationId && selectedConversationId !== interrupted) {
       void loadMessages(selectedConversationId);
     }
   }, [isAnswering, loadMessages, selectedConversationId]);
@@ -963,8 +968,8 @@ export function App() {
     const pendingId = `pending-${Date.now()}`;
     let assistantMessageId = pendingId;
     const timestamp = new Date().toISOString();
+    let conversationId = selectedConversationId;
     try {
-      let conversationId = selectedConversationId;
       if (!conversationId) {
         const created = await api.createConversation(
           selectedId,
@@ -1064,12 +1069,13 @@ export function App() {
         },
       );
     } catch (error) {
+      interruptedConversation.current = conversationId;
       setMessages((items) =>
         items.map((message) =>
           message.id === assistantMessageId
             ? {
                 ...message,
-                content: "问答生成失败，请稍后重试。",
+                content: message.content || "问答生成失败，请稍后重试。",
                 state: "failed",
               }
             : message,

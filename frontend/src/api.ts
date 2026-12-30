@@ -509,18 +509,39 @@ type RuntimeStreamHandlers = {
   onCompleted: (run: AgentRuntimeRun) => void;
 };
 
-function parseSseEvent(block: string): { event: string; data: string } | null {
-  const event = block
-    .split("\n")
-    .find((line) => line.startsWith("event:"))
-    ?.slice("event:".length)
-    .trim();
-  const data = block
-    .split("\n")
-    .find((line) => line.startsWith("data:"))
-    ?.slice("data:".length)
-    .trim();
-  return event && data ? { event, data } : null;
+async function* readEvents(response: Response) {
+  if (!response.ok || !response.body) {
+    const body = (await response.json().catch(() => ({}))) as ApiErrorBody;
+    throw new Error(body.error?.message ?? `请求失败 (${response.status})`);
+  }
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = "";
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) throw new Error("响应流中断，未收到完成事件。");
+      const blocks = (buffer + value).split(/\r?\n\r?\n/);
+      buffer = blocks.pop() ?? "";
+      for (const block of blocks) {
+        const lines = block.split(/\r?\n/);
+        const event = lines
+          .find((line) => line.startsWith("event:"))
+          ?.slice(6)
+          .trim();
+        const data = lines
+          .filter((line) => line.startsWith("data:"))
+          .map((line) => line.slice(5).replace(/^ /, ""))
+          .join("\n");
+        if (!event || !data) continue;
+        const payload = JSON.parse(data) as Record<string, unknown>;
+        yield { event, payload };
+        if (event === "completed") return;
+      }
+    }
+  } finally {
+    await reader.cancel().catch(() => {});
+    reader.releaseLock();
+  }
 }
 
 async function streamConversationMessage(
@@ -537,38 +558,20 @@ async function streamConversationMessage(
       body: JSON.stringify({ content, explainRetrieval }),
     },
   );
-  if (!response.ok || !response.body) {
-    const body = (await response.json().catch(() => ({}))) as ApiErrorBody;
-    throw new Error(body.error?.message ?? `请求失败 (${response.status})`);
-  }
-
-  const reader = response.body.getReader();
-  const decoder = new TextDecoder();
-  let buffer = "";
-  while (true) {
-    const { done, value } = await reader.read();
-    buffer += decoder.decode(value, { stream: !done });
-    const blocks = buffer.split("\n\n");
-    buffer = blocks.pop() ?? "";
-    for (const block of blocks) {
-      const event = parseSseEvent(block);
-      if (!event) continue;
-      const payload = JSON.parse(event.data) as Record<string, unknown>;
-      if (event.event === "started") {
-        handlers.onStarted(String(payload.assistantMessageId));
-      } else if (event.event === "trace") {
-        handlers.onTrace(payload as unknown as AnswerTrace);
-      } else if (event.event === "citation") {
-        handlers.onCitation(payload as unknown as Citation);
-      } else if (event.event === "delta") {
-        handlers.onDelta(String(payload.text ?? ""));
-      } else if (event.event === "completed") {
-        handlers.onCompleted(payload as unknown as ConversationMessage);
-      } else if (event.event === "error") {
-        throw new Error(String(payload.message ?? "问答生成失败。"));
-      }
+  for await (const { event, payload } of readEvents(response)) {
+    if (event === "started") {
+      handlers.onStarted(String(payload.assistantMessageId));
+    } else if (event === "trace") {
+      handlers.onTrace(payload as unknown as AnswerTrace);
+    } else if (event === "citation") {
+      handlers.onCitation(payload as unknown as Citation);
+    } else if (event === "delta") {
+      handlers.onDelta(String(payload.text ?? ""));
+    } else if (event === "completed") {
+      handlers.onCompleted(payload as unknown as ConversationMessage);
+    } else if (event === "error") {
+      throw new Error(String(payload.message ?? "问答生成失败。"));
     }
-    if (done) break;
   }
 }
 
@@ -583,35 +586,17 @@ async function streamAgentResearch(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ knowledgeBaseId, query, agenticMode }),
   });
-  if (!response.ok || !response.body) {
-    const body = (await response.json().catch(() => ({}))) as ApiErrorBody;
-    throw new Error(body.error?.message ?? `璇锋眰澶辫触 (${response.status})`);
-  }
-
-  const reader = response.body.getReader();
-  const decoder = new TextDecoder();
-  let buffer = "";
-  while (true) {
-    const { done, value } = await reader.read();
-    buffer += decoder.decode(value, { stream: !done });
-    const blocks = buffer.split("\n\n");
-    buffer = blocks.pop() ?? "";
-    for (const block of blocks) {
-      const event = parseSseEvent(block);
-      if (!event) continue;
-      const payload = JSON.parse(event.data) as Record<string, unknown>;
-      if (event.event === "completed") {
-        handlers.onCompleted(payload as unknown as AgentRuntimeRun);
-      } else if (event.event === "error") {
-        throw new Error(String(payload.message ?? "Agent Runtime 执行失败。"));
-      } else {
-        handlers.onEvent({
-          event: event.event,
-          ...payload,
-        } as AgentRuntimeEvent);
-      }
+  for await (const { event, payload } of readEvents(response)) {
+    if (event === "completed") {
+      handlers.onCompleted(payload as unknown as AgentRuntimeRun);
+    } else if (event === "error") {
+      throw new Error(String(payload.message ?? "Agent Runtime 执行失败。"));
+    } else {
+      handlers.onEvent({
+        event: event,
+        ...payload,
+      } as AgentRuntimeEvent);
     }
-    if (done) break;
   }
 }
 
