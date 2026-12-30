@@ -58,7 +58,7 @@ class BoundedResearchPlanner:
             mode != "off"
             and settings.agentic_rag_enabled
             and tool_name == "knowledge_search"
-            and (mode == "force" or profile in {"multi_hop", "global"})
+            and (mode == "force" or profile in {"multi_hop", "global", "course"})
         )
         return BoundedResearchPlan(
             enabled=enabled,
@@ -97,8 +97,18 @@ class EvidenceSufficiencyPolicy:
         estimated_tokens: int,
         elapsed_ms: int,
         added_locators: int,
+        fact_action: str | None = None,
     ) -> SufficiencyDecision:
-        if evidence_count >= plan.min_evidence and source_coverage >= 2:
+        if fact_action and (fact_action not in {"partial", "insufficient"} or step >= 2):
+            return SufficiencyDecision(
+                False,
+                f"facts_{fact_action}",
+                evidence_count,
+                source_coverage,
+                estimated_tokens,
+                elapsed_ms,
+            )
+        if not fact_action and evidence_count >= plan.min_evidence and source_coverage >= 2:
             return SufficiencyDecision(
                 False,
                 "evidence_sufficient",

@@ -25,7 +25,7 @@ def simulate(monkeypatch: pytest.MonkeyPatch, batches: list[list[str]]) -> list[
     def search(self, session, *, query, **kwargs):
         calls.append(query)
         return [
-            Evidence("note", str(i), "通知", text, 1.0, "note:" + text)
+            Evidence("note", str(i), "通知", text, 1.0, "note:" + str(hash(text)))
             for i, text in enumerate(batches[len(calls) - 1])
         ]
 
@@ -71,3 +71,26 @@ def test_partial_when_followup_disabled(
     calls = simulate(monkeypatch, [["平时成绩占30%。"]])
     _, msg = ask(client, "期末成绩和平时成绩各占多少？")
     assert len(calls) == 1 and "无法确认" in msg["content"] and "期末成绩" in msg["content"]
+
+
+def test_research_uses_missing_fields_instead_of_candidate_count(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    calls = simulate(
+        monkeypatch, [["平时成绩占30%。", "无关资料", "其他资料"], ["期末成绩占70%。"]]
+    )
+    kb = client.post("/api/v1/knowledge-bases", json={"name": "研究"}).json()["id"]
+    response = client.post(
+        "/api/v1/agent/runs/research",
+        json={
+            "knowledgeBaseId": kb,
+            "query": "期末成绩和平时成绩各占多少？",
+            "agenticMode": "auto",
+        },
+    )
+    assert response.status_code == 201
+    assert len(calls) == 2 and "期末成绩" in calls[1] and "平时" not in calls[1]
+    output = response.json()["outputJson"]
+    assert output["agentic"]["decision"]["reason"] == "facts_answer"
+    assert output["data"]["evidenceCount"] == 4
+    assert "平时成绩占30%" not in response.text

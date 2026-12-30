@@ -45,7 +45,11 @@ from app.domain.agent.repositories import (
     AuditEventRepository,
 )
 from app.domain.knowledge.models import Document
+from app.rag.context_budget import estimate_evidence_tokens
+from app.rag.course_facts import assess
+from app.rag.course_facts import plan as course_plan
 from app.rag.graph import classify_graph_mode
+from app.rag.retrieval import Evidence
 
 RuntimeEventSink = Callable[[dict[str, object]], None]
 
@@ -232,6 +236,17 @@ class AgentRuntimeService:
                 if isinstance(decision, dict) and decision.get("continue_retrieval") is True
                 else "finish"
             )
+        # 课程核验不在快照中存放正文。中断恢复时不能把第二轮结果当作完整证据。
+        previous_plan = _bounded_plan(state)
+        if (
+            previous_plan and previous_plan.profile == "course"
+            and state.get("retrieval_step",0)>0 and next_node in {"retrieve","assess"}
+        ):
+            state["retrieval_decision"] = {
+                "continue_retrieval": False,
+                "reason": "facts_interrupted_requires_new_search",
+            }
+            next_node = "finish"
         if next_node is None:
             raise ProcessingError(message="Runtime 快照节点不支持恢复。")
         run.state = "running"
@@ -329,10 +344,12 @@ class AgentRuntimeService:
             requested_tool = str(current.get("tool_name", "knowledge_search"))
             if requested_tool not in registry.names():
                 raise ProcessingError(message="Agent 请求了未注册的只读工具。")
+            question = str(current.get("query", ""))
+            profile = "course" if course_plan(question).fields else classify_graph_mode(question)
             plan = BoundedResearchPlanner.plan(
                 settings=get_settings(),
                 mode=str(current.get("agentic_mode", "auto")),
-                profile=classify_graph_mode(str(current.get("query", ""))),
+                profile=profile,
                 tool_name=requested_tool,
             )
             if not plan.enabled:
@@ -363,13 +380,14 @@ class AgentRuntimeService:
             query = str(current.get("query", ""))
             plan = _bounded_plan(current)
             if requested_tool == "knowledge_search":
-                query = (
-                    BoundedResearchPlanner.follow_up_query(
-                        query=query, profile=plan.profile, step=step
-                    )
-                    if plan is not None and step > 1
-                    else query
-                )
+                if plan is not None and step > 1:
+                    if plan.profile == "course":
+                        query = assess(query, list(search_tool.sources.values())).follow_up
+                    else:
+                        query = BoundedResearchPlanner.follow_up_query(
+                            query=query, profile=plan.profile, step=step
+                        )
+                search_tool.merge_results = plan is not None and plan.profile == "course"
                 raw_arguments = {"query": query}
             else:
                 raw_arguments = dict(current.get("tool_arguments", {}))
@@ -427,7 +445,7 @@ class AgentRuntimeService:
                 safe_locators = [item for item in locators if isinstance(item, str)][:30]
                 seen = set(_safe_locator_list(current.get("retrieval_seen_locators")))
                 added = [item for item in safe_locators if item not in seen]
-                evidence_tokens = _estimated_tool_tokens(data)
+                evidence_tokens = max(_estimated_tool_tokens(data), search_tool.last_tokens)
                 update.update(
                     {
                         "retrieval_step": step,
@@ -461,7 +479,15 @@ class AgentRuntimeService:
             data = output.get("data", {}) if isinstance(output, dict) else {}
             evidence_count = int(data.get("evidenceCount", 0)) if isinstance(data, dict) else 0
             locators = _safe_locator_list(current.get("retrieval_seen_locators"))
+            fact_action = None
+            if plan.profile == "course":
+                original = str(current.get("query",""))
+                checked = assess(original,list(search_tool.sources.values()))
+                fact_action = checked.action
+                if checked.follow_up and checked.follow_up.strip() == original.strip():
+                    fact_action = "duplicate_query"
             decision = EvidenceSufficiencyPolicy.decide(
+                fact_action=fact_action,
                 plan=plan,
                 step=int(current.get("retrieval_step", 0)),
                 evidence_count=len(locators) if locators else evidence_count,
@@ -608,6 +634,10 @@ class _KnowledgeSearchTool:
 
     def __init__(self, session: Session) -> None:
         self.session = session
+        # 只在当前运行内保存候选，检查点与工具返回值不新增证据正文。
+        self.sources: dict[str,Evidence] = {}
+        self.merge_results = False
+        self.last_tokens = 0
 
     def execute(self, context: ToolContext, arguments: dict[str, object]) -> ToolResult:
         query = str(arguments.get("query", "")).strip()
@@ -619,6 +649,11 @@ class _KnowledgeSearchTool:
             query=query,
             limit=8,
         )
+        self.last_tokens = sum(estimate_evidence_tokens(item) for item in evidences)
+        if self.merge_results:
+            for item in evidences:
+                self.sources.setdefault(item.locator,item)
+            evidences = list(self.sources.values())
         data = {
             "evidenceCount": len(evidences),
             "locators": [item.locator for item in evidences],
