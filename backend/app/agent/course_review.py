@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from time import perf_counter
 
 from app.core.config import Settings
+from app.extensions.contracts import ChatTurn
 from app.rag.context_budget import (
     ContextBudgetStats,
     EvidenceBudgetBuilder,
@@ -13,6 +14,26 @@ from app.rag.context_budget import (
 )
 from app.rag.course_facts import Decision, assess, plan
 from app.rag.retrieval import Evidence
+
+CLARIFICATION = "请明确课程、学期和事项。你问的是报告提交、作业截止还是答辩时间？"
+
+
+def resolve_reply(query: str, history: list[ChatTurn]) -> str:
+    """只续接紧邻的系统澄清，不修改原问题快照或引入其他会话。"""
+    if len(history) < 2 or history[-1].role != "assistant" or history[-1].content != CLARIFICATION:
+        return query
+    previous = history[-2]
+    if previous.role != "user":
+        return query
+    reply = query.strip(" 。！？!?")
+    if plan(previous.content).ambiguous and re.fullmatch(
+        r"(?:我问的是|我说的是|是)?(?:课程设计)?(?:报告|作业|答辩)(?:提交|截止|时间)?", reply
+    ):
+        return reply + "什么时候截止？"
+    scope = plan(reply)
+    if (scope.scope or scope.course) and not scope.fields and len(reply) <= 60:
+        return reply + " " + previous.content
+    return query
 
 
 @dataclass(frozen=True)
@@ -27,7 +48,7 @@ class Review:
 
 def _render(decision: Decision, supplied: list[Evidence]) -> str:
     if decision.action == "clarify":
-        return "请明确课程、学期和事项。你问的是报告提交、作业截止还是答辩时间？"
+        return CLARIFICATION
     indexes = {item.locator: i for i, item in enumerate(supplied, 1)}
     lines = []
     if decision.action == "conflict":

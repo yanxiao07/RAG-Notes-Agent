@@ -6,7 +6,7 @@ from time import perf_counter
 
 from sqlalchemy.orm import Session
 
-from app.agent.course_review import review
+from app.agent.course_review import resolve_reply, review
 from app.agent.llm import PolicyResponseLLM, build_llm_provider
 from app.application.configuration_service import ConfigurationService
 from app.application.knowledge_service import KnowledgeService
@@ -214,8 +214,9 @@ class ConversationService:
         settings = ConfigurationService().resolve_settings(
             session, workspace_id=resolved_workspace_id
         )
+        question = resolve_reply(content, history)
         route = self.query_router.route(
-            content,
+            question,
             settings=settings,
             workspace_id=resolved_workspace_id,
             cache=build_cache(settings),
@@ -234,7 +235,7 @@ class ConversationService:
         action = "pass"
         answer = route.response_text
         if route.requires_rag:
-            result = review(content, search, settings)
+            result = review(question, search, settings)
             evidence = result.retrieved
             generation_evidence = result.supplied
             context_budget = result.budget

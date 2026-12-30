@@ -117,3 +117,25 @@ def test_fragmented_external_claims_never_leak_invalid_numbers_or_unused_sources
     assert not any(bad in stream for bad in ["15天", "[99]", "无来源推断"])
     assert stream.count("event: citation") == 1
     assert [item["citationIndex"] for item in msg["citations"]] == [2]
+
+
+def test_clarification_answer_resolves_in_same_conversation(client: TestClient) -> None:
+    kb = client.post("/api/v1/knowledge-bases", json={"name": "课程设计"}).json()["id"]
+    for title, text in [
+        ("报告通知", "报告提交截止日期为6月18日。"),
+        ("答辩通知", "答辩日期为6月21日。"),
+    ]:
+        assert client.post(
+            f"/api/v1/knowledge-bases/{kb}/notes", json={"title": title, "content": text}
+        ).is_success
+    cid = client.post(
+        "/api/v1/conversations", json={"knowledgeBaseId": kb, "title": "核验"}
+    ).json()["id"]
+    path = f"/api/v1/conversations/{cid}/messages"
+    for question in ("什么时候截止？", "我问的是报告提交"):
+        assert "event: completed" in client.post(path, json={"content": question}).text
+    messages = client.get(path).json()["items"]
+    assert messages[-2]["content"] == "我问的是报告提交"
+    assert "报告截止日期" in messages[-1]["content"]
+    assert "6月18日" in messages[-1]["content"] and "6月21日" not in messages[-1]["content"]
+    assert len(messages[-1]["citations"]) == 1
