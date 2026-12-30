@@ -48,6 +48,7 @@ class OpenAICompatibleEmbeddingProvider:
             raise ModelUnavailableError(message="Embedding 模型尚未完成配置。")
         self.model_name = settings.embedding_model
         self.dimensions = settings.embedding_dimensions
+        self._observed_dimensions: int | None = None
         self._api_key = settings.embedding_api_key
         self._url = f"{settings.embedding_base_url.rstrip('/')}/embeddings"
         self._timeout = settings.llm_timeout_seconds
@@ -80,14 +81,34 @@ class OpenAICompatibleEmbeddingProvider:
                 operation="embedding",
             )
             rows = response.json()["data"]
-            vectors = [list(map(float, row["embedding"])) for row in rows]
-        except (httpx.HTTPError, KeyError, TypeError, ValueError, IndexError) as exc:
-            raise ModelUnavailableError(message="Embedding 模型暂时不可用。") from exc
-        if len(vectors) != len(inputs) or not vectors:
-            raise ModelUnavailableError(message="Embedding 模型返回的数据不完整。")
-        self.dimensions = len(vectors[0])
-        if any(len(vector) != self.dimensions for vector in vectors):
+            if not isinstance(rows, list) or len(rows) != len(inputs) or not rows:
+                raise ValueError
+            if not all(isinstance(row, dict) for row in rows):
+                raise ValueError
+            # 部分网关按完成顺序返回。只允许完整排列，或全部省略位置。
+            if any("index" in row for row in rows):
+                indices = [row["index"] for row in rows]
+                if any(type(i) is not int for i in indices) or sorted(indices) != list(
+                    range(len(rows))
+                ):
+                    raise ValueError
+                rows.sort(key=lambda row: row["index"])
+            vectors = []
+            for row in rows:
+                raw = row["embedding"]
+                if not isinstance(raw, list) or any(type(x) not in (float, int) for x in raw):
+                    raise ValueError
+                vector = [float(x) for x in raw]
+                magnitude = math.hypot(*vector)
+                if not math.isfinite(magnitude) or not magnitude:
+                    raise ValueError
+                vectors.append(vector)
+        except (httpx.HTTPError, KeyError, TypeError, ValueError, OverflowError) as exc:
+            raise ModelUnavailableError(message="Embedding 请求失败或返回无效向量。") from exc
+        size = self._observed_dimensions or len(vectors[0])
+        if any(len(vector) != size for vector in vectors):
             raise ModelUnavailableError(message="Embedding 模型返回了不一致的向量维度。")
+        self.dimensions = self._observed_dimensions = size
         return [_normalize(vector) for vector in vectors]
 
 
@@ -120,5 +141,5 @@ def cosine_similarity(left: list[float], right: list[float]) -> float:
 
 
 def _normalize(vector: list[float]) -> list[float]:
-    magnitude = math.sqrt(sum(value * value for value in vector))
+    magnitude = math.hypot(*vector)
     return [value / magnitude for value in vector] if magnitude else vector

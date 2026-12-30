@@ -300,7 +300,11 @@ class LocalHybridRetriever:
             workspace_id=workspace_id,
             embedding_revision=embedding_revision,
         ):
-            if embedding.dimensions != len(query_vector):
+            if (
+                embedding.dimensions != len(query_vector)
+                or embedding.provider_name != self.embedding_provider.name
+                or embedding.model_name != self.embedding_provider.model_name
+            ):
                 continue
             score = cosine_similarity(query_vector, embedding.embedding)
             if score <= 0:
@@ -332,7 +336,11 @@ class LocalHybridRetriever:
             workspace_id=workspace_id,
             embedding_revision=embedding_revision,
         ):
-            if embedding.dimensions != len(query_vector):
+            if (
+                embedding.dimensions != len(query_vector)
+                or embedding.provider_name != self.embedding_provider.name
+                or embedding.model_name != self.embedding_provider.model_name
+            ):
                 continue
             score = cosine_similarity(query_vector, embedding.embedding)
             if score <= 0:

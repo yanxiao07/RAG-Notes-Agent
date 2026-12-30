@@ -246,6 +246,8 @@ class PostgresHybridRetriever:
                   AND d.status = 'indexed'
                   AND ce.embedding_revision = :embedding_revision
                   AND ce.dimensions = :dimensions
+                  AND ce.provider_name = :provider_name
+                  AND ce.model_name = :model_name
                   AND ce.embedding_vector IS NOT NULL
                 UNION ALL
                 SELECT
@@ -267,6 +269,8 @@ class PostgresHybridRetriever:
                   AND n.status = 'active'
                   AND ne.embedding_revision = :embedding_revision
                   AND ne.dimensions = :dimensions
+                  AND ne.provider_name = :provider_name
+                  AND ne.model_name = :model_name
                   AND ne.embedding_vector IS NOT NULL
             ) candidates
             ORDER BY score DESC, locator ASC
@@ -281,6 +285,8 @@ class PostgresHybridRetriever:
                 "query_vector": _format_vector(query_vector),
                 "embedding_revision": embedding_revision,
                 "dimensions": len(query_vector),
+                "provider_name": self.embedding_provider.name,
+                "model_name": self.embedding_provider.model_name,
                 "limit": limit,
             },
         ).mappings()
