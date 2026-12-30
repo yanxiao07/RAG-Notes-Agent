@@ -5,6 +5,7 @@ from collections.abc import Iterable
 from io import BytesIO
 
 from docx import Document as DocxDocument
+from docx.table import Table
 from pypdf import PdfReader
 
 from app.core.config import get_settings
@@ -83,19 +84,22 @@ class PdfFileParser:
 
 class DocxFileParser:
     name = "docx"
-    version = "1.0.0"
+    version = "1.1.0"
 
     def parse_bytes(self, *, title: str, content: bytes) -> ParsedDocument:
         document = DocxDocument(BytesIO(content))
-        paragraphs = [
-            paragraph.text.strip() for paragraph in document.paragraphs if paragraph.text.strip()
-        ]
-        # 表格也经常承载报告中的关键事实，按行保留以便后续切块与引用。
-        tables = [
-            "\n".join("\t".join(cell.text.strip() for cell in row.cells) for row in table.rows)
-            for table in document.tables
-        ]
-        text = "\n\n".join([*paragraphs, *(table for table in tables if table.strip())])
+        blocks: list[str] = []
+        # 表格必须留在所属章节，避免切块时关联到后续标题。
+        for block in document.iter_inner_content():
+            if isinstance(block, Table):
+                text = "\n".join(
+                    "\t".join(cell.text.strip() for cell in row.cells) for row in block.rows
+                )
+            else:
+                text = block.text.strip()
+            if text.strip():
+                blocks.append(text)
+        text = "\n\n".join(blocks)
         return ParsedDocument(text=text, metadata={"title": title})
 
 

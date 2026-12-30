@@ -238,9 +238,10 @@ def test_docx_parser_extracts_paragraphs_and_table_rows() -> None:
     table = document.add_table(rows=1, cols=2)
     table.cell(0, 0).text = "指标"
     table.cell(0, 1).text = "结果"
+    document.add_paragraph("下一章节")
     stream = BytesIO()
     document.save(stream)
 
     parsed = DocxFileParser().parse_bytes(title="report.docx", content=stream.getvalue())
     assert "研究结论" in parsed.text
-    assert "指标\t结果" in parsed.text
+    assert parsed.text.split() == ["研究结论", "指标", "结果", "下一章节"]
