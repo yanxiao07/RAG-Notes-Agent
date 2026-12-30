@@ -113,6 +113,10 @@ class OpenAICompatibleEmbeddingProvider:
 
 
 def build_embedding_provider(settings: Settings) -> EmbeddingProvider:
+    if settings.embedding_provider == "local_bge":
+        from app.rag.local_bge import LocalBGE
+
+        return LocalBGE(settings.embedding_model, settings.embedding_dimensions)
     if settings.embedding_provider == HashingEmbeddingProvider.name:
         if not settings.allow_local_development_providers:
             raise ModelUnavailableError(message="生产环境禁止使用本地 Hashing Embedding。")

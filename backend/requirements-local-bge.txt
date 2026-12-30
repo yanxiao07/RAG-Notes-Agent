@@ -1,0 +1,4 @@
+# 只在本地 BGE 模式安装，保持服务默认依赖不变。
+onnxruntime==1.23.2
+tokenizers==0.22.2
+numpy>=1.26,<3
