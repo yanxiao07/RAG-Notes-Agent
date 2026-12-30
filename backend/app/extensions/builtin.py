@@ -136,7 +136,7 @@ class StructuredChunker:
     """按标题、段落与句子边界切分，并保留有限重叠以降低跨块语义断裂。"""
 
     name = "structured"
-    version = "1.1.0"
+    version = "1.2.0"
 
     def __init__(self, *, max_characters: int = 900, overlap_characters: int = 120) -> None:
         self.max_characters = max_characters
@@ -218,7 +218,7 @@ class StructuredChunker:
             normalized.startswith("#")
             or re.match(
                 r"^(?:第[一二三四五六七八九十\d]+[章节部分]|"
-                r"[一二三四五六七八九十]+、|\d+(?:\.\d+)*[.、]?)\s*\S+",
+                r"[一二三四五六七八九十]+、|\d{1,3}(?:\.\d{1,3})*(?:[.、](?!\d)|\s+))\s*\S+",
                 normalized,
             )
         )

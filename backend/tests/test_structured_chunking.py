@@ -71,3 +71,12 @@ def test_long_fenced_code_is_split_with_balanced_markers_without_loss() -> None:
     assert all(chunk.content.count("```python") == 1 for chunk in chunks)
     assert all(chunk.content.rstrip().endswith("```") for chunk in chunks)
     assert all(f'print("line-{index}")' in merged for index in range(40))
+
+
+def test_numeric_fact_is_not_discarded_as_a_section_heading() -> None:
+    for text in ["2026年春季学期报告截止日期为6月7日。", "30% 为平时成绩。", "6月18日提交报告。"]:
+        parsed = PlainTextParser().parse(title="通知", content=text)
+        chunks = StructuredChunker().chunk(parsed)
+        assert len(chunks) == 1 and chunks[0].content == text
+    parsed = PlainTextParser().parse(title="课程", content="1.2 评分规则\n\n平时成绩占30%。")
+    assert StructuredChunker().chunk(parsed)[0].metadata["section"] == "1.2 评分规则"

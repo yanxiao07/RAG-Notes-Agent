@@ -61,6 +61,8 @@ class EmbeddingService:
                 .order_by(DocumentChunk.ordinal.asc())
             )
         )
+        if not chunks:
+            raise ConfigurationError(message="文档没有可索引的正文切块，请检查解析与切分结果。")
         vectors = self.provider.embed_documents([chunk.content for chunk in chunks])
         if len(vectors) != len(chunks):
             raise ValueError("Embedding 数量与文档切块数量不一致。")
