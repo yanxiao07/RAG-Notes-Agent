@@ -1,4 +1,5 @@
 {
+  "retrieval": "hybrid",
   "case_count": 16,
   "sha256": "9f610092554e5b04f01084988b3462feab97283376495a0f512a1a556e29a741",
   "model": "bge-small-zh-v1.5",
