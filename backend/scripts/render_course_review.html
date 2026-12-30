@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>课程问答 · 证据核验回放</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f5f1;color:#162f2d;font:15px/1.8 "Microsoft YaHei",sans-serif}header,main,footer{width:min(1160px,92%);margin:auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:26px 0;border-bottom:1px solid #ccd6d0}
+header b{font-size:19px}small,footer,summary{font-size:13px;color:#4f6763}
+nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:26px 0 18px}
+select,button{font:inherit;color:inherit;border:1px solid #bdcdc5;background:white;border-radius:8px;padding:7px 12px;cursor:pointer}
+button:hover{background:#e4f0e9}button:focus-visible,select:focus-visible{outline:3px solid #347468}
+h1{font-size:clamp(21px,3vw,32px);margin:6px 0 12px;line-height:1.45}p{margin:0 0 16px}
+section{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:18px}
+article,aside{background:white;border:1px solid #d6ded7;border-radius:15px;padding:clamp(16px,2.5vw,30px);min-width:0}
+article:last-child{border-top:4px solid #227761;padding-top:calc(clamp(16px,2.5vw,30px) - 3px)}
+h2{font-size:17px;margin:0 0 12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+i{font-style:normal;font-size:13px;padding:2px 9px;border-radius:5px;background:#e0f3e9;color:#126248}
+i.fail{background:#fbe9d8;color:#8b3911}
+strong{color:#19594b}article p{white-space:pre-line;overflow-wrap:anywhere}
+article button{font-size:13px;padding:0 7px;color:#185848;margin-left:4px}
+aside p{padding:9px 14px;background:#f6f7f3;border-left:3px solid #dbe3dd;margin:8px 0}
+aside p.active{border-color:#20705a;background:#dff4e9}
+footer{padding:20px 0 38px}summary{cursor:pointer}
+@media(max-width:680px){section{grid-template-columns:1fr}header{flex-direction:column;align-items:start;gap:4px}nav{gap:6px}nav label{width:100%}nav button{padding:5px 8px}select{max-width:55%}}
+</style>
+<header><b>RAG Notes　/　课程问答回放</b><small id="stat"></small></header>
+<main>
+<nav><label for="cases">开发案例</label><select id="cases"></select><button id="prev">上一题</button><button id="next">下一题</button></nav>
+<div aria-live="polite"><h1></h1><p id="target"></p></div>
+<section><article></article><article></article></section>
+<aside><h2>资料原文 <small>点击回答中的编号定位</small></h2><div id="sources"></div></aside>
+</main>
+<footer>本地 BGE · SQLite · 合成开发集。通过条件包含预期动作、指定关键词和编号一致性。结果仅反映这批样例。<details><summary>查看实验信息</summary><div id="meta"></div></details></footer>
+<script>
+const report=/*REPORT*/;
+const el=s=>document.querySelector(s),picker=el('#cases');
+const names={answer:'有依据',conflict:'提示冲突',partial:'部分可答',insufficient:'证据不足',clarify:'请求澄清'};
+const count=report.cases.length;
+el('#stat').textContent='单次检索 '+report.passed[1]+'/'+count+' 通过　→　允许补检 '+report.passed[2]+'/'+count+' 通过';
+el('#meta').textContent=report.model+' · '+report.revision+' · 检索服务回放 · 每次最多 4 条证据';
+el('#meta').style.overflowWrap='anywhere';
+report.cases.forEach(([name],i)=>picker.add(new Option(String(i+1).padStart(2,'0')+'　'+name,i)));
+function show(index){
+  picker.selectedIndex=(index+count)%count;
+  const [name,q,texts,expected]=report.cases[picker.selectedIndex];
+  el('h1').textContent=q;
+  const rows=report.results.filter(r=>r.name===name);
+  el('#target').textContent='预期动作　'+names[expected]+'　·　'+texts.length+' 份合成资料';
+  const sources=el('#sources');
+  sources.replaceChildren();
+  texts.forEach((text,i)=>{
+    const p=document.createElement('p');
+    p.textContent='资料 '+(i+1)+'　'+text;
+    sources.append(p);
+  });
+  document.querySelectorAll('article').forEach((box,i)=>{
+    const row=rows.find(r=>r.steps===i+1);
+    const heading=document.createElement('h2'),tag=document.createElement('i');
+    heading.textContent=i?'允许一次补检':'单次检索';
+    tag.className=row.passed?'':'fail';
+    tag.textContent=row.passed?'通过':'未通过';
+    heading.append(tag);
+    const action=document.createElement('strong');
+    action.textContent=names[row.action]||row.action;
+    const answer=document.createElement('p');
+    row.answer.split(/(\[\d+\])/g).forEach(segment=>{
+      if(!/^\[\d+\]$/.test(segment)){answer.append(segment);return}
+      const ref=row.sources[Number(segment.slice(1,-1))-1];
+      const at=Number(ref.split(':')[1]);
+      const b=document.createElement('button');
+      b.textContent=segment;
+      b.setAttribute('aria-label','定位资料 '+(at+1));
+      b.onclick=()=>{
+        [...sources.children].forEach((p,j)=>p.classList.toggle('active',j===at));
+        sources.children[at].scrollIntoView({block:'nearest'});
+      };
+      answer.append(b);
+    });
+    const note=document.createElement('small');
+    note.textContent=row.queries.length===0?'先澄清，未检索':row.queries.length===2?'补检词　'+row.queries[1]:'检索 1 次';
+    box.replaceChildren(heading,action,answer,note);
+  });
+}
+picker.onchange=()=>show(picker.selectedIndex);
+el('#prev').onclick=()=>show(picker.selectedIndex-1);
+el('#next').onclick=()=>show(picker.selectedIndex+1);
+show(Math.max(0,report.cases.findIndex(([n])=>report.results.some(r=>r.name===n&&!r.passed))));
+</script>
+</html>
