@@ -3,10 +3,12 @@
 from urllib.parse import urlparse
 
 from cryptography.fernet import Fernet, InvalidToken
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings, get_settings
 from app.core.errors import ConfigurationError, ResourceNotFoundError
+from app.domain.knowledge.models import ChunkEmbedding, NoteEmbedding
 from app.domain.knowledge.repositories import KnowledgeBaseRepository
 from app.domain.workspace import WorkspaceModelConfiguration
 
@@ -20,6 +22,31 @@ class ConfigurationService:
             .filter(WorkspaceModelConfiguration.workspace_id == workspace_id)
             .one_or_none()
         )
+
+    @staticmethod
+    def incompatible_dimensions(
+        session: Session, *, workspace_id: str, settings: Settings
+    ) -> list[int]:
+        # 只读取当前工作区的向量元数据，历史版本仍在库中时也应提示待重建。
+        expected_model = (
+            f"hashing-{settings.embedding_dimensions}"
+            if settings.embedding_provider == "hashing"
+            else settings.embedding_model
+        )
+        dimensions: set[int] = set()
+        for table in (ChunkEmbedding, NoteEmbedding):
+            statement = (
+                select(table.dimensions)
+                .where(
+                    table.workspace_id == workspace_id,
+                    (table.provider_name != settings.embedding_provider)
+                    | (table.model_name != expected_model)
+                    | (table.dimensions != settings.embedding_dimensions),
+                )
+                .distinct()
+            )
+            dimensions.update(session.scalars(statement))
+        return sorted(dimensions)
 
     def resolve_settings(self, session: Session, *, workspace_id: str) -> Settings:
         settings = get_settings()
@@ -165,7 +192,14 @@ class ConfigurationService:
                 next_llm_base_url,
                 allowed_providers={"evidence_synthesis", "openai_compatible"},
             )
-        if embedding_touched:
+        if embedding_touched and next_embedding_provider == "local_bge":
+            from app.rag.local_bge import LocalBGE
+
+            if next_embedding_model != LocalBGE.model_name or next_embedding_dimensions != 512:
+                raise ConfigurationError(message="本地 BGE 仅支持 bge-small-zh-v1.5 和 512 维。")
+            # 在写配置并标记索引过期之前确认部署环境可加载模型。
+            LocalBGE(next_embedding_model, next_embedding_dimensions)
+        elif embedding_touched:
             self.validate_provider(
                 next_embedding_provider,
                 next_embedding_model,

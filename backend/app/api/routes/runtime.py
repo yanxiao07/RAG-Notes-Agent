@@ -86,13 +86,34 @@ def get_runtime_configuration(
         settings.embedding_model and settings.embedding_api_key
     )
     warnings: list[str] = []
+    if settings.embedding_provider == "local_bge":
+        from app.core.errors import ModelUnavailableError
+        from app.rag.local_bge import LocalBGE
+
+        try:
+            LocalBGE(settings.embedding_model, settings.embedding_dimensions)
+            embedding_configured = True
+        except ModelUnavailableError as exc:
+            embedding_configured = False
+            warnings.append(exc.message)
     if not llm_configured:
         warnings.append("未配置真实 LLM Provider，问答将使用本地受证据约束的降级回复。")
-    if not embedding_configured:
+    if not embedding_configured and settings.embedding_provider != "local_bge":
         warnings.append("未配置语义 Embedding Provider，当前向量仅用于本地流程验证。")
     if not settings.auth_enabled:
         warnings.append("未启用 API Key 认证，当前工作区仅适合本地开发。")
-    production_ready = llm_configured and embedding_configured and settings.auth_enabled
+    incompatible = ConfigurationService.incompatible_dimensions(
+        session, workspace_id=workspace.workspace_id, settings=settings
+    )
+    if incompatible:
+        sizes = "、".join(map(str, incompatible))
+        warnings.append(
+            f"向量空间不一致。配置为 {settings.embedding_dimensions} 维，"
+            f"库存中有模型或维度不匹配的向量（{sizes} 维）。请先测试模型，再按库重建索引。"
+        )
+    production_ready = (
+        llm_configured and embedding_configured and settings.auth_enabled and not incompatible
+    )
     return RuntimeConfigurationResponse(
         llm=ProviderStatusResponse(
             provider=settings.llm_provider,

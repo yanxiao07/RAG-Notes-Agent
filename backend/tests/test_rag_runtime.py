@@ -32,3 +32,21 @@ def test_runtime_configuration_hides_secrets_and_marks_local_mode(client: TestCl
     assert payload["embedding"]["provider"] == "hashing"
     assert payload["productionReady"] is False
     assert "apiKey" not in response.text
+
+
+def test_runtime_detects_foreign_embedding_space(client: TestClient, session_factory) -> None:
+    from app.domain.knowledge.models import NoteEmbedding
+
+    kb = client.post("/api/v1/knowledge-bases", json={"name": "核对库"}).json()["id"]
+    assert client.post(
+        f"/api/v1/knowledge-bases/{kb}/notes", json={"title": "测试", "content": "核对资料"}
+    ).is_success
+    url = "/api/v1/runtime/configuration"
+    assert "向量空间不一致" not in client.get(url).text
+    with session_factory() as session:
+        note = session.query(NoteEmbedding).one()
+        note.model_name = "other"
+        session.commit()
+    result = client.get(url)
+    assert "向量空间不一致" in result.text
+    assert result.json()["productionReady"] is False

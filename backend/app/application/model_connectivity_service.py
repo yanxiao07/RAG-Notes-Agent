@@ -67,6 +67,17 @@ class ModelConnectivityService:
         base_url: str,
         api_key: str | None,
     ) -> tuple[str, str, int, str]:
+        if provider == "local_bge":
+            from app.rag.local_bge import LocalBGE
+
+            started = perf_counter()
+            vector = LocalBGE(model, 512).embed_query("本地语义检索测试")
+            return (
+                provider,
+                model,
+                self._latency_ms(started),
+                f"本地 BGE 推理成功，{len(vector)} 维。",
+            )
         if provider == "hashing":
             return provider, model or "hashing", 0, "本地 Hashing Embedding 可用。"
         self.configuration_service.validate_provider(
@@ -96,7 +107,15 @@ class ModelConnectivityService:
                 raise ValueError("missing embedding")
         except (httpx.HTTPError, AttributeError, TypeError, ValueError) as exc:
             raise ModelUnavailableError(message="Embedding 网关、凭据或模型不可用。") from exc
-        return provider, model, self._latency_ms(started), "Embedding 连通测试成功。"
+        dimensions = len(data[0]["embedding"])
+        if not dimensions:
+            raise ModelUnavailableError(message="Embedding 网关返回了空向量。")
+        return (
+            provider,
+            model,
+            self._latency_ms(started),
+            f"Embedding 连通成功，实测 {dimensions} 维。",
+        )
 
     def test_reranker(
         self,
