@@ -19,7 +19,7 @@ def install() -> None:
             response = httpx.get(url, follow_redirects=True, timeout=120)
             response.raise_for_status()
             if hashlib.sha256(response.content).hexdigest() != digest:
-                raise ValueError(f"{name} 校验失败，未安装")
+                raise ValueError(f"{name} 校验失败，未安装") from None
             with NamedTemporaryFile(dir=ROOT, delete=False) as temp:
                 temp.write(response.content)
             Path(temp.name).replace(target)
