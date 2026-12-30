@@ -1,0 +1,73 @@
+"""课程问答的流式结果、引用和预算边界。"""
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.application.retrieval_service import RetrievalService
+from app.core.config import get_settings
+from app.rag.retrieval import Evidence
+
+
+def ask(client: TestClient, query: str) -> tuple[str, dict]:
+    kb = client.post("/api/v1/knowledge-bases", json={"name": "课设"}).json()["id"]
+    cid = client.post(
+        "/api/v1/conversations", json={"knowledgeBaseId": kb, "title": "核验"}
+    ).json()["id"]
+    path = f"/api/v1/conversations/{cid}/messages"
+    stream = client.post(path, json={"content": query, "explainRetrieval": True})
+    assert "event: completed" in stream.text
+    return stream.text, client.get(path).json()["items"][-1]
+
+
+def simulate(monkeypatch: pytest.MonkeyPatch, batches: list[list[str]]) -> list[str]:
+    calls: list[str] = []
+
+    def search(self, session, *, query, **kwargs):
+        calls.append(query)
+        return [
+            Evidence("note", str(i), "通知", text, 1.0, "note:" + text)
+            for i, text in enumerate(batches[len(calls) - 1])
+        ]
+
+    monkeypatch.setattr(RetrievalService, "search", search)
+    return calls
+
+
+def test_followup_only_for_missing_grade(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    calls = simulate(monkeypatch, [["平时成绩占30%。"], ["期末成绩占70%。", "平时成绩占30%。"]])
+    stream, msg = ask(client, "期末成绩和平时成绩各占多少？")
+    assert len(calls) == 2 and "期末成绩" in calls[1] and "平时" not in calls[1]
+    assert "补检" in stream and "70%" in msg["content"] and "30%" in msg["content"]
+    assert len(msg["citations"]) == 2
+    for item in msg["citations"]:
+        assert f"[{item['citationIndex']}]" in msg["content"]
+
+
+def test_conflict_and_truncated_conflict(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    rows = ["报告提交截止时间为6月18日。", "报告提交截止时间为6月21日。"]
+    simulate(monkeypatch, [rows, ["说明" * 300 + row for row in rows]])
+    query = "报告何时截止？"
+    _, msg = ask(client, query)
+    assert "冲突" in msg["content"] and len(msg["citations"]) == 2
+    monkeypatch.setattr(get_settings(), "rag_context_max_tokens", 128)
+    _, msg = ask(client, query)
+    assert "冲突" in msg["content"] and not msg["citations"]
+
+
+def test_clarification_skips_search(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    calls = simulate(monkeypatch, [])
+    _, msg = ask(client, "什么时候截止？")
+    assert not calls and "报告" in msg["content"] and not msg["citations"]
+
+
+def test_partial_when_followup_disabled(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(get_settings(), "agentic_rag_max_steps", 1)
+    calls = simulate(monkeypatch, [["平时成绩占30%。"]])
+    _, msg = ask(client, "期末成绩和平时成绩各占多少？")
+    assert len(calls) == 1 and "无法确认" in msg["content"] and "期末成绩" in msg["content"]

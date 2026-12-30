@@ -6,6 +6,7 @@ from time import perf_counter
 
 from sqlalchemy.orm import Session
 
+from app.agent.course_review import review
 from app.agent.llm import PolicyResponseLLM, build_llm_provider
 from app.application.configuration_service import ConfigurationService
 from app.application.knowledge_service import KnowledgeService
@@ -43,6 +44,7 @@ class PreparedAnswer:
     history: list[ChatTurn]
     explain_retrieval: bool
     answer_started_at: float
+    review_detail: str = ""
 
 
 class ConversationService:
@@ -217,25 +219,40 @@ class ConversationService:
             workspace_id=resolved_workspace_id,
             cache=build_cache(settings),
         )
-        if route.response_text is not None:
-            # 身份和身份澄清属于系统策略，不能因外部模型输出漂移而改变或生成伪引用。
-            provider = PolicyResponseLLM(route.response_text)
-        else:
-            provider = self.provider or build_llm_provider(settings)
-        evidence = (
-            self.retrieval_service.search(
+
+        def search(question: str) -> list[Evidence]:
+            return self.retrieval_service.search(
                 session,
                 knowledge_base_id=conversation.knowledge_base_id,
                 workspace_id=resolved_workspace_id,
-                query=content,
+                query=question,
                 limit=4,
             )
-            if route.requires_rag
-            else []
-        )
-        generation_evidence, context_budget = EvidenceBudgetBuilder(
-            max_tokens=settings.rag_context_max_tokens
-        ).build(evidence)
+
+        review_detail = ""
+        action = "pass"
+        answer = route.response_text
+        if route.requires_rag:
+            result = review(content, search, settings)
+            evidence = result.retrieved
+            generation_evidence = result.supplied
+            context_budget = result.budget
+            action = result.action
+            review_detail = result.detail
+            answer = result.answer
+            if action == "clarify" and not evidence:
+                route = QueryRoute(
+                    mode="clarify", reason="missing_course_subject", response_text=answer
+                )
+        else:
+            evidence = []
+            generation_evidence, context_budget = EvidenceBudgetBuilder(
+                max_tokens=settings.rag_context_max_tokens
+            ).build([])
+        if answer is not None:
+            provider = PolicyResponseLLM(answer)
+        else:
+            provider = self.provider or build_llm_provider(settings)
         user_message = ConversationMessage(
             workspace_id=resolved_workspace_id,
             conversation_id=conversation.id,
@@ -292,6 +309,7 @@ class ConversationService:
                     "routeRouter": route.router,
                     "routeConfidence": f"{route.confidence:.4f}",
                     "routeCacheHit": str(route.cache_hit).lower(),
+                    "verificationAction": action,
                     "contextBudgetTokens": str(context_budget.max_tokens),
                     "contextEvidenceCount": str(context_budget.selected_count),
                     "contextTruncatedCount": str(context_budget.truncated_count),
@@ -323,6 +341,7 @@ class ConversationService:
             history=[*history, ChatTurn(role="user", content=content)],
             explain_retrieval=explain_retrieval,
             answer_started_at=perf_counter(),
+            review_detail=review_detail,
         )
 
     def explain_trace(self, prepared: PreparedAnswer) -> list[dict[str, str]]:
@@ -343,6 +362,10 @@ class ConversationService:
                 ),
             }
         ]
+        if prepared.review_detail:
+            trace.append(
+                {"step": "verification", "label": "事实核验", "detail": prepared.review_detail}
+            )
         if not route.requires_rag:
             return trace
         retrieval = self.retrieval_service
@@ -449,7 +472,7 @@ class ConversationService:
                 "step": "grounding",
                 "label": "证据约束",
                 "detail": (
-                    f"将基于 {len(prepared.generation_evidence)} 条可追溯证据生成回答"
+                    f"本次回答使用 {len(prepared.generation_evidence)} 条可追溯证据"
                     if prepared.generation_evidence
                     else "当前缺少可追溯证据，将明确说明无法给出可靠结论"
                 ),
