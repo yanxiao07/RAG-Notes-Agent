@@ -1,5 +1,6 @@
 """在各自的 SQLite 内存库回放固定合成样本，不使用工作区配置或模型网关。"""
 
+import argparse
 import hashlib
 import json
 from dataclasses import asdict
@@ -143,6 +144,9 @@ def run_group(
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", type=Path, default=ROOT / "course-baseline.json")
+    args = parser.parse_args()
     corpus = ROOT / "synthetic-enterprise-corpus.json"
     questions = ROOT / "synthetic-enterprise-rag-cases.json"
     docs = json.loads(corpus.read_text("utf-8-sig"))
@@ -176,9 +180,7 @@ def main() -> None:
         reranker="rule",
         groups=groups,
     )
-    (ROOT / "course-baseline.json").write_text(
-        json.dumps(report, ensure_ascii=False, indent=2) + "\n", "utf8"
-    )
+    args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", "utf8")
 
 
 if __name__ == "__main__":

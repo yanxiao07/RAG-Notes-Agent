@@ -1,0 +1,10 @@
+# API 和入库进程必须使用同一版本权重。
+x-bge: &bge
+  build:
+    args:
+      LOCAL_BGE: "1"
+
+services:
+  api: *bge
+  worker: *bge
+  source-revalidator: *bge

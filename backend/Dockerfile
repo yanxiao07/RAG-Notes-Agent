@@ -25,5 +25,12 @@ COPY backend/evaluations ./evaluations
 COPY backend/alembic.ini ./alembic.ini
 RUN uv sync --frozen --extra postgres --extra agent --extra graph --no-dev
 
+# 可选离线推理镜像，默认构建不拉取模型。
+ARG LOCAL_BGE=0
+COPY backend/requirements-local-bge.txt ./
+RUN if [ "$LOCAL_BGE" = "1" ]; then \
+    uv pip install -r requirements-local-bge.txt && python -m scripts.install_local_bge; \
+    fi
+
 EXPOSE 8000
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
