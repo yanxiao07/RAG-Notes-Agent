@@ -1,4 +1,4 @@
-import { useDeferredValue, useMemo, useState } from "react";
+import { Fragment, useDeferredValue, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import {
   Bot,
@@ -449,6 +449,9 @@ export function SettingsPanel({
   reviewingTagAssignmentId: string | null;
   processingFeedbackGovernanceId: string | null;
 }) {
+  const [embeddingChoice, setEmbeddingChoice] = useState<string>();
+  const provider = embeddingChoice ?? modelConfiguration?.embeddingProvider;
+  const localBge = provider === "local_bge";
   if (!configuration || !modelConfiguration) {
     return <section className="settings-panel">正在读取运行配置...</section>;
   }
@@ -570,56 +573,100 @@ export function SettingsPanel({
             <label>
               Provider
               <select
-                defaultValue={modelConfiguration.embeddingProvider}
+                value={provider}
+                onChange={(event) => setEmbeddingChoice(event.target.value)}
                 name="embeddingProvider"
               >
                 <option value="openai_compatible">OpenAI Compatible</option>
+                <option value="local_bge">本地 BGE 中文 · CPU</option>
                 <option value="hashing">本地 Hashing</option>
               </select>
             </label>
-            <label>
-              模型
-              <input
-                defaultValue={modelConfiguration.embeddingModel}
-                name="embeddingModel"
-              />
-            </label>
-            <label>
-              网关地址
-              <input
-                defaultValue={modelConfiguration.embeddingBaseUrl}
-                name="embeddingBaseUrl"
-                type="url"
-              />
-            </label>
-            <label>
-              API Key
-              <input
-                autoComplete="new-password"
-                name="embeddingApiKey"
-                placeholder={
-                  modelConfiguration.hasEmbeddingApiKey
-                    ? "已配置，留空保持不变"
-                    : "输入密钥"
-                }
-                type="password"
-              />
-            </label>
-            {modelConfiguration.hasEmbeddingApiKey && (
-              <label className="model-secret-control">
-                <input name="clearEmbeddingApiKey" type="checkbox" />
-                移除已保存的 Key
-              </label>
-            )}
-            <label>
-              向量维度
-              <input
-                defaultValue={modelConfiguration.embeddingDimensions}
-                min="8"
-                name="embeddingDimensions"
-                type="number"
-              />
-            </label>
+            <Fragment key={provider}>
+              {localBge ? (
+                <>
+                  <label>
+                    模型
+                    <input
+                      name="embeddingModel"
+                      value="bge-small-zh-v1.5"
+                      readOnly
+                    />
+                  </label>
+                  <label>
+                    向量维度
+                    <input name="embeddingDimensions" value="512" readOnly />
+                  </label>
+                  <input
+                    type="hidden"
+                    name="embeddingBaseUrl"
+                    value={modelConfiguration.embeddingBaseUrl}
+                  />
+                  <p>
+                    向量在后端本机计算，无需密钥。切换模型后需逐库重建索引。问答模型仍使用各自配置。
+                  </p>
+                </>
+              ) : (
+                <>
+                  <label>
+                    模型
+                    <input
+                      defaultValue={
+                        provider === modelConfiguration.embeddingProvider
+                          ? modelConfiguration.embeddingModel
+                          : provider === "hashing"
+                            ? "hashing-256"
+                            : ""
+                      }
+                      name="embeddingModel"
+                    />
+                  </label>
+                  <label>
+                    网关地址
+                    <input
+                      defaultValue={modelConfiguration.embeddingBaseUrl}
+                      name="embeddingBaseUrl"
+                      type="url"
+                    />
+                  </label>
+                  <label>
+                    API Key
+                    <input
+                      autoComplete="new-password"
+                      name="embeddingApiKey"
+                      placeholder={
+                        modelConfiguration.hasEmbeddingApiKey
+                          ? "已配置，留空保持不变"
+                          : "输入密钥"
+                      }
+                      type="password"
+                    />
+                  </label>
+                  {modelConfiguration.hasEmbeddingApiKey && (
+                    <label className="model-secret-control">
+                      <input name="clearEmbeddingApiKey" type="checkbox" />
+                      移除已保存的 Key
+                    </label>
+                  )}
+                  <label>
+                    向量维度
+                    <input
+                      defaultValue={
+                        provider === modelConfiguration.embeddingProvider
+                          ? modelConfiguration.embeddingDimensions
+                          : provider === "hashing"
+                            ? 256
+                            : ""
+                      }
+                      required
+                      min="8"
+                      name="embeddingDimensions"
+                      type="number"
+                    />
+                  </label>
+                </>
+              )}
+            </Fragment>
             <label className="model-secret-control">
               <input
                 defaultChecked={modelConfiguration.useReranker}
@@ -632,7 +679,11 @@ export function SettingsPanel({
               isTesting={isTestingConnection.embedding}
               kind="embedding"
               onTestConnection={onTestConnection}
-              result={connectionResults.embedding}
+              result={
+                connectionResults.embedding?.provider === provider
+                  ? connectionResults.embedding
+                  : null
+              }
             />
           </section>
           <section className="model-config-group" aria-label="候选重排配置">
@@ -1403,7 +1454,7 @@ function ConnectionTestAction({
         {isTesting ? "测试中" : label}
       </button>
       {result && (
-        <span className="connection-test-result">
+        <span className="connection-test-result" role="status">
           {result.message}
           {result.latencyMs > 0 ? ` ${result.latencyMs} ms` : ""}
         </span>

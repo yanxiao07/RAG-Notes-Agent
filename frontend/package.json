@@ -10,7 +10,8 @@
     "format": "prettier --check .",
     "format:write": "prettier --write .",
     "test": "node --experimental-strip-types --test tests/stream.test.mjs",
-    "test:browser": "node tests/interruption.mjs"
+    "test:browser": "node tests/interruption.mjs",
+    "test:bge": "node tests/local-bge.mjs"
   },
   "devDependencies": {
     "@types/react": "^19.2.18",
