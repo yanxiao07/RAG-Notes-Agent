@@ -244,7 +244,7 @@ class ConversationService:
             state="completed",
             citations=[],
         )
-        citations = self._citation_snapshot(evidence)
+        citations = self._citation_snapshot(generation_evidence)
         assistant_message = ConversationMessage(
             workspace_id=resolved_workspace_id,
             conversation_id=conversation.id,
@@ -448,8 +448,8 @@ class ConversationService:
                 "step": "grounding",
                 "label": "证据约束",
                 "detail": (
-                    f"将基于 {len(prepared.evidence)} 条可追溯证据生成回答"
-                    if prepared.evidence
+                    f"将基于 {len(prepared.generation_evidence)} 条可追溯证据生成回答"
+                    if prepared.generation_evidence
                     else "当前缺少可追溯证据，将明确说明无法给出可靠结论"
                 ),
             }

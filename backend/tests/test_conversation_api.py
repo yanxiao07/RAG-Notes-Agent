@@ -2,9 +2,11 @@
 
 from uuid import uuid4
 
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.core.config import get_settings
 from app.domain.agent.models import AgentRun
 from app.domain.workspace import Workspace
 
@@ -491,3 +493,24 @@ def test_conversation_is_not_visible_across_workspaces(
         headers={"X-Workspace-ID": other_workspace_id},
     )
     assert response.status_code == 404
+
+
+def test_citations_follow_generation_budget(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(get_settings(), "rag_context_max_tokens", 128)
+    kb = create_knowledge_base(client)
+    for index in range(3):
+        response = client.post(
+            f"/api/v1/knowledge-bases/{kb['id']}/notes",
+            json={"title": f"检索系统{index}", "content": "检索系统需要追溯证据。" * 50},
+        )
+        assert response.is_success
+    conversation = create_conversation(client, str(kb["id"]))
+    path = f"/api/v1/conversations/{conversation['id']}/messages"
+    stream = client.post(path, json={"content": "检索系统需要什么？"})
+    assert "event: completed" in stream.text
+    assert stream.text.count("event: citation") == 1
+    citations = client.get(path).json()["items"][-1]["citations"]
+    assert len(citations) == 1
+    assert "截断" in citations[0]["content"]
