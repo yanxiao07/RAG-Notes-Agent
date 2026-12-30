@@ -226,9 +226,7 @@ class AgentRuntimeService:
         state = _validate_checkpoint(checkpoint.state_json)
         if _state_checksum(_safe_state(state)) != checkpoint.state_checksum:
             raise ProcessingError(message="Runtime 快照校验失败，无法恢复运行。")
-        next_node = {"route": "plan", "plan": "retrieve", "retrieve": "assess"}.get(
-            checkpoint.node
-        )
+        next_node = {"route": "plan", "plan": "retrieve", "retrieve": "assess"}.get(checkpoint.node)
         if checkpoint.node == "assess":
             decision = checkpoint.state_json.get("retrieval_decision")
             next_node = (
@@ -239,8 +237,10 @@ class AgentRuntimeService:
         # 课程核验不在快照中存放正文。中断恢复时不能把第二轮结果当作完整证据。
         previous_plan = _bounded_plan(state)
         if (
-            previous_plan and previous_plan.profile == "course"
-            and state.get("retrieval_step",0)>0 and next_node in {"retrieve","assess"}
+            previous_plan
+            and previous_plan.profile == "course"
+            and state.get("retrieval_step", 0) > 0
+            and next_node in {"retrieve", "assess"}
         ):
             state["retrieval_decision"] = {
                 "continue_retrieval": False,
@@ -449,9 +449,9 @@ class AgentRuntimeService:
                 update.update(
                     {
                         "retrieval_step": step,
-                        "retrieval_seen_locators": list(
-                            dict.fromkeys([*seen, *safe_locators])
-                        )[:60],
+                        "retrieval_seen_locators": list(dict.fromkeys([*seen, *safe_locators]))[
+                            :60
+                        ],
                         "retrieval_estimated_tokens": int(
                             current.get("retrieval_estimated_tokens", 0)
                         )
@@ -481,8 +481,8 @@ class AgentRuntimeService:
             locators = _safe_locator_list(current.get("retrieval_seen_locators"))
             fact_action = None
             if plan.profile == "course":
-                original = str(current.get("query",""))
-                checked = assess(original,list(search_tool.sources.values()))
+                original = str(current.get("query", ""))
+                checked = assess(original, list(search_tool.sources.values()))
                 fact_action = checked.action
                 if checked.follow_up and checked.follow_up.strip() == original.strip():
                     fact_action = "duplicate_query"
@@ -635,7 +635,7 @@ class _KnowledgeSearchTool:
     def __init__(self, session: Session) -> None:
         self.session = session
         # 只在当前运行内保存候选，检查点与工具返回值不新增证据正文。
-        self.sources: dict[str,Evidence] = {}
+        self.sources: dict[str, Evidence] = {}
         self.merge_results = False
         self.last_tokens = 0
 
@@ -652,7 +652,7 @@ class _KnowledgeSearchTool:
         self.last_tokens = sum(estimate_evidence_tokens(item) for item in evidences)
         if self.merge_results:
             for item in evidences:
-                self.sources.setdefault(item.locator,item)
+                self.sources.setdefault(item.locator, item)
             evidences = list(self.sources.values())
         data = {
             "evidenceCount": len(evidences),
