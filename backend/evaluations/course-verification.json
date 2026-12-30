@@ -1,0 +1,443 @@
+{
+  "case_count": 16,
+  "sha256": "9f610092554e5b04f01084988b3462feab97283376495a0f512a1a556e29a741",
+  "model": "bge-small-zh-v1.5",
+  "revision": "75c43b069aac4d136ba6bc1122f995fedcfd2781",
+  "passed": {
+    "1": 15,
+    "2": 16
+  },
+  "results": [
+    {
+      "name": "日期直答",
+      "steps": 1,
+      "queries": [
+        "报告何时截止？"
+      ],
+      "action": "answer",
+      "expected": "answer",
+      "answer": "- 报告截止日期：报告提交截止日期为6月18日 [1]",
+      "passed": true,
+      "sources": [
+        "document:0:chunk:0"
+      ]
+    },
+    {
+      "name": "日期直答",
+      "steps": 2,
+      "queries": [
+        "报告何时截止？"
+      ],
+      "action": "answer",
+      "expected": "answer",
+      "answer": "- 报告截止日期：报告提交截止日期为6月18日 [1]",
+      "passed": true,
+      "sources": [
+        "document:0:chunk:0"
+      ]
+    },
+    {
+      "name": "日期冲突",
+      "steps": 1,
+      "queries": [
+        "报告什么时候截止？"
+      ],
+      "action": "conflict",
+      "expected": "conflict",
+      "answer": "资料存在冲突，无法确定哪一项有效。请向任课老师核实。\n\n- 报告截止日期：报告提交截止日期为6月18日 [1]\n\n- 报告截止日期：报告须在6月21日前提交 [2]",
+      "passed": true,
+      "sources": [
+        "document:0:chunk:0",
+        "document:1:chunk:0"
+      ]
+    },
+    {
+      "name": "日期冲突",
+      "steps": 2,
+      "queries": [
+        "报告什么时候截止？"
+      ],
+      "action": "conflict",
+      "expected": "conflict",
+      "answer": "资料存在冲突，无法确定哪一项有效。请向任课老师核实。\n\n- 报告截止日期：报告提交截止日期为6月18日 [1]\n\n- 报告截止日期：报告须在6月21日前提交 [2]",
+      "passed": true,
+      "sources": [
+        "document:0:chunk:0",
+        "document:1:chunk:0"
+      ]
+    },
+    {
+      "name": "日期更正",
+      "steps": 1,
+      "queries": [
+        "报告哪天提交？"
+      ],
+      "action": "answer",
+      "expected": "answer",
+      "answer": "- 更正依据：报告提交日期由6月18日调整为6月21日 [1]",
+      "passed": true,
+      "sources": [
+        "document:1:chunk:0"
+      ]
+    },
+    {
+      "name": "日期更正",
+      "steps": 2,
+      "queries": [
+        "报告哪天提交？"
+      ],
+      "action": "answer",
+      "expected": "answer",
+      "answer": "- 更正依据：报告提交日期由6月18日调整为6月21日 [1]",
+      "passed": true,
+      "sources": [
+        "document:1:chunk:0"
+      ]
+    },
+    {
+      "name": "范围缺失",
+      "steps": 1,
+      "queries": [
+        "报告何时截止？"
+      ],
+      "action": "clarify",
+      "expected": "clarify",
+      "answer": "请明确课程、学期和事项。你问的是报告提交、作业截止还是答辩时间？",
+      "passed": true,
+      "sources": []
+    },
+    {
+      "name": "范围缺失",
+      "steps": 2,
+      "queries": [
+        "报告何时截止？"
+      ],
+      "action": "clarify",
+      "expected": "clarify",
+      "answer": "请明确课程、学期和事项。你问的是报告提交、作业截止还是答辩时间？",
+      "passed": true,
+      "sources": []
+    },
+    {
+      "name": "限定学期",
+      "steps": 1,
+      "queries": [
+        "2026年春季学期报告截止日期是什么？"
+      ],
+      "action": "answer",
+      "expected": "answer",
+      "answer": "- 报告截止日期：2026年春季学期报告截止日期为6月7日 [1]",
+      "passed": true,
+      "sources": [
+        "document:1:chunk:0"
+      ]
+    },
+    {
+      "name": "限定学期",
+      "steps": 2,
+      "queries": [
+        "2026年春季学期报告截止日期是什么？"
+      ],
+      "action": "answer",
+      "expected": "answer",
+      "answer": "- 报告截止日期：2026年春季学期报告截止日期为6月7日 [1]",
+      "passed": true,
+      "sources": [
+        "document:1:chunk:0"
+      ]
+    },
+    {
+      "name": "同题无值",
+      "steps": 1,
+      "queries": [
+        "报告何时提交？"
+      ],
+      "action": "insufficient",
+      "expected": "insufficient",
+      "answer": "现有资料证据不足，无法确认报告截止日期。",
+      "passed": true,
+      "sources": []
+    },
+    {
+      "name": "同题无值",
+      "steps": 2,
+      "queries": [
+        "报告何时提交？",
+        "报告截止日期 时间 通知"
+      ],
+      "action": "insufficient",
+      "expected": "insufficient",
+      "answer": "现有资料证据不足，无法确认报告截止日期。",
+      "passed": true,
+      "sources": []
+    },
+    {
+      "name": "模糊问题",
+      "steps": 1,
+      "queries": [],
+      "action": "clarify",
+      "expected": "clarify",
+      "answer": "请明确课程、学期和事项。你问的是报告提交、作业截止还是答辩时间？",
+      "passed": true,
+      "sources": []
+    },
+    {
+      "name": "模糊问题",
+      "steps": 2,
+      "queries": [],
+      "action": "clarify",
+      "expected": "clarify",
+      "answer": "请明确课程、学期和事项。你问的是报告提交、作业截止还是答辩时间？",
+      "passed": true,
+      "sources": []
+    },
+    {
+      "name": "权重冲突",
+      "steps": 1,
+      "queries": [
+        "期末成绩占多少？"
+      ],
+      "action": "conflict",
+      "expected": "conflict",
+      "answer": "资料存在冲突，无法确定哪一项有效。请向任课老师核实。\n\n- 期末成绩：期末成绩占50% [1]\n\n- 期末成绩：期末成绩占60% [2]",
+      "passed": true,
+      "sources": [
+        "document:0:chunk:0",
+        "document:1:chunk:0"
+      ]
+    },
+    {
+      "name": "权重冲突",
+      "steps": 2,
+      "queries": [
+        "期末成绩占多少？"
+      ],
+      "action": "conflict",
+      "expected": "conflict",
+      "answer": "资料存在冲突，无法确定哪一项有效。请向任课老师核实。\n\n- 期末成绩：期末成绩占50% [1]\n\n- 期末成绩：期末成绩占60% [2]",
+      "passed": true,
+      "sources": [
+        "document:0:chunk:0",
+        "document:1:chunk:0"
+      ]
+    },
+    {
+      "name": "分项齐全",
+      "steps": 1,
+      "queries": [
+        "平时成绩和期末成绩各占多少？"
+      ],
+      "action": "answer",
+      "expected": "answer",
+      "answer": "- 平时成绩：平时成绩占30% [1]\n\n- 期末成绩：期末成绩占70% [2]",
+      "passed": true,
+      "sources": [
+        "document:0:chunk:0",
+        "document:1:chunk:0"
+      ]
+    },
+    {
+      "name": "分项齐全",
+      "steps": 2,
+      "queries": [
+        "平时成绩和期末成绩各占多少？"
+      ],
+      "action": "answer",
+      "expected": "answer",
+      "answer": "- 平时成绩：平时成绩占30% [1]\n\n- 期末成绩：期末成绩占70% [2]",
+      "passed": true,
+      "sources": [
+        "document:0:chunk:0",
+        "document:1:chunk:0"
+      ]
+    },
+    {
+      "name": "缺项",
+      "steps": 1,
+      "queries": [
+        "平时成绩和期末成绩各占多少？"
+      ],
+      "action": "partial",
+      "expected": "partial",
+      "answer": "- 平时成绩：平时成绩占30% [1]\n\n现有资料证据不足，无法确认期末成绩。",
+      "passed": true,
+      "sources": [
+        "document:0:chunk:0"
+      ]
+    },
+    {
+      "name": "缺项",
+      "steps": 2,
+      "queries": [
+        "平时成绩和期末成绩各占多少？",
+        "期末成绩 占比 权重"
+      ],
+      "action": "partial",
+      "expected": "partial",
+      "answer": "- 平时成绩：平时成绩占30% [1]\n\n现有资料证据不足，无法确认期末成绩。",
+      "passed": true,
+      "sources": [
+        "document:0:chunk:0"
+      ]
+    },
+    {
+      "name": "材料",
+      "steps": 1,
+      "queries": [
+        "课程设计需要提交哪些材料？"
+      ],
+      "action": "answer",
+      "expected": "answer",
+      "answer": "- 提交材料：需提交源代码和课程报告 [1]",
+      "passed": true,
+      "sources": [
+        "document:0:chunk:0"
+      ]
+    },
+    {
+      "name": "材料",
+      "steps": 2,
+      "queries": [
+        "课程设计需要提交哪些材料？"
+      ],
+      "action": "answer",
+      "expected": "answer",
+      "answer": "- 提交材料：需提交源代码和课程报告 [1]",
+      "passed": true,
+      "sources": [
+        "document:0:chunk:0"
+      ]
+    },
+    {
+      "name": "过期措辞",
+      "steps": 1,
+      "queries": [
+        "作业截止日期是哪天？"
+      ],
+      "action": "insufficient",
+      "expected": "insufficient",
+      "answer": "现有资料证据不足，无法确认作业截止日期。",
+      "passed": true,
+      "sources": []
+    },
+    {
+      "name": "过期措辞",
+      "steps": 2,
+      "queries": [
+        "作业截止日期是哪天？",
+        "作业截止日期 时间 通知"
+      ],
+      "action": "insufficient",
+      "expected": "insufficient",
+      "answer": "现有资料证据不足，无法确认作业截止日期。",
+      "passed": true,
+      "sources": []
+    },
+    {
+      "name": "补检压力",
+      "steps": 1,
+      "queries": [
+        "期末成绩和平时成绩各占多少？"
+      ],
+      "action": "insufficient",
+      "expected": "answer",
+      "answer": "现有资料证据不足，无法确认平时成绩、期末成绩。",
+      "passed": false,
+      "sources": []
+    },
+    {
+      "name": "补检压力",
+      "steps": 2,
+      "queries": [
+        "期末成绩和平时成绩各占多少？",
+        "成绩占比 %"
+      ],
+      "action": "answer",
+      "expected": "answer",
+      "answer": "- 平时成绩：平时成绩占30% [1]\n\n- 期末成绩：期末成绩占70% [2]",
+      "passed": true,
+      "sources": [
+        "document:0:chunk:0",
+        "document:1:chunk:0"
+      ]
+    },
+    {
+      "name": "同句多字段",
+      "steps": 1,
+      "queries": [
+        "平时成绩和期末成绩各占多少？"
+      ],
+      "action": "answer",
+      "expected": "answer",
+      "answer": "- 平时成绩：平时成绩占30%,期末成绩占70% [1]\n\n- 期末成绩：平时成绩占30%,期末成绩占70% [1]",
+      "passed": true,
+      "sources": [
+        "document:0:chunk:0"
+      ]
+    },
+    {
+      "name": "同句多字段",
+      "steps": 2,
+      "queries": [
+        "平时成绩和期末成绩各占多少？"
+      ],
+      "action": "answer",
+      "expected": "answer",
+      "answer": "- 平时成绩：平时成绩占30%,期末成绩占70% [1]\n\n- 期末成绩：平时成绩占30%,期末成绩占70% [1]",
+      "passed": true,
+      "sources": [
+        "document:0:chunk:0"
+      ]
+    },
+    {
+      "name": "暂定日",
+      "steps": 1,
+      "queries": [
+        "报告何时截止？"
+      ],
+      "action": "insufficient",
+      "expected": "insufficient",
+      "answer": "现有资料证据不足，无法确认报告截止日期。",
+      "passed": true,
+      "sources": []
+    },
+    {
+      "name": "暂定日",
+      "steps": 2,
+      "queries": [
+        "报告何时截止？",
+        "报告截止日期 时间 通知"
+      ],
+      "action": "insufficient",
+      "expected": "insufficient",
+      "answer": "现有资料证据不足，无法确认报告截止日期。",
+      "passed": true,
+      "sources": []
+    },
+    {
+      "name": "无关数字",
+      "steps": 1,
+      "queries": [
+        "实验成绩占比是多少？"
+      ],
+      "action": "insufficient",
+      "expected": "insufficient",
+      "answer": "现有资料证据不足，无法确认实验成绩。",
+      "passed": true,
+      "sources": []
+    },
+    {
+      "name": "无关数字",
+      "steps": 2,
+      "queries": [
+        "实验成绩占比是多少？",
+        "实验成绩 占比 权重"
+      ],
+      "action": "insufficient",
+      "expected": "insufficient",
+      "answer": "现有资料证据不足，无法确认实验成绩。",
+      "passed": true,
+      "sources": []
+    }
+  ]
+}

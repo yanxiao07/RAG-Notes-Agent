@@ -54,3 +54,11 @@ def test_distinct_subjects_and_non_course_queries() -> None:
     assert assess("报告生成时间复杂度是多少？", []).action == "pass"
     assert assess("实验成功率占多少？", []).action == "pass"
     assert assess("报告需要交哪些材料？", [source("须提交源代码和报告。")]).action == "answer"
+
+
+def test_uncertain_dates_are_not_final_and_missing_weights_change_search() -> None:
+    query = "作业截止日期是哪天？"
+    for sentence in ("上次作业截止日期为3月5日。", "作业截止时间暂定6月18日。"):
+        assert assess(query, [source(sentence)]).action == "insufficient"
+    grades = assess("期末成绩和平时成绩各占多少？", [])
+    assert "%" in grades.follow_up and grades.missing == ("平时成绩", "期末成绩")

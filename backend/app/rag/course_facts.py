@@ -106,7 +106,10 @@ def _extract(request: Plan, item: Evidence) -> list[Fact]:
         scope = _scope(quote) or _scope(item.title)
         if request.scope and scope != request.scope:
             continue
-        if re.search(r"待定|未确定|尚未|并非|不是|作废|取消|例如|假设|无需|不必", quote):
+        if re.search(
+            r"待定|暂定|拟定|预计|以正式通知为准|上次|上学期|上年度|去年|未确定|尚未|并非|不是|作废|取消|例如|假设|无需|不必",
+            quote,
+        ):
             continue
         for field in request.fields:
             if field == _MATERIAL:
@@ -174,9 +177,12 @@ def assess(query: str, items: list[Evidence]) -> Decision:
             "占比 权重" if f.endswith("成绩") else "清单 附件" if f == _MATERIAL else "时间 通知"
             for f in missing
         ]
-        follow_up = " ".join(
-            filter(None, [request.course, request.scope, *missing, *dict.fromkeys(hints)])
-        )
+        # 多个分项一起重复搜索会偏向目录与标题，用共同的值类型寻找评分细则。
+        if len(missing) > 1 and all(f.endswith("成绩") for f in missing):
+            targets = ["成绩占比 %"]
+        else:
+            targets = [*missing, *dict.fromkeys(hints)]
+        follow_up = " ".join(filter(None, [request.course, request.scope, *targets]))
     action = "conflict" if conflict else "answer"
     if missing and not conflict:
         action = "partial" if facts else "insufficient"
