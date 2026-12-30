@@ -1,0 +1,3229 @@
+{
+  "model_revision": "75c43b069aac4d136ba6bc1122f995fedcfd2781",
+  "sha256": {
+    "synthetic-enterprise-corpus.json": "55ae9ecd430d42cbe508aa4094aca8c20ace4f4b20762411001c7bbee356cd36",
+    "synthetic-enterprise-rag-cases.json": "e1c08addc8c1d7533a1e6b4e3a1ace82a21cbc400c0eae1b2cdbb559d4ea1acd"
+  },
+  "documents": 12,
+  "top_k": 5,
+  "gate": "local",
+  "reranker": "rule",
+  "groups": [
+    {
+      "provider": "hashing",
+      "model": "hashing-256",
+      "dimensions": 256,
+      "mode": "dense",
+      "fallback": false,
+      "chunks": 48,
+      "summary": {
+        "case_count": 39,
+        "top1_rate": 0.8108108108108109,
+        "recall_at_k": 0.9864864864864865,
+        "mrr": 0.8792792792792793,
+        "required_keyword_coverage": 0.9459459459459459,
+        "noise_rate": 0.0,
+        "grounded_case_count": 37,
+        "no_answer_case_count": 2,
+        "no_answer_correct_rate": 0.5
+      },
+      "supported_count": 35,
+      "median_ms": 6.62,
+      "p95_ms": 9.78,
+      "results": [
+        {
+          "id": "leave-annual-days",
+          "locators_before_gate": [
+            "document:leave-policy:chunk:1",
+            "document:project-governance:chunk:1",
+            "document:leave-policy:chunk:2",
+            "document:expense-policy:chunk:1",
+            "document:leave-policy:chunk:3"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "leave-annual-days",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "leave-carryover",
+          "locators_before_gate": [
+            "document:leave-policy:chunk:1",
+            "document:service-slo:chunk:3",
+            "document:leave-policy:chunk:2",
+            "document:expense-policy:chunk:1",
+            "document:leave-policy:chunk:0"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "leave-carryover",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "leave-urgent",
+          "locators_before_gate": [
+            "document:leave-policy:chunk:3",
+            "document:expense-policy:chunk:1",
+            "document:supplier-policy:chunk:2",
+            "document:remote-work:chunk:1",
+            "document:release-process:chunk:1"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "leave-urgent",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "expense-deadline",
+          "locators_before_gate": [
+            "document:expense-policy:chunk:1",
+            "document:expense-policy:chunk:2",
+            "document:incident-process:chunk:1",
+            "document:security-policy:chunk:3",
+            "document:service-slo:chunk:1"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "expense-deadline",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "expense-hotel",
+          "locators_before_gate": [
+            "document:expense-policy:chunk:2",
+            "document:project-governance:chunk:2",
+            "document:incident-process:chunk:0",
+            "document:onboarding:chunk:3",
+            "document:security-policy:chunk:3"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "expense-hotel",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "expense-payment",
+          "locators_before_gate": [
+            "document:expense-policy:chunk:3",
+            "document:expense-policy:chunk:1",
+            "document:leave-policy:chunk:3",
+            "document:security-policy:chunk:3",
+            "document:supplier-policy:chunk:2"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "expense-payment",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "security-mfa",
+          "locators_before_gate": [
+            "document:security-policy:chunk:1",
+            "document:customer-escalation:chunk:2",
+            "document:customer-escalation:chunk:1",
+            "document:onboarding:chunk:2",
+            "document:customer-escalation:chunk:3"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "security-mfa",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "security-offboarding",
+          "locators_before_gate": [
+            "document:onboarding:chunk:3",
+            "document:security-policy:chunk:1",
+            "document:onboarding:chunk:1",
+            "document:remote-work:chunk:3",
+            "document:data-retention:chunk:1"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "security-offboarding",
+          "expected_answerability": "grounded",
+          "top1_hit": false,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 0.5,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "security-token",
+          "locators_before_gate": [
+            "document:security-policy:chunk:1",
+            "document:project-governance:chunk:2",
+            "document:security-policy:chunk:0",
+            "document:project-governance:chunk:1",
+            "document:service-slo:chunk:1"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "security-token",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "incident-p1",
+          "locators_before_gate": [
+            "document:data-retention:chunk:1",
+            "document:release-process:chunk:2",
+            "document:supplier-policy:chunk:3",
+            "document:incident-process:chunk:1",
+            "document:incident-process:chunk:0"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "incident-p1",
+          "expected_answerability": "grounded",
+          "top1_hit": false,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 0.25,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "incident-update",
+          "locators_before_gate": [
+            "document:incident-process:chunk:1",
+            "document:incident-process:chunk:2",
+            "document:security-policy:chunk:3",
+            "document:service-slo:chunk:1",
+            "document:onboarding:chunk:3"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "incident-update",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "incident-review",
+          "locators_before_gate": [
+            "document:project-governance:chunk:3",
+            "document:incident-process:chunk:3",
+            "document:customer-escalation:chunk:3",
+            "document:incident-process:chunk:1",
+            "document:service-slo:chunk:3"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "incident-review",
+          "expected_answerability": "grounded",
+          "top1_hit": false,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 0.5,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "release-window",
+          "locators_before_gate": [
+            "document:service-slo:chunk:1",
+            "document:security-policy:chunk:3",
+            "document:release-process:chunk:1",
+            "document:incident-process:chunk:1",
+            "document:service-slo:chunk:3"
+          ],
+          "gate": "lexical_support",
+          "supported": false,
+          "case_id": "release-window",
+          "expected_answerability": "grounded",
+          "top1_hit": false,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 0.3333333333333333,
+          "required_keyword_coverage": 0.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "release-gray",
+          "locators_before_gate": [
+            "document:security-policy:chunk:2",
+            "document:security-policy:chunk:1",
+            "document:service-slo:chunk:1",
+            "document:onboarding:chunk:0",
+            "document:release-process:chunk:3"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "release-gray",
+          "expected_answerability": "grounded",
+          "top1_hit": false,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 0.2,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "release-rollback",
+          "locators_before_gate": [
+            "document:release-process:chunk:3",
+            "document:service-slo:chunk:3",
+            "document:onboarding:chunk:3",
+            "document:service-slo:chunk:1",
+            "document:supplier-policy:chunk:3"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "release-rollback",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "supplier-security",
+          "locators_before_gate": [
+            "document:supplier-policy:chunk:1",
+            "document:customer-escalation:chunk:1",
+            "document:data-retention:chunk:0",
+            "document:data-retention:chunk:2",
+            "document:remote-work:chunk:2"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "supplier-security",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "supplier-approval",
+          "locators_before_gate": [
+            "document:supplier-policy:chunk:2",
+            "document:expense-policy:chunk:3",
+            "document:data-retention:chunk:1",
+            "document:customer-escalation:chunk:1",
+            "document:release-process:chunk:3"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "supplier-approval",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "supplier-renewal",
+          "locators_before_gate": [
+            "document:supplier-policy:chunk:3",
+            "document:supplier-policy:chunk:0",
+            "document:incident-process:chunk:0",
+            "document:remote-work:chunk:1",
+            "document:supplier-policy:chunk:1"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "supplier-renewal",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "customer-escalation-trigger",
+          "locators_before_gate": [
+            "document:customer-escalation:chunk:1",
+            "document:customer-escalation:chunk:0",
+            "document:customer-escalation:chunk:2",
+            "document:security-policy:chunk:2",
+            "document:expense-policy:chunk:3"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "customer-escalation-trigger",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "customer-escalation-owner",
+          "locators_before_gate": [
+            "document:customer-escalation:chunk:2",
+            "document:customer-escalation:chunk:1",
+            "document:customer-escalation:chunk:0",
+            "document:customer-escalation:chunk:3",
+            "document:data-retention:chunk:2"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "customer-escalation-owner",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "customer-escalation-close",
+          "locators_before_gate": [
+            "document:customer-escalation:chunk:3",
+            "document:customer-escalation:chunk:2",
+            "document:customer-escalation:chunk:0",
+            "document:customer-escalation:chunk:1",
+            "document:project-governance:chunk:3"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "customer-escalation-close",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "slo-budget",
+          "locators_before_gate": [
+            "document:service-slo:chunk:1",
+            "document:supplier-policy:chunk:0",
+            "document:onboarding:chunk:3",
+            "document:expense-policy:chunk:0",
+            "document:release-process:chunk:3"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "slo-budget",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "slo-freeze",
+          "locators_before_gate": [
+            "document:service-slo:chunk:1",
+            "document:release-process:chunk:1",
+            "document:onboarding:chunk:3",
+            "document:data-retention:chunk:2",
+            "document:remote-work:chunk:1"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "slo-freeze",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "slo-capacity",
+          "locators_before_gate": [
+            "document:supplier-policy:chunk:3",
+            "document:service-slo:chunk:2",
+            "document:onboarding:chunk:3",
+            "document:data-retention:chunk:1",
+            "document:expense-policy:chunk:1"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "slo-capacity",
+          "expected_answerability": "grounded",
+          "top1_hit": false,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 0.5,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "project-yellow",
+          "locators_before_gate": [
+            "document:project-governance:chunk:1",
+            "document:service-slo:chunk:1",
+            "document:leave-policy:chunk:3",
+            "document:project-governance:chunk:0",
+            "document:service-slo:chunk:2"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "project-yellow",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "project-red",
+          "locators_before_gate": [
+            "document:project-governance:chunk:2",
+            "document:service-slo:chunk:1",
+            "document:project-governance:chunk:1",
+            "document:project-governance:chunk:0",
+            "document:data-retention:chunk:2"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "project-red",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "project-review",
+          "locators_before_gate": [
+            "document:project-governance:chunk:3",
+            "document:incident-process:chunk:3",
+            "document:project-governance:chunk:1",
+            "document:data-retention:chunk:2",
+            "document:onboarding:chunk:3"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "project-review",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "remote-days",
+          "locators_before_gate": [
+            "document:remote-work:chunk:1",
+            "document:leave-policy:chunk:3",
+            "document:security-policy:chunk:1",
+            "document:security-policy:chunk:2",
+            "document:remote-work:chunk:2"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "remote-days",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "remote-lost-device",
+          "locators_before_gate": [
+            "document:remote-work:chunk:2",
+            "document:security-policy:chunk:3",
+            "document:leave-policy:chunk:3",
+            "document:remote-work:chunk:1",
+            "document:security-policy:chunk:2"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "remote-lost-device",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "remote-confidential",
+          "locators_before_gate": [
+            "document:customer-escalation:chunk:0",
+            "document:onboarding:chunk:0",
+            "document:service-slo:chunk:0",
+            "document:security-policy:chunk:1",
+            "document:customer-escalation:chunk:2"
+          ],
+          "gate": "lexical_support",
+          "supported": false,
+          "case_id": "remote-confidential",
+          "expected_answerability": "grounded",
+          "top1_hit": false,
+          "recall_at_k": 0.5,
+          "reciprocal_rank": 0.25,
+          "required_keyword_coverage": 0.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "retention-default",
+          "locators_before_gate": [
+            "document:data-retention:chunk:1",
+            "document:customer-escalation:chunk:1",
+            "document:data-retention:chunk:0",
+            "document:security-policy:chunk:2",
+            "document:supplier-policy:chunk:2"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "retention-default",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "retention-backup",
+          "locators_before_gate": [
+            "document:data-retention:chunk:3",
+            "document:data-retention:chunk:2",
+            "document:data-retention:chunk:0",
+            "document:service-slo:chunk:1",
+            "document:remote-work:chunk:2"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "retention-backup",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "onboarding-request",
+          "locators_before_gate": [
+            "document:onboarding:chunk:1",
+            "document:onboarding:chunk:3",
+            "document:onboarding:chunk:0",
+            "document:remote-work:chunk:3",
+            "document:remote-work:chunk:2"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "onboarding-request",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "onboarding-production",
+          "locators_before_gate": [
+            "document:onboarding:chunk:2",
+            "document:onboarding:chunk:1",
+            "document:security-policy:chunk:1",
+            "document:supplier-policy:chunk:1",
+            "document:supplier-policy:chunk:3"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "onboarding-production",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "multi-hop-incident-customer",
+          "locators_before_gate": [
+            "document:customer-escalation:chunk:1",
+            "document:customer-escalation:chunk:2",
+            "document:incident-process:chunk:2",
+            "document:expense-policy:chunk:1",
+            "document:data-retention:chunk:1"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "multi-hop-incident-customer",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "multi-hop-security-data",
+          "locators_before_gate": [
+            "document:security-policy:chunk:3",
+            "document:release-process:chunk:1",
+            "document:service-slo:chunk:1",
+            "document:security-policy:chunk:2",
+            "document:security-policy:chunk:1"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "multi-hop-security-data",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "multi-hop-release-incident",
+          "locators_before_gate": [
+            "document:release-process:chunk:2",
+            "document:incident-process:chunk:2",
+            "document:supplier-policy:chunk:3",
+            "document:incident-process:chunk:1",
+            "document:service-slo:chunk:1"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "multi-hop-release-incident",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "no-answer-quantum-lab",
+          "locators_before_gate": [
+            "document:service-slo:chunk:1",
+            "document:supplier-policy:chunk:0",
+            "document:release-process:chunk:1",
+            "document:security-policy:chunk:1",
+            "document:service-slo:chunk:3"
+          ],
+          "gate": "lexical_support",
+          "supported": false,
+          "case_id": "no-answer-quantum-lab",
+          "expected_answerability": "no_answer",
+          "top1_hit": false,
+          "recall_at_k": 0.0,
+          "reciprocal_rank": 0.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": false
+        },
+        {
+          "id": "no-answer-mars-office",
+          "locators_before_gate": [
+            "document:security-policy:chunk:0",
+            "document:onboarding:chunk:3",
+            "document:incident-process:chunk:0",
+            "document:service-slo:chunk:0",
+            "document:supplier-policy:chunk:0"
+          ],
+          "gate": "no_lexical_support",
+          "supported": false,
+          "case_id": "no-answer-mars-office",
+          "expected_answerability": "no_answer",
+          "top1_hit": false,
+          "recall_at_k": 0.0,
+          "reciprocal_rank": 0.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": true
+        }
+      ]
+    },
+    {
+      "provider": "local_bge",
+      "model": "bge-small-zh-v1.5",
+      "dimensions": 512,
+      "mode": "dense",
+      "fallback": false,
+      "chunks": 48,
+      "summary": {
+        "case_count": 39,
+        "top1_rate": 0.8918918918918919,
+        "recall_at_k": 0.9594594594594594,
+        "mrr": 0.9279279279279279,
+        "required_keyword_coverage": 0.9594594594594594,
+        "noise_rate": 0.0,
+        "grounded_case_count": 37,
+        "no_answer_case_count": 2,
+        "no_answer_correct_rate": 1
+      },
+      "supported_count": 33,
+      "median_ms": 28.69,
+      "p95_ms": 34.53,
+      "results": [
+        {
+          "id": "leave-annual-days",
+          "locators_before_gate": [
+            "document:leave-policy:chunk:1",
+            "document:leave-policy:chunk:2",
+            "document:leave-policy:chunk:3",
+            "document:remote-work:chunk:1",
+            "document:leave-policy:chunk:0"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "leave-annual-days",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "leave-carryover",
+          "locators_before_gate": [
+            "document:leave-policy:chunk:1",
+            "document:leave-policy:chunk:2",
+            "document:data-retention:chunk:1",
+            "document:data-retention:chunk:3",
+            "document:expense-policy:chunk:1"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "leave-carryover",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "leave-urgent",
+          "locators_before_gate": [
+            "document:leave-policy:chunk:2",
+            "document:leave-policy:chunk:3",
+            "document:expense-policy:chunk:1",
+            "document:incident-process:chunk:2",
+            "document:leave-policy:chunk:1"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "leave-urgent",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "expense-deadline",
+          "locators_before_gate": [
+            "document:expense-policy:chunk:1",
+            "document:expense-policy:chunk:2",
+            "document:expense-policy:chunk:0",
+            "document:release-process:chunk:2",
+            "document:expense-policy:chunk:3"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "expense-deadline",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "expense-hotel",
+          "locators_before_gate": [
+            "document:expense-policy:chunk:2",
+            "document:expense-policy:chunk:0",
+            "document:expense-policy:chunk:1",
+            "document:release-process:chunk:2",
+            "document:security-policy:chunk:3"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "expense-hotel",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "expense-payment",
+          "locators_before_gate": [
+            "document:expense-policy:chunk:3",
+            "document:expense-policy:chunk:1",
+            "document:security-policy:chunk:3",
+            "document:supplier-policy:chunk:2",
+            "document:supplier-policy:chunk:3"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "expense-payment",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "security-mfa",
+          "locators_before_gate": [
+            "document:security-policy:chunk:1",
+            "document:onboarding:chunk:2",
+            "document:release-process:chunk:1",
+            "document:onboarding:chunk:1",
+            "document:security-policy:chunk:0"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "security-mfa",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "security-offboarding",
+          "locators_before_gate": [
+            "document:remote-work:chunk:3",
+            "document:onboarding:chunk:1",
+            "document:security-policy:chunk:1",
+            "document:onboarding:chunk:3",
+            "document:data-retention:chunk:1"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "security-offboarding",
+          "expected_answerability": "grounded",
+          "top1_hit": false,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 0.3333333333333333,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "security-token",
+          "locators_before_gate": [
+            "document:security-policy:chunk:1",
+            "document:security-policy:chunk:2",
+            "document:onboarding:chunk:2",
+            "document:incident-process:chunk:1",
+            "document:remote-work:chunk:2"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "security-token",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "incident-p1",
+          "locators_before_gate": [
+            "document:incident-process:chunk:0",
+            "document:incident-process:chunk:1",
+            "document:onboarding:chunk:2",
+            "document:service-slo:chunk:1",
+            "document:incident-process:chunk:2"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "incident-p1",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "incident-update",
+          "locators_before_gate": [
+            "document:incident-process:chunk:2",
+            "document:incident-process:chunk:1",
+            "document:release-process:chunk:2",
+            "document:service-slo:chunk:1",
+            "document:security-policy:chunk:3"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "incident-update",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "incident-review",
+          "locators_before_gate": [
+            "document:project-governance:chunk:3",
+            "document:incident-process:chunk:3",
+            "document:incident-process:chunk:2",
+            "document:customer-escalation:chunk:3",
+            "document:data-retention:chunk:1"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "incident-review",
+          "expected_answerability": "grounded",
+          "top1_hit": false,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 0.5,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "release-window",
+          "locators_before_gate": [
+            "document:release-process:chunk:2",
+            "document:expense-policy:chunk:1",
+            "document:incident-process:chunk:1",
+            "document:security-policy:chunk:3",
+            "document:service-slo:chunk:3"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "release-window",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "release-gray",
+          "locators_before_gate": [
+            "document:service-slo:chunk:2",
+            "document:service-slo:chunk:3",
+            "document:service-slo:chunk:1",
+            "document:customer-escalation:chunk:1",
+            "document:incident-process:chunk:2"
+          ],
+          "gate": "lexical_support",
+          "supported": false,
+          "case_id": "release-gray",
+          "expected_answerability": "grounded",
+          "top1_hit": false,
+          "recall_at_k": 0.0,
+          "reciprocal_rank": 0.0,
+          "required_keyword_coverage": 0.5,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "release-rollback",
+          "locators_before_gate": [
+            "document:release-process:chunk:3",
+            "document:service-slo:chunk:2",
+            "document:service-slo:chunk:1",
+            "document:project-governance:chunk:1",
+            "document:incident-process:chunk:1"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "release-rollback",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "supplier-security",
+          "locators_before_gate": [
+            "document:supplier-policy:chunk:1",
+            "document:data-retention:chunk:0",
+            "document:customer-escalation:chunk:0",
+            "document:security-policy:chunk:0",
+            "document:customer-escalation:chunk:1"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "supplier-security",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "supplier-approval",
+          "locators_before_gate": [
+            "document:supplier-policy:chunk:2",
+            "document:expense-policy:chunk:3",
+            "document:onboarding:chunk:1",
+            "document:supplier-policy:chunk:3",
+            "document:customer-escalation:chunk:1"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "supplier-approval",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "supplier-renewal",
+          "locators_before_gate": [
+            "document:supplier-policy:chunk:3",
+            "document:customer-escalation:chunk:1",
+            "document:supplier-policy:chunk:0",
+            "document:supplier-policy:chunk:2",
+            "document:supplier-policy:chunk:1"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "supplier-renewal",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "customer-escalation-trigger",
+          "locators_before_gate": [
+            "document:customer-escalation:chunk:1",
+            "document:customer-escalation:chunk:0",
+            "document:customer-escalation:chunk:3",
+            "document:incident-process:chunk:1",
+            "document:data-retention:chunk:1"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "customer-escalation-trigger",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "customer-escalation-owner",
+          "locators_before_gate": [
+            "document:customer-escalation:chunk:2",
+            "document:customer-escalation:chunk:0",
+            "document:customer-escalation:chunk:1",
+            "document:incident-process:chunk:1",
+            "document:customer-escalation:chunk:3"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "customer-escalation-owner",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "customer-escalation-close",
+          "locators_before_gate": [
+            "document:customer-escalation:chunk:3",
+            "document:customer-escalation:chunk:1",
+            "document:customer-escalation:chunk:0",
+            "document:data-retention:chunk:1",
+            "document:customer-escalation:chunk:2"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "customer-escalation-close",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "slo-budget",
+          "locators_before_gate": [
+            "document:service-slo:chunk:1",
+            "document:incident-process:chunk:1",
+            "document:service-slo:chunk:3",
+            "document:service-slo:chunk:2",
+            "document:project-governance:chunk:2"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "slo-budget",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "slo-freeze",
+          "locators_before_gate": [
+            "document:service-slo:chunk:1",
+            "document:expense-policy:chunk:1",
+            "document:service-slo:chunk:3",
+            "document:customer-escalation:chunk:1",
+            "document:project-governance:chunk:2"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "slo-freeze",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "slo-capacity",
+          "locators_before_gate": [
+            "document:service-slo:chunk:2",
+            "document:service-slo:chunk:1",
+            "document:incident-process:chunk:1",
+            "document:customer-escalation:chunk:1",
+            "document:project-governance:chunk:2"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "slo-capacity",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "project-yellow",
+          "locators_before_gate": [
+            "document:project-governance:chunk:1",
+            "document:remote-work:chunk:1",
+            "document:service-slo:chunk:3",
+            "document:service-slo:chunk:1",
+            "document:expense-policy:chunk:1"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "project-yellow",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "project-red",
+          "locators_before_gate": [
+            "document:project-governance:chunk:2",
+            "document:service-slo:chunk:1",
+            "document:project-governance:chunk:0",
+            "document:service-slo:chunk:2",
+            "document:customer-escalation:chunk:1"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "project-red",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "project-review",
+          "locators_before_gate": [
+            "document:project-governance:chunk:3",
+            "document:incident-process:chunk:3",
+            "document:customer-escalation:chunk:1",
+            "document:project-governance:chunk:1",
+            "document:data-retention:chunk:1"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "project-review",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "remote-days",
+          "locators_before_gate": [
+            "document:remote-work:chunk:1",
+            "document:leave-policy:chunk:3",
+            "document:leave-policy:chunk:1",
+            "document:expense-policy:chunk:1",
+            "document:onboarding:chunk:1"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "remote-days",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "remote-lost-device",
+          "locators_before_gate": [
+            "document:remote-work:chunk:2",
+            "document:security-policy:chunk:3",
+            "document:data-retention:chunk:3",
+            "document:data-retention:chunk:1",
+            "document:remote-work:chunk:3"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "remote-lost-device",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "remote-confidential",
+          "locators_before_gate": [
+            "document:customer-escalation:chunk:0",
+            "document:security-policy:chunk:2",
+            "document:security-policy:chunk:0",
+            "document:data-retention:chunk:3",
+            "document:onboarding:chunk:2"
+          ],
+          "gate": "lexical_support",
+          "supported": false,
+          "case_id": "remote-confidential",
+          "expected_answerability": "grounded",
+          "top1_hit": false,
+          "recall_at_k": 0.5,
+          "reciprocal_rank": 0.5,
+          "required_keyword_coverage": 0.5,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "retention-default",
+          "locators_before_gate": [
+            "document:data-retention:chunk:1",
+            "document:customer-escalation:chunk:1",
+            "document:data-retention:chunk:0",
+            "document:data-retention:chunk:2",
+            "document:data-retention:chunk:3"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "retention-default",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "retention-backup",
+          "locators_before_gate": [
+            "document:data-retention:chunk:3",
+            "document:data-retention:chunk:0",
+            "document:data-retention:chunk:2",
+            "document:data-retention:chunk:1",
+            "document:customer-escalation:chunk:1"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "retention-backup",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "onboarding-request",
+          "locators_before_gate": [
+            "document:onboarding:chunk:1",
+            "document:onboarding:chunk:0",
+            "document:expense-policy:chunk:1",
+            "document:onboarding:chunk:2",
+            "document:remote-work:chunk:3"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "onboarding-request",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "onboarding-production",
+          "locators_before_gate": [
+            "document:onboarding:chunk:1",
+            "document:onboarding:chunk:2",
+            "document:onboarding:chunk:0",
+            "document:expense-policy:chunk:1",
+            "document:supplier-policy:chunk:2"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "onboarding-production",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "multi-hop-incident-customer",
+          "locators_before_gate": [
+            "document:customer-escalation:chunk:1",
+            "document:incident-process:chunk:2",
+            "document:incident-process:chunk:1",
+            "document:incident-process:chunk:3",
+            "document:data-retention:chunk:1"
+          ],
+          "gate": "lexical_support",
+          "supported": false,
+          "case_id": "multi-hop-incident-customer",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 0.5,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "multi-hop-security-data",
+          "locators_before_gate": [
+            "document:security-policy:chunk:3",
+            "document:remote-work:chunk:2",
+            "document:incident-process:chunk:2",
+            "document:security-policy:chunk:1",
+            "document:customer-escalation:chunk:1"
+          ],
+          "gate": "lexical_support",
+          "supported": false,
+          "case_id": "multi-hop-security-data",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "multi-hop-release-incident",
+          "locators_before_gate": [
+            "document:release-process:chunk:2",
+            "document:incident-process:chunk:2",
+            "document:remote-work:chunk:3",
+            "document:incident-process:chunk:1",
+            "document:security-policy:chunk:3"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "multi-hop-release-incident",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "no-answer-quantum-lab",
+          "locators_before_gate": [
+            "document:supplier-policy:chunk:0",
+            "document:supplier-policy:chunk:2",
+            "document:release-process:chunk:1",
+            "document:incident-process:chunk:1",
+            "document:incident-process:chunk:0"
+          ],
+          "gate": "no_lexical_support",
+          "supported": false,
+          "case_id": "no-answer-quantum-lab",
+          "expected_answerability": "no_answer",
+          "top1_hit": false,
+          "recall_at_k": 0.0,
+          "reciprocal_rank": 0.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": true
+        },
+        {
+          "id": "no-answer-mars-office",
+          "locators_before_gate": [
+            "document:supplier-policy:chunk:2",
+            "document:security-policy:chunk:0",
+            "document:expense-policy:chunk:0",
+            "document:expense-policy:chunk:2",
+            "document:supplier-policy:chunk:0"
+          ],
+          "gate": "no_lexical_support",
+          "supported": false,
+          "case_id": "no-answer-mars-office",
+          "expected_answerability": "no_answer",
+          "top1_hit": false,
+          "recall_at_k": 0.0,
+          "reciprocal_rank": 0.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": true
+        }
+      ]
+    },
+    {
+      "provider": "local_bge",
+      "model": "bge-small-zh-v1.5",
+      "dimensions": 512,
+      "mode": "hybrid",
+      "fallback": false,
+      "chunks": 48,
+      "summary": {
+        "case_count": 39,
+        "top1_rate": 0.8918918918918919,
+        "recall_at_k": 1.0,
+        "mrr": 0.9414414414414415,
+        "required_keyword_coverage": 1.0,
+        "noise_rate": 0.0,
+        "grounded_case_count": 37,
+        "no_answer_case_count": 2,
+        "no_answer_correct_rate": 1
+      },
+      "supported_count": 37,
+      "median_ms": 33.78,
+      "p95_ms": 39.01,
+      "results": [
+        {
+          "id": "leave-annual-days",
+          "locators_before_gate": [
+            "document:leave-policy:chunk:1",
+            "document:leave-policy:chunk:2",
+            "document:leave-policy:chunk:3",
+            "document:remote-work:chunk:1",
+            "document:onboarding:chunk:1"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "leave-annual-days",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "leave-carryover",
+          "locators_before_gate": [
+            "document:leave-policy:chunk:2",
+            "document:leave-policy:chunk:1",
+            "document:data-retention:chunk:3",
+            "document:expense-policy:chunk:1",
+            "document:data-retention:chunk:1"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "leave-carryover",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "leave-urgent",
+          "locators_before_gate": [
+            "document:leave-policy:chunk:3",
+            "document:leave-policy:chunk:2",
+            "document:expense-policy:chunk:1",
+            "document:onboarding:chunk:1",
+            "document:remote-work:chunk:1"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "leave-urgent",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "expense-deadline",
+          "locators_before_gate": [
+            "document:expense-policy:chunk:1",
+            "document:expense-policy:chunk:2",
+            "document:expense-policy:chunk:0",
+            "document:customer-escalation:chunk:1",
+            "document:security-policy:chunk:3"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "expense-deadline",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "expense-hotel",
+          "locators_before_gate": [
+            "document:expense-policy:chunk:2",
+            "document:expense-policy:chunk:0",
+            "document:expense-policy:chunk:1",
+            "document:remote-work:chunk:1",
+            "document:incident-process:chunk:1"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "expense-hotel",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "expense-payment",
+          "locators_before_gate": [
+            "document:expense-policy:chunk:3",
+            "document:expense-policy:chunk:1",
+            "document:security-policy:chunk:3",
+            "document:supplier-policy:chunk:2",
+            "document:leave-policy:chunk:3"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "expense-payment",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "security-mfa",
+          "locators_before_gate": [
+            "document:security-policy:chunk:1",
+            "document:onboarding:chunk:2",
+            "document:onboarding:chunk:1",
+            "document:incident-process:chunk:0",
+            "document:security-policy:chunk:0"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "security-mfa",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "security-offboarding",
+          "locators_before_gate": [
+            "document:security-policy:chunk:1",
+            "document:remote-work:chunk:3",
+            "document:onboarding:chunk:1",
+            "document:onboarding:chunk:3",
+            "document:onboarding:chunk:2"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "security-offboarding",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "security-token",
+          "locators_before_gate": [
+            "document:security-policy:chunk:1",
+            "document:security-policy:chunk:2",
+            "document:incident-process:chunk:1",
+            "document:onboarding:chunk:2",
+            "document:remote-work:chunk:2"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "security-token",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "incident-p1",
+          "locators_before_gate": [
+            "document:incident-process:chunk:0",
+            "document:service-slo:chunk:1",
+            "document:incident-process:chunk:1",
+            "document:onboarding:chunk:2",
+            "document:incident-process:chunk:2"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "incident-p1",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "incident-update",
+          "locators_before_gate": [
+            "document:incident-process:chunk:2",
+            "document:service-slo:chunk:1",
+            "document:expense-policy:chunk:1",
+            "document:incident-process:chunk:1",
+            "document:customer-escalation:chunk:2"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "incident-update",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "incident-review",
+          "locators_before_gate": [
+            "document:project-governance:chunk:3",
+            "document:incident-process:chunk:3",
+            "document:customer-escalation:chunk:3",
+            "document:customer-escalation:chunk:2",
+            "document:release-process:chunk:2"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "incident-review",
+          "expected_answerability": "grounded",
+          "top1_hit": false,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 0.5,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "release-window",
+          "locators_before_gate": [
+            "document:expense-policy:chunk:1",
+            "document:release-process:chunk:1",
+            "document:incident-process:chunk:1",
+            "document:service-slo:chunk:1",
+            "document:release-process:chunk:2"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "release-window",
+          "expected_answerability": "grounded",
+          "top1_hit": false,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 0.5,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "release-gray",
+          "locators_before_gate": [
+            "document:service-slo:chunk:1",
+            "document:service-slo:chunk:3",
+            "document:release-process:chunk:3",
+            "document:incident-process:chunk:2",
+            "document:customer-escalation:chunk:1"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "release-gray",
+          "expected_answerability": "grounded",
+          "top1_hit": false,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 0.3333333333333333,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "release-rollback",
+          "locators_before_gate": [
+            "document:release-process:chunk:3",
+            "document:service-slo:chunk:1",
+            "document:incident-process:chunk:2",
+            "document:project-governance:chunk:1",
+            "document:service-slo:chunk:2"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "release-rollback",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "supplier-security",
+          "locators_before_gate": [
+            "document:supplier-policy:chunk:1",
+            "document:customer-escalation:chunk:1",
+            "document:data-retention:chunk:0",
+            "document:customer-escalation:chunk:0",
+            "document:remote-work:chunk:2"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "supplier-security",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "supplier-approval",
+          "locators_before_gate": [
+            "document:supplier-policy:chunk:2",
+            "document:expense-policy:chunk:3",
+            "document:supplier-policy:chunk:3",
+            "document:customer-escalation:chunk:1",
+            "document:expense-policy:chunk:1"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "supplier-approval",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "supplier-renewal",
+          "locators_before_gate": [
+            "document:supplier-policy:chunk:3",
+            "document:supplier-policy:chunk:0",
+            "document:supplier-policy:chunk:2",
+            "document:remote-work:chunk:1",
+            "document:supplier-policy:chunk:1"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "supplier-renewal",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "customer-escalation-trigger",
+          "locators_before_gate": [
+            "document:customer-escalation:chunk:1",
+            "document:customer-escalation:chunk:0",
+            "document:incident-process:chunk:1",
+            "document:customer-escalation:chunk:3",
+            "document:customer-escalation:chunk:2"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "customer-escalation-trigger",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "customer-escalation-owner",
+          "locators_before_gate": [
+            "document:customer-escalation:chunk:2",
+            "document:customer-escalation:chunk:0",
+            "document:customer-escalation:chunk:1",
+            "document:incident-process:chunk:1",
+            "document:data-retention:chunk:1"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "customer-escalation-owner",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "customer-escalation-close",
+          "locators_before_gate": [
+            "document:customer-escalation:chunk:3",
+            "document:customer-escalation:chunk:1",
+            "document:customer-escalation:chunk:2",
+            "document:data-retention:chunk:1",
+            "document:customer-escalation:chunk:0"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "customer-escalation-close",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "slo-budget",
+          "locators_before_gate": [
+            "document:service-slo:chunk:1",
+            "document:service-slo:chunk:3",
+            "document:incident-process:chunk:1",
+            "document:release-process:chunk:3",
+            "document:service-slo:chunk:0"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "slo-budget",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "slo-freeze",
+          "locators_before_gate": [
+            "document:service-slo:chunk:1",
+            "document:service-slo:chunk:3",
+            "document:release-process:chunk:1",
+            "document:customer-escalation:chunk:1",
+            "document:data-retention:chunk:3"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "slo-freeze",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "slo-capacity",
+          "locators_before_gate": [
+            "document:service-slo:chunk:2",
+            "document:supplier-policy:chunk:3",
+            "document:expense-policy:chunk:1",
+            "document:incident-process:chunk:1",
+            "document:incident-process:chunk:2"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "slo-capacity",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "project-yellow",
+          "locators_before_gate": [
+            "document:project-governance:chunk:1",
+            "document:service-slo:chunk:1",
+            "document:remote-work:chunk:1",
+            "document:security-policy:chunk:3",
+            "document:service-slo:chunk:3"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "project-yellow",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "project-red",
+          "locators_before_gate": [
+            "document:project-governance:chunk:2",
+            "document:project-governance:chunk:0",
+            "document:project-governance:chunk:1",
+            "document:service-slo:chunk:1",
+            "document:service-slo:chunk:2"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "project-red",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "project-review",
+          "locators_before_gate": [
+            "document:project-governance:chunk:3",
+            "document:incident-process:chunk:3",
+            "document:project-governance:chunk:1",
+            "document:remote-work:chunk:3",
+            "document:expense-policy:chunk:3"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "project-review",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "remote-days",
+          "locators_before_gate": [
+            "document:remote-work:chunk:1",
+            "document:leave-policy:chunk:3",
+            "document:onboarding:chunk:1",
+            "document:expense-policy:chunk:1",
+            "document:leave-policy:chunk:2"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "remote-days",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "remote-lost-device",
+          "locators_before_gate": [
+            "document:remote-work:chunk:2",
+            "document:security-policy:chunk:3",
+            "document:incident-process:chunk:2",
+            "document:expense-policy:chunk:1",
+            "document:remote-work:chunk:1"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "remote-lost-device",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "remote-confidential",
+          "locators_before_gate": [
+            "document:customer-escalation:chunk:0",
+            "document:security-policy:chunk:2",
+            "document:data-retention:chunk:3",
+            "document:remote-work:chunk:2",
+            "document:data-retention:chunk:0"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "remote-confidential",
+          "expected_answerability": "grounded",
+          "top1_hit": false,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 0.5,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "retention-default",
+          "locators_before_gate": [
+            "document:data-retention:chunk:1",
+            "document:customer-escalation:chunk:1",
+            "document:data-retention:chunk:0",
+            "document:data-retention:chunk:2",
+            "document:supplier-policy:chunk:3"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "retention-default",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "retention-backup",
+          "locators_before_gate": [
+            "document:data-retention:chunk:3",
+            "document:data-retention:chunk:0",
+            "document:data-retention:chunk:2",
+            "document:data-retention:chunk:1",
+            "document:customer-escalation:chunk:1"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "retention-backup",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "onboarding-request",
+          "locators_before_gate": [
+            "document:onboarding:chunk:1",
+            "document:onboarding:chunk:2",
+            "document:onboarding:chunk:0",
+            "document:security-policy:chunk:1",
+            "document:remote-work:chunk:3"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "onboarding-request",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "onboarding-production",
+          "locators_before_gate": [
+            "document:onboarding:chunk:1",
+            "document:onboarding:chunk:2",
+            "document:expense-policy:chunk:1",
+            "document:security-policy:chunk:1",
+            "document:onboarding:chunk:3"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "onboarding-production",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "multi-hop-incident-customer",
+          "locators_before_gate": [
+            "document:incident-process:chunk:2",
+            "document:customer-escalation:chunk:1",
+            "document:customer-escalation:chunk:2",
+            "document:incident-process:chunk:1",
+            "document:data-retention:chunk:1"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "multi-hop-incident-customer",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "multi-hop-security-data",
+          "locators_before_gate": [
+            "document:security-policy:chunk:3",
+            "document:remote-work:chunk:2",
+            "document:security-policy:chunk:1",
+            "document:security-policy:chunk:2",
+            "document:incident-process:chunk:2"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "multi-hop-security-data",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "multi-hop-release-incident",
+          "locators_before_gate": [
+            "document:release-process:chunk:2",
+            "document:incident-process:chunk:2",
+            "document:incident-process:chunk:1",
+            "document:service-slo:chunk:1",
+            "document:release-process:chunk:1"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "multi-hop-release-incident",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "no-answer-quantum-lab",
+          "locators_before_gate": [
+            "document:supplier-policy:chunk:0",
+            "document:service-slo:chunk:0",
+            "document:security-policy:chunk:0",
+            "document:incident-process:chunk:0",
+            "document:customer-escalation:chunk:0"
+          ],
+          "gate": "no_lexical_support",
+          "supported": false,
+          "case_id": "no-answer-quantum-lab",
+          "expected_answerability": "no_answer",
+          "top1_hit": false,
+          "recall_at_k": 0.0,
+          "reciprocal_rank": 0.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": true
+        },
+        {
+          "id": "no-answer-mars-office",
+          "locators_before_gate": [
+            "document:security-policy:chunk:0",
+            "document:expense-policy:chunk:2",
+            "document:supplier-policy:chunk:0",
+            "document:customer-escalation:chunk:0",
+            "document:expense-policy:chunk:0"
+          ],
+          "gate": "no_lexical_support",
+          "supported": false,
+          "case_id": "no-answer-mars-office",
+          "expected_answerability": "no_answer",
+          "top1_hit": false,
+          "recall_at_k": 0.0,
+          "reciprocal_rank": 0.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": true
+        }
+      ]
+    },
+    {
+      "provider": "local_bge",
+      "model": "bge-small-zh-v1.5",
+      "dimensions": 512,
+      "mode": "rerank",
+      "fallback": false,
+      "chunks": 48,
+      "summary": {
+        "case_count": 39,
+        "top1_rate": 0.8648648648648649,
+        "recall_at_k": 0.9459459459459459,
+        "mrr": 0.8927927927927928,
+        "required_keyword_coverage": 0.9459459459459459,
+        "noise_rate": 0.0,
+        "grounded_case_count": 37,
+        "no_answer_case_count": 2,
+        "no_answer_correct_rate": 0.5
+      },
+      "supported_count": 34,
+      "median_ms": 32.9,
+      "p95_ms": 38.39,
+      "results": [
+        {
+          "id": "leave-annual-days",
+          "locators_before_gate": [
+            "document:leave-policy:chunk:1",
+            "document:leave-policy:chunk:2",
+            "document:leave-policy:chunk:3",
+            "document:onboarding:chunk:1",
+            "document:service-slo:chunk:1"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "leave-annual-days",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "leave-carryover",
+          "locators_before_gate": [
+            "document:leave-policy:chunk:2",
+            "document:leave-policy:chunk:1",
+            "document:data-retention:chunk:3",
+            "document:data-retention:chunk:2",
+            "document:data-retention:chunk:1"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "leave-carryover",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "leave-urgent",
+          "locators_before_gate": [
+            "document:leave-policy:chunk:3",
+            "document:leave-policy:chunk:2",
+            "document:onboarding:chunk:1",
+            "document:leave-policy:chunk:1",
+            "document:leave-policy:chunk:0"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "leave-urgent",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "expense-deadline",
+          "locators_before_gate": [
+            "document:expense-policy:chunk:1",
+            "document:expense-policy:chunk:2",
+            "document:expense-policy:chunk:0",
+            "document:release-process:chunk:2",
+            "document:security-policy:chunk:3"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "expense-deadline",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "expense-hotel",
+          "locators_before_gate": [
+            "document:expense-policy:chunk:2",
+            "document:expense-policy:chunk:0",
+            "document:expense-policy:chunk:1",
+            "document:release-process:chunk:3",
+            "document:remote-work:chunk:1"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "expense-hotel",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "expense-payment",
+          "locators_before_gate": [
+            "document:expense-policy:chunk:3",
+            "document:expense-policy:chunk:1",
+            "document:expense-policy:chunk:0",
+            "document:leave-policy:chunk:3",
+            "document:onboarding:chunk:2"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "expense-payment",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "security-mfa",
+          "locators_before_gate": [
+            "document:security-policy:chunk:1",
+            "document:incident-process:chunk:0",
+            "document:security-policy:chunk:0",
+            "document:security-policy:chunk:2",
+            "document:incident-process:chunk:3"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "security-mfa",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "security-offboarding",
+          "locators_before_gate": [
+            "document:onboarding:chunk:2",
+            "document:onboarding:chunk:3",
+            "document:onboarding:chunk:1",
+            "document:onboarding:chunk:0",
+            "document:security-policy:chunk:1"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "security-offboarding",
+          "expected_answerability": "grounded",
+          "top1_hit": false,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 0.2,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "security-token",
+          "locators_before_gate": [
+            "document:security-policy:chunk:1",
+            "document:security-policy:chunk:2",
+            "document:security-policy:chunk:0",
+            "document:incident-process:chunk:1",
+            "document:onboarding:chunk:2"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "security-token",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "incident-p1",
+          "locators_before_gate": [
+            "document:incident-process:chunk:0",
+            "document:incident-process:chunk:1",
+            "document:incident-process:chunk:2",
+            "document:onboarding:chunk:2",
+            "document:service-slo:chunk:1"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "incident-p1",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "incident-update",
+          "locators_before_gate": [
+            "document:incident-process:chunk:2",
+            "document:onboarding:chunk:2",
+            "document:expense-policy:chunk:1",
+            "document:customer-escalation:chunk:2",
+            "document:incident-process:chunk:1"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "incident-update",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "incident-review",
+          "locators_before_gate": [
+            "document:incident-process:chunk:3",
+            "document:customer-escalation:chunk:2",
+            "document:customer-escalation:chunk:3",
+            "document:incident-process:chunk:1",
+            "document:customer-escalation:chunk:1"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "incident-review",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "release-window",
+          "locators_before_gate": [
+            "document:release-process:chunk:1",
+            "document:release-process:chunk:2",
+            "document:release-process:chunk:0",
+            "document:service-slo:chunk:1",
+            "document:service-slo:chunk:3"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "release-window",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "release-gray",
+          "locators_before_gate": [
+            "document:incident-process:chunk:2",
+            "document:incident-process:chunk:1",
+            "document:release-process:chunk:3",
+            "document:onboarding:chunk:0",
+            "document:service-slo:chunk:1"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "release-gray",
+          "expected_answerability": "grounded",
+          "top1_hit": false,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 0.3333333333333333,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "release-rollback",
+          "locators_before_gate": [
+            "document:release-process:chunk:3",
+            "document:incident-process:chunk:2",
+            "document:service-slo:chunk:1",
+            "document:project-governance:chunk:1",
+            "document:release-process:chunk:1"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "release-rollback",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "supplier-security",
+          "locators_before_gate": [
+            "document:data-retention:chunk:0",
+            "document:data-retention:chunk:1",
+            "document:data-retention:chunk:2",
+            "document:customer-escalation:chunk:1",
+            "document:security-policy:chunk:2"
+          ],
+          "gate": "lexical_support",
+          "supported": false,
+          "case_id": "supplier-security",
+          "expected_answerability": "grounded",
+          "top1_hit": false,
+          "recall_at_k": 0.0,
+          "reciprocal_rank": 0.0,
+          "required_keyword_coverage": 0.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "supplier-approval",
+          "locators_before_gate": [
+            "document:supplier-policy:chunk:2",
+            "document:expense-policy:chunk:3",
+            "document:supplier-policy:chunk:3",
+            "document:expense-policy:chunk:2",
+            "document:leave-policy:chunk:2"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "supplier-approval",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "supplier-renewal",
+          "locators_before_gate": [
+            "document:supplier-policy:chunk:3",
+            "document:supplier-policy:chunk:0",
+            "document:supplier-policy:chunk:2",
+            "document:supplier-policy:chunk:1",
+            "document:onboarding:chunk:1"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "supplier-renewal",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "customer-escalation-trigger",
+          "locators_before_gate": [
+            "document:customer-escalation:chunk:1",
+            "document:customer-escalation:chunk:0",
+            "document:customer-escalation:chunk:2",
+            "document:customer-escalation:chunk:3",
+            "document:data-retention:chunk:2"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "customer-escalation-trigger",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "customer-escalation-owner",
+          "locators_before_gate": [
+            "document:customer-escalation:chunk:2",
+            "document:customer-escalation:chunk:0",
+            "document:customer-escalation:chunk:1",
+            "document:customer-escalation:chunk:3",
+            "document:data-retention:chunk:1"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "customer-escalation-owner",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "customer-escalation-close",
+          "locators_before_gate": [
+            "document:customer-escalation:chunk:3",
+            "document:customer-escalation:chunk:2",
+            "document:customer-escalation:chunk:1",
+            "document:customer-escalation:chunk:0",
+            "document:data-retention:chunk:1"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "customer-escalation-close",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "slo-budget",
+          "locators_before_gate": [
+            "document:service-slo:chunk:1",
+            "document:service-slo:chunk:3",
+            "document:service-slo:chunk:0",
+            "document:expense-policy:chunk:1",
+            "document:expense-policy:chunk:0"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "slo-budget",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "slo-freeze",
+          "locators_before_gate": [
+            "document:service-slo:chunk:1",
+            "document:release-process:chunk:1",
+            "document:release-process:chunk:3",
+            "document:service-slo:chunk:3",
+            "document:data-retention:chunk:3"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "slo-freeze",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "slo-capacity",
+          "locators_before_gate": [
+            "document:service-slo:chunk:2",
+            "document:project-governance:chunk:2",
+            "document:service-slo:chunk:1",
+            "document:project-governance:chunk:1",
+            "document:supplier-policy:chunk:3"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "slo-capacity",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "project-yellow",
+          "locators_before_gate": [
+            "document:project-governance:chunk:1",
+            "document:project-governance:chunk:0",
+            "document:service-slo:chunk:1",
+            "document:project-governance:chunk:2",
+            "document:service-slo:chunk:3"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "project-yellow",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "project-red",
+          "locators_before_gate": [
+            "document:project-governance:chunk:2",
+            "document:project-governance:chunk:1",
+            "document:project-governance:chunk:0",
+            "document:project-governance:chunk:3",
+            "document:service-slo:chunk:1"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "project-red",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "project-review",
+          "locators_before_gate": [
+            "document:project-governance:chunk:3",
+            "document:project-governance:chunk:1",
+            "document:project-governance:chunk:2",
+            "document:incident-process:chunk:3",
+            "document:customer-escalation:chunk:3"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "project-review",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "remote-days",
+          "locators_before_gate": [
+            "document:remote-work:chunk:1",
+            "document:remote-work:chunk:0",
+            "document:leave-policy:chunk:3",
+            "document:onboarding:chunk:1",
+            "document:expense-policy:chunk:1"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "remote-days",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "remote-lost-device",
+          "locators_before_gate": [
+            "document:remote-work:chunk:2",
+            "document:expense-policy:chunk:1",
+            "document:incident-process:chunk:2",
+            "document:remote-work:chunk:1",
+            "document:incident-process:chunk:0"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "remote-lost-device",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "remote-confidential",
+          "locators_before_gate": [
+            "document:customer-escalation:chunk:0",
+            "document:customer-escalation:chunk:1",
+            "document:customer-escalation:chunk:2",
+            "document:data-retention:chunk:3",
+            "document:customer-escalation:chunk:3"
+          ],
+          "gate": "lexical_support",
+          "supported": false,
+          "case_id": "remote-confidential",
+          "expected_answerability": "grounded",
+          "top1_hit": false,
+          "recall_at_k": 0.0,
+          "reciprocal_rank": 0.0,
+          "required_keyword_coverage": 0.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "retention-default",
+          "locators_before_gate": [
+            "document:data-retention:chunk:1",
+            "document:data-retention:chunk:2",
+            "document:data-retention:chunk:0",
+            "document:data-retention:chunk:3",
+            "document:customer-escalation:chunk:1"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "retention-default",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "retention-backup",
+          "locators_before_gate": [
+            "document:data-retention:chunk:3",
+            "document:data-retention:chunk:2",
+            "document:data-retention:chunk:0",
+            "document:data-retention:chunk:1",
+            "document:customer-escalation:chunk:1"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "retention-backup",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "onboarding-request",
+          "locators_before_gate": [
+            "document:onboarding:chunk:1",
+            "document:onboarding:chunk:2",
+            "document:onboarding:chunk:0",
+            "document:onboarding:chunk:3",
+            "document:remote-work:chunk:3"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "onboarding-request",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "onboarding-production",
+          "locators_before_gate": [
+            "document:onboarding:chunk:1",
+            "document:onboarding:chunk:2",
+            "document:onboarding:chunk:3",
+            "document:onboarding:chunk:0",
+            "document:leave-policy:chunk:3"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "onboarding-production",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "multi-hop-incident-customer",
+          "locators_before_gate": [
+            "document:customer-escalation:chunk:2",
+            "document:customer-escalation:chunk:1",
+            "document:customer-escalation:chunk:3",
+            "document:customer-escalation:chunk:0",
+            "document:incident-process:chunk:2"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "multi-hop-incident-customer",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "multi-hop-security-data",
+          "locators_before_gate": [
+            "document:customer-escalation:chunk:1",
+            "document:security-policy:chunk:3",
+            "document:remote-work:chunk:2",
+            "document:release-process:chunk:2",
+            "document:service-slo:chunk:1"
+          ],
+          "gate": "lexical_support",
+          "supported": false,
+          "case_id": "multi-hop-security-data",
+          "expected_answerability": "grounded",
+          "top1_hit": false,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 0.5,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "multi-hop-release-incident",
+          "locators_before_gate": [
+            "document:release-process:chunk:2",
+            "document:release-process:chunk:1",
+            "document:incident-process:chunk:2",
+            "document:release-process:chunk:0",
+            "document:incident-process:chunk:1"
+          ],
+          "gate": "lexical_support",
+          "supported": true,
+          "case_id": "multi-hop-release-incident",
+          "expected_answerability": "grounded",
+          "top1_hit": true,
+          "recall_at_k": 1.0,
+          "reciprocal_rank": 1.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": null
+        },
+        {
+          "id": "no-answer-quantum-lab",
+          "locators_before_gate": [
+            "document:supplier-policy:chunk:0",
+            "document:service-slo:chunk:0",
+            "document:supplier-policy:chunk:2",
+            "document:security-policy:chunk:0",
+            "document:service-slo:chunk:1"
+          ],
+          "gate": "lexical_support",
+          "supported": false,
+          "case_id": "no-answer-quantum-lab",
+          "expected_answerability": "no_answer",
+          "top1_hit": false,
+          "recall_at_k": 0.0,
+          "reciprocal_rank": 0.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": false
+        },
+        {
+          "id": "no-answer-mars-office",
+          "locators_before_gate": [
+            "document:security-policy:chunk:0",
+            "document:supplier-policy:chunk:0",
+            "document:service-slo:chunk:0",
+            "document:security-policy:chunk:2",
+            "document:service-slo:chunk:3"
+          ],
+          "gate": "no_lexical_support",
+          "supported": false,
+          "case_id": "no-answer-mars-office",
+          "expected_answerability": "no_answer",
+          "top1_hit": false,
+          "recall_at_k": 0.0,
+          "reciprocal_rank": 0.0,
+          "required_keyword_coverage": 1.0,
+          "noise_count": 0,
+          "no_answer_correct": true
+        }
+      ]
+    }
+  ]
+}
