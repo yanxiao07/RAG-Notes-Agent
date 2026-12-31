@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from app.agent.contracts import ToolContext
 from app.agent.review_plan import PlanInput
 from app.agent.study_tools import run_study_tool
+from app.core.chat_gateway import post_chat
 from app.core.chat_usage import record_response
 from app.core.config import Settings
 from app.core.model_resilience import model_call_slot
@@ -61,7 +62,7 @@ def plan_study(
         request["reasoning_effort"] = effort
     try:
         with model_call_slot(settings, operation="chat_completion"):
-            response = httpx.post(
+            response = post_chat(
                 settings.llm_base_url.rstrip("/") + "/chat/completions",
                 headers={"Authorization": f"Bearer {settings.llm_api_key}"},
                 json=request,
@@ -73,7 +74,10 @@ def plan_study(
         choice = data["choices"][0]
         if choice.get("finish_reason") == "length":
             raise ValueError()
-        steps = StudyPlan.model_validate_json(choice["message"]["content"]).steps
+        content = choice["message"]["content"].strip()
+        if content.startswith("```") and content.endswith("```"):
+            content = re.sub(r"^```(?:json)?\s*", "", content[:-3], flags=re.IGNORECASE)
+        steps = StudyPlan.model_validate_json(content).steps
         names = [s.tool for s in steps]
         if (
             len(set(names)) != len(names)

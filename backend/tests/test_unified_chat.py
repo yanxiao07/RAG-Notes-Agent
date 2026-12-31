@@ -9,6 +9,7 @@ from app.application.configuration_service import ConfigurationService
 
 @pytest.fixture()
 def dialog(client, monkeypatch):
+    monkeypatch.setattr(httpx, "get", lambda *a, **kw: httpx.Response(404))
     resolve = ConfigurationService.resolve_settings
 
     def config(*a, **kw):

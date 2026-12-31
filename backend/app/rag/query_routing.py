@@ -12,6 +12,7 @@ from typing import Protocol
 
 import httpx
 
+from app.core.chat_gateway import post_chat
 from app.core.chat_usage import record_response
 from app.core.config import Settings
 from app.core.logging import get_logger
@@ -193,7 +194,7 @@ class OpenAICompatibleIntentClassifier:
         self._timeout = settings.query_router_timeout_seconds
 
     def classify(self, query: str) -> IntentDecision:
-        response = httpx.post(
+        response = post_chat(
             self._url,
             headers={"Authorization": f"Bearer {self._api_key}"},
             json={

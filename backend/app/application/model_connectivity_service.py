@@ -6,6 +6,7 @@ import httpx
 from sqlalchemy.orm import Session
 
 from app.application.configuration_service import ConfigurationService
+from app.core.chat_gateway import post_chat
 from app.core.errors import ConfigurationError, ModelUnavailableError
 
 
@@ -38,7 +39,7 @@ class ModelConnectivityService:
         )
         started = perf_counter()
         try:
-            response = httpx.post(
+            response = post_chat(
                 f"{base_url.rstrip('/')}/chat/completions",
                 headers={"Authorization": f"Bearer {resolved_key}"},
                 json={

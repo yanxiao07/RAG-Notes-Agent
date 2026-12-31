@@ -18,6 +18,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.core.chat_gateway import post_chat
 from app.core.config import Settings
 from app.core.errors import ModelUnavailableError
 from app.core.model_resilience import call_with_model_resilience
@@ -320,7 +321,7 @@ def _post_and_raise(
     json: dict[str, object],
     timeout: float,
 ) -> httpx.Response:
-    response = httpx.post(url, headers=headers, json=json, timeout=timeout)
+    response = post_chat(url, headers=headers, json=json, timeout=timeout)
     response.raise_for_status()
     return response
 

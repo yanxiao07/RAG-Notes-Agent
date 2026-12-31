@@ -10,7 +10,6 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.agent.llm import supported_efforts
 from app.api.idempotency import (
     IdempotencyKeyHeader,
     begin_idempotent_request,
@@ -49,6 +48,7 @@ from app.application.configuration_service import ConfigurationService
 from app.application.conversation_service import ConversationService, PreparedAnswer
 from app.application.feedback_learning_service import FeedbackLearningService
 from app.application.feedback_service import FeedbackService
+from app.core.chat_gateway import discover, supported_efforts
 from app.core.chat_usage import Usage, current_usage
 from app.core.database import get_session
 from app.core.errors import AppError, AuthorizationError
@@ -77,7 +77,8 @@ def to_conversation_response(conversation: Conversation) -> ConversationResponse
 @router.get("/assistant-options")
 def assistant_options(session: SessionDependency, workspace: WorkspaceDependency):
     settings = ConfigurationService().resolve_settings(session, workspace_id=workspace.workspace_id)
-    return {"efforts": supported_efforts(settings)}
+    discover(settings)
+    return {"model": settings.llm_model, "efforts": supported_efforts(settings)}
 
 
 def to_message_response(

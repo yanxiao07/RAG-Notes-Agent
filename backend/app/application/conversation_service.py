@@ -251,6 +251,8 @@ class ConversationService:
             if chat_mode
             else None
         )
+        if reasoning_effort != "auto" and reasoning_effort not in supported_efforts(settings):
+            reasoning_effort = "auto"
         plan_steps: list[str] = []
         if (
             source_mode == "auto"
@@ -258,8 +260,6 @@ class ConversationService:
             and not tool
             and settings.llm_provider == "openai_compatible"
         ):
-            if reasoning_effort != "auto" and reasoning_effort not in supported_efforts(settings):
-                raise ProcessingError(message="当前模型不支持此思考强度，请选择自动。")
             tool, plan_steps = plan_study(
                 session,
                 ToolContext(resolved_workspace_id, conversation.knowledge_base_id, run_id),
@@ -267,6 +267,8 @@ class ConversationService:
                 settings,
                 reasoning_effort,
             )
+            if reasoning_effort not in supported_efforts(settings):
+                reasoning_effort = "auto"
         if source_mode == "auto" and not tool and settings.llm_provider != "openai_compatible":
             chat_mode = False
         history = (
@@ -383,8 +385,6 @@ class ConversationService:
         else:
             provider = self.provider or build_llm_provider(settings)
         if isinstance(provider, OpenAICompatibleLLM) and reasoning_effort != "auto":
-            if reasoning_effort not in supported_efforts(settings):
-                raise ProcessingError(message="当前模型不支持此思考强度，请选择自动。")
             provider.effort = reasoning_effort
         user_message = ConversationMessage(
             workspace_id=resolved_workspace_id,
@@ -885,7 +885,7 @@ def save_report(run: AgentRun, message: ConversationMessage, prepared: PreparedA
     run.output_json = {
         "answerSource": "tool" if prepared.plan_steps else source,
         "planSteps": prepared.plan_steps,
-        "reasoningEffort": prepared.requested_effort
+        "reasoningEffort": getattr(prepared.provider, "effort", prepared.requested_effort)
         if getattr(prepared.provider, "called", False) or prepared.plan_steps
         else None,
         **(run.output_json or {}),

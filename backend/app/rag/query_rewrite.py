@@ -9,6 +9,7 @@ from typing import Any
 
 import httpx
 
+from app.core.chat_gateway import post_chat
 from app.core.chat_usage import record_response
 from app.core.config import Settings
 from app.core.errors import ModelUnavailableError
@@ -445,7 +446,7 @@ def _post_and_raise(
     json: dict[str, Any],
     timeout: float,
 ) -> httpx.Response:
-    response = httpx.post(url, headers=headers, json=json, timeout=timeout)
+    response = post_chat(url, headers=headers, json=json, timeout=timeout)
     response.raise_for_status()
     return response
 

@@ -11,6 +11,15 @@ from collections.abc import Iterator
 
 import httpx
 
+from app.core.chat_gateway import (
+    MAX_ADJUSTMENTS,
+    adapt,
+    negotiate,
+    profile,
+)
+from app.core.chat_gateway import (
+    supported_efforts as supported_efforts,
+)
 from app.core.config import Settings
 from app.core.errors import ModelUnavailableError
 from app.core.logging import get_logger
@@ -108,16 +117,6 @@ class EvidenceSynthesisLLM:
         return "这是 RAG Notes Agent 的工作台操作问题，可以直接在当前页面完成相关操作。"
 
 
-def supported_efforts(settings: Settings) -> list[str]:
-    # https://www.alibabacloud.com/help/en/model-studio/token-plan-faq
-    if (
-        settings.llm_provider == "openai_compatible"
-        and settings.llm_model.lower().split("/")[-1] == "qwen4-max"
-    ):
-        return ["low", "high"]
-    return []
-
-
 class OpenAICompatibleLLM:
     """OpenAI Chat Completions 兼容流式 Provider。"""
 
@@ -143,19 +142,20 @@ class OpenAICompatibleLLM:
         response_mode: str,
         route_reason: str = "knowledge_request",
     ) -> Iterator[str]:
-        messages = [
-            {
-                "role": "system",
-                "content": self._system_prompt(response_mode, route_reason),
-            },
-            *({"role": turn.role, "content": turn.content} for turn in conversation[-8:]),
-            {
-                "role": "system",
-                "content": self._evidence_prompt(
-                    evidence, response_mode=response_mode, route_reason=route_reason
-                ),
-            },
-        ]
+        # 部分兼容网关要求单条起始系统消息、用户与助手严格交替，且最后是用户。
+        system = (
+            self._system_prompt(response_mode, route_reason)
+            + "\n\n"
+            + self._evidence_prompt(
+                evidence, response_mode=response_mode, route_reason=route_reason
+            )
+        )
+        messages = [{"role": "system", "content": system}]
+        for turn in conversation[-8:]:
+            if turn.role == "user" and messages[-1]["role"] == "user":
+                messages[-1]["content"] += "\n\n" + turn.content
+            else:
+                messages.append({"role": turn.role, "content": turn.content})
         payload = {
             "model": self.model_name,
             "messages": messages,
@@ -167,6 +167,8 @@ class OpenAICompatibleLLM:
         if self.effort in supported_efforts(self._settings):
             payload["reasoning_effort"] = self.effort
         headers = {"Authorization": f"Bearer {self._api_key}", "Content-Type": "application/json"}
+        entry = profile(self._url, self.model_name, headers)
+        adjustments = 0
         with (
             traced_span(
                 "rag.model.call",
@@ -176,7 +178,9 @@ class OpenAICompatibleLLM:
             model_call_slot(self._settings, operation="chat_completion"),
         ):
             self.called = True
-            for retry_index in range(self._settings.model_retry_attempts + 2):
+            for retry_index in range(self._settings.model_retry_attempts + MAX_ADJUSTMENTS + 1):
+                request = adapt(payload, entry)
+                self.effort = str(request.get("reasoning_effort", "auto"))
                 yielded = False
                 finish = None
                 visible = False
@@ -184,20 +188,21 @@ class OpenAICompatibleLLM:
                 try:
                     with (
                         httpx.Client(timeout=self._timeout) as client,
-                        client.stream("POST", self._url, headers=headers, json=payload) as response,
+                        client.stream("POST", self._url, headers=headers, json=request) as response,
                     ):
-                        if response.status_code in (400, 422) and "stream_options" in payload:
-                            if (
-                                "reasoning_effort" in payload
-                                and b"reasoning_effort" in response.read()
-                            ):
-                                raise ModelUnavailableError(
-                                    message="网关不支持所选思考强度，请改用自动。"
-                                )
-                            payload.pop("stream_options")
+                        if adjustments < MAX_ADJUSTMENTS and negotiate(response, request, entry):
+                            adjustments += 1
                             continue
                         response.raise_for_status()
-                        for line in response.iter_lines():
+                        if "application/json" in response.headers.get(
+                            "content-type", ""
+                        ) or not request.get("stream"):
+                            lines = ["data: " + response.read().decode("utf-8", errors="replace")]
+                        else:
+                            lines = response.iter_lines()
+                        for line in lines:
+                            if line.startswith("{"):
+                                line = "data: " + line
                             if not line or not line.startswith("data:"):
                                 continue
                             data = line.removeprefix("data:").strip()
@@ -220,13 +225,21 @@ class OpenAICompatibleLLM:
                                 continue
                             choice = choices[0]
                             finish = choice.get("finish_reason") or finish
-                            delta = choice.get("delta") or {}
+                            delta = choice.get("delta") or choice.get("message") or {}
                             if not isinstance(delta, dict):
                                 continue
                             reasoning = reasoning or bool(
                                 delta.get("reasoning_content") or delta.get("reasoning")
                             )
                             content = delta.get("content")
+                            if isinstance(content, list):
+                                content = "".join(
+                                    part["text"]
+                                    for part in content
+                                    if isinstance(part, dict)
+                                    and part.get("type") in {"text", "output_text"}
+                                    and isinstance(part.get("text"), str)
+                                )
                             if isinstance(content, str) and content:
                                 yielded = True
                                 visible = visible or bool(content.strip())
@@ -251,7 +264,7 @@ class OpenAICompatibleLLM:
                     if (
                         yielded
                         or not is_retryable_http_error(exc)
-                        or retry_index >= self._settings.model_retry_attempts
+                        or retry_index - adjustments >= self._settings.model_retry_attempts
                     ):
                         raise ModelUnavailableError() from exc
                     delay = retry_delay(self._settings, retry_index)
