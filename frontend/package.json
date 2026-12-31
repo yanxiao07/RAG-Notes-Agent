@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "format": "prettier --check .",
     "format:write": "prettier --write .",
-    "test": "node --experimental-strip-types --test tests/stream.test.mjs",
+    "test": "node --experimental-strip-types --test tests/stream.test.mjs tests/learning.test.mjs",
     "test:browser": "node tests/interruption.mjs",
     "test:bge": "node tests/local-bge.mjs",
     "test:workbench": "node tests/workbench.mjs"
@@ -29,11 +29,13 @@
     "@viz-js/viz": "^3.32.0",
     "@xyflow/react": "^12.11.2",
     "echarts": "^6.1.0",
+    "idb-keyval": "6.2.2",
     "lucide-react": "^1.28.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "react-markdown": "^10.1.0",
     "remark-gfm": "^4.0.1",
+    "ts-fsrs": "5.4.2",
     "zod": "^4.6.7"
   }
 }
