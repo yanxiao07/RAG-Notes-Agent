@@ -71,121 +71,14 @@ export function ResearchPanel({
             <Sparkles size={14} aria-hidden="true" />
             Evidence retrieval
           </p>
-          <h2>从可追溯资料中开始研究</h2>
-          <p>结果保留原始来源和定位信息，后续 Agent 操作必须基于已选证据。</p>
+          <h2>检索实验室</h2>
+          <p>输入问题查看召回片段，或运行 Agent 分步检索。</p>
         </div>
         <div className="method-note">
           <ListFilter size={15} aria-hidden="true" />
           <span>{retrieverName ?? "尚未检索"}</span>
         </div>
       </div>
-      <div className="rag-pipeline" aria-label="RAG 检索链路">
-        <div className="rag-pipeline-heading">
-          <span>RAG 检索链路</span>
-          <span>
-            {retrievalDiagnostics
-              ? `${retrievalDiagnostics.totalMs.toFixed(0)} ms`
-              : "等待检索"}
-          </span>
-        </div>
-        <ol>
-          <li>
-            <span className="rag-pipeline-index">01</span>
-            <strong>查询理解</strong>
-            <small>
-              {retrievalDiagnostics
-                ? `${retrievalDiagnostics.queryRewriteMs.toFixed(0)} ms · ${retrievalDiagnostics.queryVariantCount} 路 Query`
-                : "改写与规范化"}
-            </small>
-          </li>
-          <li>
-            <span className="rag-pipeline-index">02</span>
-            <strong>混合召回</strong>
-            <small>
-              {retrievalDiagnostics
-                ? `${retrievalDiagnostics.entityRetrievalEnabled ? `实体 ${retrievalDiagnostics.entityCandidates}（命中 ${retrievalDiagnostics.entityMatchedEntities}） · ` : ""}RRF ${retrievalDiagnostics.dualRouteFusedCandidates} · 词 ${retrievalDiagnostics.keywordCandidates} / 向 ${retrievalDiagnostics.semanticCandidates}${retrievalDiagnostics.graphMode !== "local" ? ` · 图谱 ${retrievalDiagnostics.graphMatchedEntities} 实体` : ""}${retrievalDiagnostics.matchedCommunities ? ` · 社区 ${retrievalDiagnostics.matchedCommunities} / 覆盖 ${retrievalDiagnostics.communityCoveredDocuments} 篇` : ""}`
-                : "关键词 + 向量 + RRF"}
-            </small>
-          </li>
-          <li>
-            <span className="rag-pipeline-index">03</span>
-            <strong>相关性排序</strong>
-            <small>
-              {retrievalDiagnostics
-                ? retrievalDiagnostics.dynamicTopKEnabled
-                  ? `${retrievalDiagnostics.rerankCandidates} → K${retrievalDiagnostics.dynamicTopKSelected}（最少 ${retrievalDiagnostics.dynamicTopKMinimum}，来源 ${retrievalDiagnostics.dynamicTopKSourceCoverage}，${dynamicTopKStopLabel(retrievalDiagnostics.dynamicTopKStopReason)}）`
-                  : `${retrievalDiagnostics.rerankCandidates} → ${retrievalDiagnostics.finalCandidates}`
-                : "噪声过滤与重排"}
-            </small>
-          </li>
-          <li>
-            <span className="rag-pipeline-index">04</span>
-            <strong>证据生成</strong>
-            <small>
-              {retrievalDiagnostics
-                ? `${retrievalDiagnostics.contextExpanded} 个上下文 · ${retrievalDiagnostics.hybridRetrievalMs.toFixed(0)} ms`
-                : "回答附带可追溯引用"}
-            </small>
-          </li>
-        </ol>
-      </div>
-      <div className="rag-runtime-strip" aria-label="当前检索运行信号">
-        <span
-          className={retrievalDiagnostics ? "rag-signal active" : "rag-signal"}
-        >
-          <Sparkles size={13} aria-hidden="true" />
-          <span>Query</span>
-          <strong>
-            {retrievalDiagnostics
-              ? `${retrievalDiagnostics.queryVariantCount} 路`
-              : "待运行"}
-          </strong>
-        </span>
-        <span
-          className={retrievalDiagnostics ? "rag-signal active" : "rag-signal"}
-        >
-          <ListFilter size={13} aria-hidden="true" />
-          <span>Hybrid</span>
-          <strong>
-            {retrievalDiagnostics
-              ? `${retrievalDiagnostics.keywordCandidates + retrievalDiagnostics.semanticCandidates}`
-              : "待运行"}
-          </strong>
-        </span>
-        <span
-          className={
-            retrievalDiagnostics?.graphMode !== "local"
-              ? "rag-signal active graph"
-              : "rag-signal"
-          }
-        >
-          <Network size={13} aria-hidden="true" />
-          <span>Graph</span>
-          <strong>
-            {retrievalDiagnostics?.graphMode !== "local"
-              ? `${retrievalDiagnostics?.matchedCommunities ?? 0} 社区`
-              : "按需"}
-          </strong>
-        </span>
-        <span
-          className={
-            retrievalDiagnostics ? "rag-signal active guard" : "rag-signal"
-          }
-        >
-          <ShieldCheck size={13} aria-hidden="true" />
-          <span>Grounding</span>
-          <strong>
-            {retrievalDiagnostics
-              ? retrievalDiagnostics.answerabilityReason === "empty_candidates"
-                ? "拒答"
-                : "通过"
-              : "待运行"}
-          </strong>
-        </span>
-      </div>
-      {retrievalDiagnostics && (
-        <RetrievalGovernanceSummary diagnostics={retrievalDiagnostics} />
-      )}
       <form className="research-composer" onSubmit={handleResearchSubmit}>
         <Search size={20} aria-hidden="true" />
         <input
@@ -194,6 +87,18 @@ export function ResearchPanel({
           name="query"
           placeholder="提出一个关于当前知识库的问题"
         />
+        <select
+          aria-label="Agent 检索模式"
+          className="agentic-mode-select"
+          defaultValue="auto"
+          disabled={disabled || isRuntimeRunning}
+          name="agenticMode"
+          title="Agent 检索模式"
+        >
+          <option value="auto">自动判断</option>
+          <option value="force">有限再检索</option>
+          <option value="off">单步检索</option>
+        </select>
         <button
           disabled={disabled || isSaving}
           name="action"
@@ -212,25 +117,136 @@ export function ResearchPanel({
           <Bot size={15} aria-hidden="true" />
           {isRuntimeRunning ? "Agent 运行中" : "运行 Agent"}
         </button>
-        <select
-          aria-label="Agent 检索模式"
-          className="agentic-mode-select"
-          defaultValue="auto"
-          disabled={disabled || isRuntimeRunning}
-          name="agenticMode"
-          title="Agent 检索模式"
-        >
-          <option value="auto">自动判断</option>
-          <option value="force">有限再检索</option>
-          <option value="off">单步检索</option>
-        </select>
       </form>
+      <details className="diagnostics">
+        <summary>
+          检索链路与诊断{" "}
+          {retrievalDiagnostics &&
+            " · " + retrievalDiagnostics.totalMs.toFixed(0) + " ms"}
+        </summary>
+        <div className="rag-pipeline" aria-label="RAG 检索链路">
+          <div className="rag-pipeline-heading">
+            <span>RAG 检索链路</span>
+            <span>
+              {retrievalDiagnostics
+                ? `${retrievalDiagnostics.totalMs.toFixed(0)} ms`
+                : "等待检索"}
+            </span>
+          </div>
+          <ol>
+            <li>
+              <span className="rag-pipeline-index">01</span>
+              <strong>查询理解</strong>
+              <small>
+                {retrievalDiagnostics
+                  ? `${retrievalDiagnostics.queryRewriteMs.toFixed(0)} ms · ${retrievalDiagnostics.queryVariantCount} 路 Query`
+                  : "改写与规范化"}
+              </small>
+            </li>
+            <li>
+              <span className="rag-pipeline-index">02</span>
+              <strong>混合召回</strong>
+              <small>
+                {retrievalDiagnostics
+                  ? `${retrievalDiagnostics.entityRetrievalEnabled ? `实体 ${retrievalDiagnostics.entityCandidates}（命中 ${retrievalDiagnostics.entityMatchedEntities}） · ` : ""}RRF ${retrievalDiagnostics.dualRouteFusedCandidates} · 词 ${retrievalDiagnostics.keywordCandidates} / 向 ${retrievalDiagnostics.semanticCandidates}${retrievalDiagnostics.graphMode !== "local" ? ` · 图谱 ${retrievalDiagnostics.graphMatchedEntities} 实体` : ""}${retrievalDiagnostics.matchedCommunities ? ` · 社区 ${retrievalDiagnostics.matchedCommunities} / 覆盖 ${retrievalDiagnostics.communityCoveredDocuments} 篇` : ""}`
+                  : "关键词 + 向量 + RRF"}
+              </small>
+            </li>
+            <li>
+              <span className="rag-pipeline-index">03</span>
+              <strong>相关性排序</strong>
+              <small>
+                {retrievalDiagnostics
+                  ? retrievalDiagnostics.dynamicTopKEnabled
+                    ? `${retrievalDiagnostics.rerankCandidates} → K${retrievalDiagnostics.dynamicTopKSelected}（最少 ${retrievalDiagnostics.dynamicTopKMinimum}，来源 ${retrievalDiagnostics.dynamicTopKSourceCoverage}，${dynamicTopKStopLabel(retrievalDiagnostics.dynamicTopKStopReason)}）`
+                    : `${retrievalDiagnostics.rerankCandidates} → ${retrievalDiagnostics.finalCandidates}`
+                  : "噪声过滤与重排"}
+              </small>
+            </li>
+            <li>
+              <span className="rag-pipeline-index">04</span>
+              <strong>证据生成</strong>
+              <small>
+                {retrievalDiagnostics
+                  ? `${retrievalDiagnostics.contextExpanded} 个上下文 · ${retrievalDiagnostics.hybridRetrievalMs.toFixed(0)} ms`
+                  : "回答附带可追溯引用"}
+              </small>
+            </li>
+          </ol>
+        </div>
+        <div className="rag-runtime-strip" aria-label="当前检索运行信号">
+          <span
+            className={
+              retrievalDiagnostics ? "rag-signal active" : "rag-signal"
+            }
+          >
+            <Sparkles size={13} aria-hidden="true" />
+            <span>Query</span>
+            <strong>
+              {retrievalDiagnostics
+                ? `${retrievalDiagnostics.queryVariantCount} 路`
+                : "待运行"}
+            </strong>
+          </span>
+          <span
+            className={
+              retrievalDiagnostics ? "rag-signal active" : "rag-signal"
+            }
+          >
+            <ListFilter size={13} aria-hidden="true" />
+            <span>Hybrid</span>
+            <strong>
+              {retrievalDiagnostics
+                ? `${retrievalDiagnostics.keywordCandidates + retrievalDiagnostics.semanticCandidates}`
+                : "待运行"}
+            </strong>
+          </span>
+          <span
+            className={
+              retrievalDiagnostics?.graphMode !== "local"
+                ? "rag-signal active graph"
+                : "rag-signal"
+            }
+          >
+            <Network size={13} aria-hidden="true" />
+            <span>Graph</span>
+            <strong>
+              {retrievalDiagnostics?.graphMode !== "local"
+                ? `${retrievalDiagnostics?.matchedCommunities ?? 0} 社区`
+                : "按需"}
+            </strong>
+          </span>
+          <span
+            className={
+              retrievalDiagnostics ? "rag-signal active guard" : "rag-signal"
+            }
+          >
+            <ShieldCheck size={13} aria-hidden="true" />
+            <span>Grounding</span>
+            <strong>
+              {retrievalDiagnostics
+                ? retrievalDiagnostics.answerabilityReason ===
+                  "empty_candidates"
+                  ? "拒答"
+                  : "通过"
+                : "待运行"}
+            </strong>
+          </span>
+        </div>
+        {retrievalDiagnostics && (
+          <RetrievalGovernanceSummary diagnostics={retrievalDiagnostics} />
+        )}
+      </details>
       <AgentRuntimeTimeline events={runtimeEvents} run={runtimeRun} />
       <div className="result-toolbar">
         <div>
           <strong>{lastQuery ? `“${lastQuery}”` : "等待查询"}</strong>
           <span>
-            {lastQuery ? `${resultCount} 条可用证据` : "选择知识库后即可开始"}
+            {lastQuery
+              ? `${resultCount} 条可用证据`
+              : disabled
+                ? "请先选择知识库"
+                : "输入问题后按 Enter 检索"}
           </span>
         </div>
         {lastQuery && <span className="result-label">按相关度排序</span>}
@@ -254,7 +270,7 @@ export function ResearchPanel({
                 <span>
                   {evidence.sourceType === "note" ? "笔记" : "文档块"}
                 </span>
-                <span>{Math.round(evidence.score * 100)}% 匹配</span>
+                <span>{evidence.score.toFixed(4)} 检索分</span>
                 {evidence.governanceAvailability &&
                   evidence.governanceAvailability !== "available" && (
                     <span className="evidence-governance-state">

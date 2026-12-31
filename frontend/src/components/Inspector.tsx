@@ -30,15 +30,15 @@ export function Inspector({
     <aside className="inspector" id="review-panel" aria-label="证据检查器">
       <header className="inspector-header">
         <div>
-          <p className="eyebrow">Inspector</p>
+          <p className="eyebrow">来源快照</p>
           <h2>证据检查</h2>
         </div>
         <button
-          aria-label="清除当前证据"
+          aria-label="关闭来源"
           className="icon-button subtle"
           disabled={!evidence}
           onClick={onClose}
-          title="清除当前证据"
+          title="关闭来源"
           type="button"
         >
           <PanelRightClose size={17} />
@@ -50,7 +50,7 @@ export function Inspector({
             <span>
               {evidence.sourceType === "note" ? "笔记证据" : "文档证据"}
             </span>
-            <strong>{Math.round(evidence.score * 100)}%</strong>
+            <strong>检索分 {evidence.score.toFixed(4)}</strong>
           </div>
           {evidence.sourceUrl && (
             <p
@@ -182,7 +182,7 @@ function ProposalCard({
               <strong>{item.title ?? "未命名来源"}</strong>
               <code>{item.locator ?? item.sourceId ?? "未提供定位"}</code>
               {typeof item.score === "number" && (
-                <span>{Math.round(item.score * 100)}% 匹配</span>
+                <span>{item.score.toFixed(4)}</span>
               )}
             </div>
           ))}

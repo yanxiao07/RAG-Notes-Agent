@@ -1,11 +1,11 @@
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import type { FormEvent } from "react";
 import {
-  Bot,
-  Archive,
-  MessageSquarePlus,
-  Pencil,
-  Send,
+  ArrowUp,
+  Paperclip,
+  Route,
+  LibraryBig,
+  Copy,
   ThumbsDown,
   ThumbsUp,
 } from "lucide-react";
@@ -13,17 +13,18 @@ import type {
   AnswerFeedback,
   AnswerTrace,
   Citation,
-  Conversation,
   ConversationMessage,
   FeedbackReason,
   FeedbackSentiment,
 } from "../api";
 import { MarkdownContent } from "./MarkdownContent";
-import { formatConversationDate } from "./dates";
+
 type AssistantPanelProps = {
   answerTraces: Record<string, AnswerTrace[]>;
   feedbackByMessage: Record<string, AnswerFeedback>;
-  conversations: Conversation[];
+  onUpload: () => void;
+  onCreate: () => void;
+  sourceCount: number;
   disabled: boolean;
   explainRetrieval: boolean;
   isAnswering: boolean;
@@ -35,11 +36,7 @@ type AssistantPanelProps = {
     sentiment: FeedbackSentiment,
     reasonCode?: FeedbackReason,
   ) => void;
-  onNewConversation: () => void;
-  onRenameConversation: (conversation: Conversation) => void;
-  onArchiveConversation: (conversation: Conversation) => void;
   onSelectCitation: (citation: Citation) => void;
-  onSelectConversation: (conversationId: string) => void;
   selectedConversationId: string | null;
   submittingFeedbackId: string | null;
 };
@@ -47,7 +44,9 @@ type AssistantPanelProps = {
 export function AssistantPanel({
   answerTraces,
   feedbackByMessage,
-  conversations,
+  onUpload,
+  onCreate,
+  sourceCount,
   disabled,
   explainRetrieval,
   isAnswering,
@@ -55,108 +54,65 @@ export function AssistantPanel({
   onAsk,
   onExplainRetrievalChange,
   onFeedback,
-  onNewConversation,
-  onRenameConversation,
-  onArchiveConversation,
   onSelectCitation,
-  onSelectConversation,
   selectedConversationId,
   submittingFeedbackId,
 }: AssistantPanelProps) {
+  const input = useRef<HTMLTextAreaElement>(null);
+  const thread = useRef<HTMLDivElement>(null);
+  const follow = useRef(true);
+  const empty = !messages.length;
+  useEffect(() => {
+    follow.current = true;
+  }, [selectedConversationId]);
+  useEffect(() => {
+    const el = thread.current;
+    if (el && follow.current) el.scrollTop = el.scrollHeight;
+  }, [messages]);
+  const prompts = ["梳理核心概念", "对比不同资料的说法", "列出需要核实的细节"];
   return (
-    <section className="assistant-panel" aria-label="问答助手">
-      <div className="assistant-heading">
-        <div>
-          <p className="eyebrow">
-            <Bot size={14} aria-hidden="true" />
-            Grounded answer
+    <section
+      className={"dialogue " + (empty ? "welcome" : "")}
+      aria-label="问答助手"
+    >
+      {empty ? (
+        <div className="intro">
+          <img alt="" src="/pages.svg" />
+          <h1>
+            {disabled
+              ? "创建你的第一个知识库"
+              : sourceCount
+                ? "想从资料里了解什么？"
+                : "从一份资料开始"}
+          </h1>
+          <p>
+            {disabled
+              ? "把课程文档和笔记放在一起，提问时就能回查原文。"
+              : sourceCount
+                ? "当前库有 " +
+                  sourceCount +
+                  " 份资料与笔记，回答将标注引用出处。"
+                : "导入课程讲义或新建笔记，让每个回答都有据可查。"}
           </p>
-          <h2>问答助手</h2>
-          <p>每次回答仅基于当前知识库检索到的证据。</p>
+          {disabled && (
+            <button onClick={onCreate}>
+              <LibraryBig size={17} />
+              创建知识库
+            </button>
+          )}
         </div>
-        <button
-          aria-label="新建问答"
-          className="icon-button subtle"
-          disabled={disabled || isAnswering}
-          onClick={onNewConversation}
-          title="新建问答"
-          type="button"
+      ) : (
+        <div
+          className="stream"
+          ref={thread}
+          aria-live="polite"
+          onScroll={(e) => {
+            const el = e.currentTarget;
+            follow.current =
+              el.scrollHeight - el.clientHeight - el.scrollTop < 60;
+          }}
         >
-          <MessageSquarePlus size={18} />
-        </button>
-      </div>
-      <label className="explain-retrieval-toggle">
-        <input
-          checked={explainRetrieval}
-          disabled={disabled || isAnswering}
-          onChange={(event) => onExplainRetrievalChange(event.target.checked)}
-          type="checkbox"
-        />
-        <span>显示检索过程</span>
-      </label>
-      {conversations.length > 0 && (
-        <section className="conversation-history" aria-label="历史问答">
-          <div className="conversation-history-heading">
-            <span>历史问答</span>
-            <span>{conversations.length} 个会话</span>
-          </div>
-          <div className="conversation-history-list">
-            {conversations.map((conversation) => (
-              <div
-                className={
-                  conversation.id === selectedConversationId
-                    ? "conversation-history-item selected"
-                    : "conversation-history-item"
-                }
-                key={conversation.id}
-              >
-                <button
-                  aria-pressed={conversation.id === selectedConversationId}
-                  className="conversation-history-select"
-                  onClick={() => onSelectConversation(conversation.id)}
-                  type="button"
-                >
-                  <strong>{conversation.title}</strong>
-                  <small>
-                    {formatConversationDate(conversation.updatedAt)}
-                  </small>
-                </button>
-                <div className="conversation-history-actions">
-                  <button
-                    aria-label={`重命名 ${conversation.title}`}
-                    className="icon-button subtle"
-                    disabled={isAnswering}
-                    onClick={() => onRenameConversation(conversation)}
-                    title="重命名问答"
-                    type="button"
-                  >
-                    <Pencil size={14} />
-                  </button>
-                  <button
-                    aria-label={`归档 ${conversation.title}`}
-                    className="icon-button subtle danger"
-                    disabled={isAnswering}
-                    onClick={() => onArchiveConversation(conversation)}
-                    title="归档问答"
-                    type="button"
-                  >
-                    <Archive size={14} />
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-      <div className="conversation-thread" aria-live="polite">
-        {messages.length === 0 ? (
-          <div className="assistant-empty">
-            <Bot size={30} aria-hidden="true" />
-            <h3>从资料出发</h3>
-            <p>提出问题后，回答会附带可回查的来源定位。</p>
-          </div>
-        ) : (
-          messages.map((message) => (
+          {messages.map((message) => (
             <article
               className={
                 message.role === "user"
@@ -165,19 +121,47 @@ export function AssistantPanel({
               }
               key={message.id}
             >
-              <div className="chat-message-meta">
-                {message.role === "user" ? "你" : "Agent"}
+              <div className="byline">
+                {message.role === "assistant" && (
+                  <>
+                    <img alt="" width="25" src="/favicon.svg" />
+                    RAG Notes
+                  </>
+                )}
                 {message.role === "assistant" && message.providerName && (
                   <span>{message.providerName}</span>
                 )}
               </div>
+              {message.role === "assistant" &&
+                message.content?.startsWith("资料存在冲突") && (
+                  <div className="dispute">来源说法不一致</div>
+                )}
               <MarkdownContent
+                renderReference={
+                  message.role === "assistant"
+                    ? (n) => {
+                        const c = message.citations.find(
+                          (c) => c.citationIndex === n,
+                        );
+                        return c ? (
+                          <button
+                            className="ref"
+                            aria-label={"查看引用 " + n}
+                            title={c.title}
+                            onClick={() => onSelectCitation(c)}
+                          >
+                            {n}
+                          </button>
+                        ) : null;
+                      }
+                    : undefined
+                }
                 className="chat-message-content"
                 content={message.content || "正在生成回答..."}
               />
               {message.role === "assistant" &&
-                answerTraces[message.id]?.length && (
-                  <details className="answer-trace" open>
+                Boolean(answerTraces[message.id]?.length) && (
+                  <details className="answer-trace">
                     <summary>检索过程</summary>
                     <ol>
                       {answerTraces[message.id].map((trace, index) => (
@@ -190,7 +174,14 @@ export function AssistantPanel({
                   </details>
                 )}
               {message.role === "assistant" && message.citations.length > 0 && (
-                <div className="message-citations" aria-label="回答引用">
+                <div
+                  className={
+                    message.content.startsWith("资料存在冲突")
+                      ? "sources compare"
+                      : "sources"
+                  }
+                  aria-label="回答引用"
+                >
                   {message.citations.map((citation) => (
                     <button
                       key={`${message.id}-${citation.citationIndex}`}
@@ -199,7 +190,10 @@ export function AssistantPanel({
                       type="button"
                     >
                       <span>[{citation.citationIndex}]</span>
-                      {citation.title}
+                      <strong>{citation.title}</strong>
+                      {message.content.startsWith("资料存在冲突") && (
+                        <p>{citation.content}</p>
+                      )}
                       {citation.sourceValidationState === "unavailable" && (
                         <small
                           className="citation-source-warning"
@@ -239,6 +233,7 @@ export function AssistantPanel({
               {message.role === "assistant" &&
                 message.state === "completed" && (
                   <FeedbackActions
+                    content={message.content}
                     feedback={feedbackByMessage[message.id]}
                     isSubmitting={submittingFeedbackId === message.id}
                     messageId={message.id}
@@ -247,36 +242,90 @@ export function AssistantPanel({
                 )}
               {message.state === "failed" && <small>生成失败</small>}
             </article>
-          ))
-        )}
-      </div>
-      <form className="assistant-composer" onSubmit={onAsk}>
-        <textarea
-          aria-label="向问答助手提问"
-          disabled={disabled || isAnswering}
-          name="question"
-          placeholder="向当前知识库提问"
-          rows={2}
-        />
-        <button
-          aria-label="发送问题"
-          disabled={disabled || isAnswering}
-          title="发送问题"
-          type="submit"
-        >
-          <Send size={17} />
-        </button>
-      </form>
+          ))}
+        </div>
+      )}
+      {!disabled && (
+        <div className="ask-area">
+          <form className="ask" onSubmit={onAsk}>
+            <textarea
+              ref={input}
+              key={selectedConversationId}
+              name="question"
+              aria-label="向问答助手提问"
+              rows={2}
+              placeholder="向当前知识库提问…"
+              disabled={isAnswering}
+              onKeyDown={(e) => {
+                if (
+                  e.key === "Enter" &&
+                  !e.shiftKey &&
+                  !e.nativeEvent.isComposing &&
+                  e.keyCode !== 229
+                ) {
+                  e.preventDefault();
+                  if (e.currentTarget.value.trim())
+                    e.currentTarget.form?.requestSubmit();
+                }
+              }}
+            />
+            <div>
+              <button type="button" onClick={onUpload}>
+                <Paperclip size={16} />
+                导入资料
+              </button>
+              <button
+                type="button"
+                aria-pressed={explainRetrieval}
+                disabled={isAnswering}
+                onClick={() => onExplainRetrievalChange(!explainRetrieval)}
+              >
+                <Route size={16} />
+                检索过程
+              </button>
+              <button
+                aria-label="发送问题"
+                title="发送问题"
+                disabled={isAnswering}
+                type="submit"
+              >
+                <ArrowUp size={20} />
+              </button>
+            </div>
+          </form>
+          {empty && sourceCount > 0 ? (
+            <div className="suggest">
+              {prompts.map((t) => (
+                <button
+                  key={t}
+                  onClick={() => {
+                    if (input.current) {
+                      input.current.value = t + "：";
+                      input.current.focus();
+                    }
+                  }}
+                >
+                  {t}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <small>Enter 发送 · Shift + Enter 换行</small>
+          )}
+        </div>
+      )}
     </section>
   );
 }
 
 function FeedbackActions({
+  content,
   feedback,
   isSubmitting,
   messageId,
   onFeedback,
 }: {
+  content: string;
   feedback: AnswerFeedback | undefined;
   isSubmitting: boolean;
   messageId: string;
@@ -286,6 +335,7 @@ function FeedbackActions({
     reasonCode?: FeedbackReason,
   ) => void;
 }) {
+  const [copied, status] = useState("");
   const [showReasons, setShowReasons] = useState(false);
   const selectedSentiment = feedback?.sentiment;
   const reasons: Array<{ value: FeedbackReason; label: string }> = [
@@ -299,6 +349,23 @@ function FeedbackActions({
   return (
     <div className="answer-feedback" aria-label="回答反馈">
       <div className="answer-feedback-actions">
+        <button
+          type="button"
+          className="feedback-button"
+          aria-label="复制回答"
+          title="复制回答"
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(content);
+              status("已复制");
+            } catch {
+              status("请手动复制");
+            }
+          }}
+        >
+          <Copy size={14} />
+        </button>
+        <span role="status">{copied}</span>
         <button
           aria-label="回答有帮助"
           className={

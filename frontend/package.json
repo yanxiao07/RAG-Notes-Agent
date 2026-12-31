@@ -11,7 +11,8 @@
     "format:write": "prettier --write .",
     "test": "node --experimental-strip-types --test tests/stream.test.mjs",
     "test:browser": "node tests/interruption.mjs",
-    "test:bge": "node tests/local-bge.mjs"
+    "test:bge": "node tests/local-bge.mjs",
+    "test:workbench": "node tests/workbench.mjs"
   },
   "devDependencies": {
     "@types/react": "^19.2.18",

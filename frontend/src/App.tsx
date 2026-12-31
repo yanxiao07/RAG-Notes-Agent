@@ -57,11 +57,7 @@ import {
   NoteModal,
   UploadModal,
 } from "./components/WorkspaceModals";
-import {
-  GlobalRail,
-  LibraryPanel,
-  WorkspaceHeader,
-} from "./components/Workspace";
+import { Sidebar, WorkspaceHeader } from "./components/Workspace";
 import type { WorkspaceTab } from "./components/Workspace";
 
 // 导图库体积较大，仅在用户进入导图工作区时按需加载，避免影响问答首屏。
@@ -192,11 +188,20 @@ export function App() {
     }
   }, []);
 
+  const activeLibrary = useRef(selectedId);
+  useEffect(() => {
+    activeLibrary.current = selectedId;
+  }, [selectedId]);
+  const epochNotes = useRef(0);
   const loadNotes = useCallback(async (knowledgeBaseId: string) => {
+    if (activeLibrary.current !== knowledgeBaseId) return;
+    const seq = ++epochNotes.current;
     try {
       const data = await api.listNotes(knowledgeBaseId);
+      if (seq !== epochNotes.current) return;
       setNotes(data.items);
     } catch (error) {
+      if (seq !== epochNotes.current) return;
       setNotice({
         kind: "error",
         text: getErrorMessage(error, "无法读取笔记。"),
@@ -204,11 +209,16 @@ export function App() {
     }
   }, []);
 
+  const epochDocuments = useRef(0);
   const loadDocuments = useCallback(async (knowledgeBaseId: string) => {
+    if (activeLibrary.current !== knowledgeBaseId) return;
+    const seq = ++epochDocuments.current;
     try {
       const data = await api.listDocuments(knowledgeBaseId);
+      if (seq !== epochDocuments.current) return;
       setDocuments(data.items);
     } catch (error) {
+      if (seq !== epochDocuments.current) return;
       setNotice({
         kind: "error",
         text: getErrorMessage(error, "无法读取已导入文档。"),
@@ -216,14 +226,19 @@ export function App() {
     }
   }, []);
 
+  const epochConversations = useRef(0);
   const loadConversations = useCallback(async (knowledgeBaseId: string) => {
+    if (activeLibrary.current !== knowledgeBaseId) return;
+    const seq = ++epochConversations.current;
     try {
       const data = await api.listConversations(knowledgeBaseId);
+      if (seq !== epochConversations.current) return;
       setConversations(data.items);
       setSelectedConversationId(
         (current) => current ?? data.items[0]?.id ?? null,
       );
     } catch (error) {
+      if (seq !== epochConversations.current) return;
       setNotice({
         kind: "error",
         text: getErrorMessage(error, "无法读取问答会话。"),
@@ -231,11 +246,15 @@ export function App() {
     }
   }, []);
 
+  const epochMessages = useRef(0);
   const loadMessages = useCallback(async (conversationId: string) => {
+    const seq = ++epochMessages.current;
     try {
       const data = await api.listConversationMessages(conversationId);
+      if (seq !== epochMessages.current) return;
       setMessages(data.items);
     } catch (error) {
+      if (seq !== epochMessages.current) return;
       setNotice({
         kind: "error",
         text: getErrorMessage(error, "无法读取问答记录。"),
@@ -334,6 +353,8 @@ export function App() {
     setRetrievalDiagnostics(null);
     setRuntimeEvents([]);
     setRuntimeRun(null);
+    setNotes([]);
+    setDocuments([]);
     setConversations([]);
     setSelectedConversationId(null);
     setMessages([]);
@@ -354,6 +375,11 @@ export function App() {
       setKnowledgeTags([]);
       setTagAssignments([]);
     }
+    return () => {
+      epochNotes.current++;
+      epochDocuments.current++;
+      epochConversations.current++;
+    };
   }, [loadConversations, loadDocuments, loadNotes, selectedId]);
 
   useEffect(() => {
@@ -364,6 +390,9 @@ export function App() {
     if (selectedConversationId && selectedConversationId !== interrupted) {
       void loadMessages(selectedConversationId);
     }
+    return () => {
+      epochMessages.current++;
+    };
   }, [isAnswering, loadMessages, selectedConversationId]);
 
   useEffect(() => {
@@ -930,7 +959,6 @@ export function App() {
       const data = await api.search(selectedId, query);
       setEvidences(data.evidences);
       setSelectedEvidence(data.evidences[0] ?? null);
-      setProposal(null);
       setLastQuery(query);
       setRetrieverName(data.retriever);
       setRetrievalDiagnostics(data.diagnostics);
@@ -1142,10 +1170,12 @@ export function App() {
     if (isAnswering) return;
     setSelectedConversationId(null);
     setMessages([]);
+    setDraftKey((v) => v + 1);
   }
 
   function handleSelectConversation(conversationId: string) {
     if (isAnswering) return;
+    if (conversationId !== selectedConversationId) setMessages([]);
     setSelectedConversationId(conversationId);
   }
 
@@ -1200,6 +1230,7 @@ export function App() {
           (item) => item.id !== conversationTarget.id,
         );
         if (selectedConversationId === conversationTarget.id) {
+          setSelectedEvidence(null);
           setSelectedConversationId(remaining[0]?.id ?? null);
           setMessages([]);
         }
@@ -1547,24 +1578,54 @@ export function App() {
     }
   }
 
+  const [draftKey, setDraftKey] = useState(0);
+  const [compact, setCompact] = useState(false);
+  const [drawer, setDrawer] = useState(false);
+  function handleUpload() {
+    if (extensionCatalog === null) void loadExtensionCatalog();
+    setModalView("upload");
+  }
   function handleNavigate(tab: WorkspaceTab) {
+    setDrawer(false);
+    setSelectedEvidence(null);
     setActiveTab(tab);
   }
-
-  function focusReview() {
-    document
-      .getElementById("review-panel")
-      ?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }
-
+  useEffect(() => {
+    function escape(e: KeyboardEvent) {
+      if (e.key !== "Escape" || document.querySelector("dialog[open]")) return;
+      setDrawer(false);
+      setSelectedEvidence(null);
+    }
+    window.addEventListener("keydown", escape);
+    return () => window.removeEventListener("keydown", escape);
+  }, []);
   return (
-    <main className="app-shell">
-      <GlobalRail
+    <main
+      className={
+        "desk " +
+        (compact ? "compact " : "") +
+        (drawer ? "drawer " : "") +
+        (selectedEvidence ? "inspect " : "") +
+        activeTab
+      }
+    >
+      {drawer && (
+        <button
+          className="veil"
+          aria-label="收起导航"
+          onClick={() => setDrawer(false)}
+        />
+      )}
+      <Sidebar
         activeTab={activeTab}
         onNavigate={handleNavigate}
-        onReview={focusReview}
-      />
-      <LibraryPanel
+        busy={isAnswering || isSaving || isRuntimeRunning}
+        conversations={conversations}
+        selectedConversationId={selectedConversationId}
+        onNewConversation={handleNewConversation}
+        onSelectConversation={handleSelectConversation}
+        onRenameConversation={handleRenameConversation}
+        onArchiveConversation={handleArchiveConversation}
         isLoading={isLoading}
         knowledgeBases={knowledgeBases}
         onArchive={setArchiveTarget}
@@ -1577,9 +1638,13 @@ export function App() {
         <WorkspaceHeader
           activeTab={activeTab}
           knowledgeBase={selectedKnowledgeBase}
-          noteCount={notes.length}
+          onToggle={() =>
+            matchMedia("(max-width: 800px)").matches
+              ? setDrawer((v) => !v)
+              : setCompact((v) => !v)
+          }
+          onUpload={handleUpload}
           onCreateNote={() => setModalView("note")}
-          onSelectTab={setActiveTab}
         />
         {notice && (
           <NoticeBanner notice={notice} onClose={() => setNotice(null)} />
@@ -1594,9 +1659,12 @@ export function App() {
           <div className="workspace-canvas">
             {activeTab === "assistant" ? (
               <AssistantPanel
+                key={selectedId + "-" + draftKey}
+                onUpload={handleUpload}
+                onCreate={() => setModalView("knowledge-base")}
+                sourceCount={notes.length + documents.length}
                 answerTraces={answerTraces}
                 feedbackByMessage={feedbackByMessage}
-                conversations={conversations}
                 disabled={!selectedKnowledgeBase}
                 explainRetrieval={explainRetrieval}
                 isAnswering={isAnswering}
@@ -1606,11 +1674,7 @@ export function App() {
                 onFeedback={(messageId, sentiment, reasonCode) =>
                   void handleAnswerFeedback(messageId, sentiment, reasonCode)
                 }
-                onNewConversation={handleNewConversation}
-                onRenameConversation={handleRenameConversation}
-                onArchiveConversation={handleArchiveConversation}
                 onSelectCitation={handleSelectCitation}
-                onSelectConversation={handleSelectConversation}
                 selectedConversationId={selectedConversationId}
                 submittingFeedbackId={submittingFeedbackId}
               />
@@ -1638,7 +1702,7 @@ export function App() {
                 documents={documents}
                 notes={notes}
                 revalidatingDocumentId={revalidatingDocumentId}
-                onCreate={() => setModalView("note")}
+
                 onEdit={setEditingNote}
                 onRetryDocument={(document) =>
                   void handleRetryDocument(document)
@@ -1672,10 +1736,7 @@ export function App() {
                       setModalView(null);
                     });
                 }}
-                onUpload={() => {
-                  if (extensionCatalog === null) void loadExtensionCatalog();
-                  setModalView("upload");
-                }}
+
                 retryingDocumentId={retryingDocumentId}
               />
             ) : activeTab === "mindMap" ? (
@@ -1740,14 +1801,22 @@ export function App() {
               />
             )}
           </div>
-          {activeTab !== "mindMap" && (
+          {selectedEvidence && activeTab !== "mindMap" && (
             <Inspector
               evidence={selectedEvidence}
               isSaving={isSaving}
               onClose={() => setSelectedEvidence(null)}
               onCreateProposal={() => void handleCreateProposal()}
               onDecision={(decision) => void handleProposalDecision(decision)}
-              proposal={proposal}
+              proposal={
+                proposal?.evidenceSnapshot.some(
+                  (item) =>
+                    item.sourceId === selectedEvidence.sourceId &&
+                    item.locator === selectedEvidence.locator,
+                )
+                  ? proposal
+                  : null
+              }
             />
           )}
         </div>

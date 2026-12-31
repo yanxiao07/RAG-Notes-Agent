@@ -1,12 +1,11 @@
+import { useState } from "react";
 import {
   ExternalLink,
   FileText,
   FileType2,
   Pencil,
-  Plus,
   RefreshCw,
   Trash2,
-  Upload,
 } from "lucide-react";
 import type { KnowledgeDocument, Note } from "../api";
 import { formatCompactDate } from "./dates";
@@ -15,60 +14,55 @@ type NotesPanelProps = {
   notes: Note[];
   retryingDocumentId: string | null;
   revalidatingDocumentId: string | null;
-  onCreate: () => void;
   onEdit: (note: Note) => void;
   onRetryDocument: (document: KnowledgeDocument) => void;
   onRevalidateDocument: (document: KnowledgeDocument) => void;
   onArchiveDocument: (document: KnowledgeDocument) => void;
   onReadDocument: (document: KnowledgeDocument) => void;
-  onUpload: () => void;
 };
 
 export function NotesPanel({
-  documents,
-  notes,
+  documents: allDocs,
+  notes: allNotes,
   retryingDocumentId,
   revalidatingDocumentId,
-  onCreate,
   onEdit,
   onRetryDocument,
   onRevalidateDocument,
   onArchiveDocument,
   onReadDocument,
-  onUpload,
 }: NotesPanelProps) {
+  const [term, setTerm] = useState("");
+  const query = term.toLocaleLowerCase().trim();
+  const documents = allDocs.filter((d) =>
+    d.title.toLocaleLowerCase().includes(query),
+  );
+  const notes = allNotes.filter((n) =>
+    (n.title + " " + n.content).toLocaleLowerCase().includes(query),
+  );
   return (
     <section className="notes-panel" aria-label="资料库">
       <div className="table-header">
         <div>
-          <p className="eyebrow">Library materials</p>
-          <h2>资料</h2>
+          <h2>资料与笔记</h2>
         </div>
-        <div className="materials-actions">
-          <button
-            className="secondary-command"
-            onClick={onUpload}
-            type="button"
-          >
-            <Upload size={16} />
-            导入文档
-          </button>
-          <button
-            className="secondary-command"
-            onClick={onCreate}
-            type="button"
-          >
-            <Plus size={16} />
-            新建笔记
-          </button>
-        </div>
+        <input
+          className="material-search"
+          type="search"
+          aria-label="筛选资料"
+          value={term}
+          onChange={(e) => setTerm(e.target.value)}
+          placeholder="搜索标题或笔记正文"
+        />
       </div>
       <section className="material-section" aria-label="已导入文档">
         <div className="material-section-heading">
           <span>已导入文档</span>
           <span>{documents.length}</span>
         </div>
-        {documents.length === 0 ? (
+        {query && !documents.length ? (
+          <p>没有匹配结果</p>
+        ) : documents.length === 0 ? (
           <div className="documents-empty">
             <FileType2 size={22} aria-hidden="true" />
             <p>
@@ -214,7 +208,9 @@ export function NotesPanel({
           <span>手工笔记</span>
           <span>{notes.length}</span>
         </div>
-        {notes.length === 0 ? (
+        {query && !notes.length ? (
+          <p>没有匹配结果</p>
+        ) : notes.length === 0 ? (
           <div className="notes-empty">
             <FileText size={26} aria-hidden="true" />
             <p>还没有笔记。将研究结论、来源和判断写入这里，供后续检索使用。</p>

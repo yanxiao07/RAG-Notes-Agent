@@ -9,3 +9,4 @@ createRoot(document.getElementById("app")!).render(
     <App />
   </StrictMode>,
 );
+import "./components/desk.css";

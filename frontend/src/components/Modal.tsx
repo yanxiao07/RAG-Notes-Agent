@@ -1,3 +1,4 @@
+import { useRef, useEffect } from "react";
 import type { PropsWithChildren } from "react";
 import { X } from "lucide-react";
 
@@ -8,14 +9,28 @@ type ModalProps = PropsWithChildren<{
 }>;
 
 export function Modal({ children, className, title, onClose }: ModalProps) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const el = ref.current!;
+    el.showModal();
+    return () => el.close();
+  }, []);
   return (
-    <div className="modal-backdrop" role="presentation" onMouseDown={onClose}>
+    <dialog
+      ref={ref}
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
+      className="modal-backdrop"
+      aria-label={title}
+      onMouseDown={onClose}
+    >
       <section
         aria-labelledby="modal-title"
         aria-modal="true"
         className={className ? `modal ${className}` : "modal"}
         onMouseDown={(event) => event.stopPropagation()}
-        role="dialog"
       >
         <header className="modal-header">
           <h2 id="modal-title">{title}</h2>
@@ -31,6 +46,6 @@ export function Modal({ children, className, title, onClose }: ModalProps) {
         </header>
         {children}
       </section>
-    </div>
+    </dialog>
   );
 }

@@ -1,0 +1,157 @@
+import { chromium } from "playwright";
+import { createServer } from "vite";
+import assert from "node:assert/strict";
+
+const server = await createServer({
+  server: { host: "127.0.0.1", port: 5201 },
+});
+await server.listen();
+const browser = await chromium.launch();
+try {
+  const page = await browser.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => {
+    if (m.type() === "error") errors.push(m.text());
+  });
+  const record = {
+    id: "kb",
+    name: "课程资料",
+    updatedAt: "2026-01-01T12:00:00Z",
+    indexStatus: "ready",
+    graphStatus: "ready",
+  };
+  page.setDefaultTimeout(4000);
+  const chats = ["课程考核与评分", "实验报告要求", "机器学习复习提纲"].map(
+    (title, i) => ({ ...record, id: "c" + i, title, knowledgeBaseId: "kb" }),
+  );
+  const citations = [2, 4].map((citationIndex, i) => ({
+    citationIndex,
+    title: ["课程教学大纲", "期末考核通知"][i],
+    content: ["平时成绩占 40%，期末考试占 60%。", "期末考试成绩占总评的 50%。"][
+      i
+    ],
+    sourceId: "n" + i,
+    sourceType: "note",
+    locator: "第 1 段",
+    score: 0.034,
+  }));
+  let release;
+  const delay = new Promise((r) => {
+    release = r;
+  });
+  await page.route("**/api/**", async (route) => {
+    const url = new URL(route.request().url()).pathname;
+    if (url.includes("c1/messages")) await delay;
+    const items = url.endsWith("/knowledge-bases")
+      ? [record]
+      : url.endsWith("/conversations")
+        ? chats
+        : url.endsWith("/notes")
+          ? citations.map((c, i) => ({
+              ...record,
+              ...c,
+              id: "n" + i,
+              version: 1,
+            }))
+          : url.includes("c0/messages")
+            ? [
+                {
+                  id: "q",
+                  role: "user",
+                  content: "期末考试占总成绩的比例是多少？",
+                  citations: [],
+                },
+                {
+                  id: "a",
+                  role: "assistant",
+                  state: "completed",
+                  content:
+                    "资料存在冲突，无法确定哪一项有效。请向任课老师核实。\n\n- 教学大纲中为 60%。[2]\n- 考核通知中为 50%。[4]",
+                  citations,
+                },
+              ]
+            : url.includes("c1/messages")
+              ? [
+                  {
+                    id: "old",
+                    role: "user",
+                    content: "过期回答",
+                    citations: [],
+                  },
+                ]
+              : [];
+    await route.fulfill({ json: { items } });
+  });
+  await page.setViewportSize({ width: 1440, height: 920 });
+  await page.goto(server.resolvedUrls.local[0]);
+  const btn = (name) => page.getByRole("button", { name, exact: true });
+  const shot = async (name) => {
+    if (process.env.PREVIEW)
+      await page.screenshot({
+        path: process.env.PREVIEW + "/" + name + ".png",
+      });
+  };
+  await btn("查看引用 4").click();
+  await page.getByLabel("证据检查器").getByText(citations[1].content).waitFor();
+  await shot("sources");
+  await page.keyboard.press("Escape");
+  await page.getByLabel("证据检查器").waitFor({ state: "hidden" });
+  await page.getByText(chats[1].title, { exact: true }).first().click();
+  await page.getByText(chats[2].title, { exact: true }).first().click();
+  release();
+  await page.waitForLoadState("networkidle");
+  assert.equal(await page.getByText("过期回答").count(), 0);
+  await shot("home");
+  await page.getByText(chats[0].title, { exact: true }).first().click();
+  await btn("查看引用 2").waitFor();
+  for (const width of [1440, 1024, 768, 390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    assert(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    );
+    if (width === 390) await shot("mobile");
+    await btn("查看引用 2").click();
+    await page
+      .getByLabel("证据检查器")
+      .getByText(citations[0].content)
+      .waitFor();
+    await page.keyboard.press("Escape");
+  }
+  await btn("切换侧栏").click();
+  await btn("切换知识库").click();
+  assert(await btn("新建知识库").isVisible());
+  await btn("新建知识库").click();
+  await page.locator("#knowledgeBaseName").fill("知识库测试");
+  await page.getByRole("dialog").waitFor();
+  await page.keyboard.press("Escape");
+  await btn("资料与笔记").click();
+  await page.getByLabel("筛选资料").fill("大纲");
+  assert.equal(
+    await page.getByText("期末考核通知", { exact: true }).count(),
+    0,
+  );
+  await page.setViewportSize({ width: 1366, height: 880 });
+  await page.getByLabel("筛选资料").clear();
+  await shot("notes");
+  await btn("检索实验室").click();
+  await shot("search");
+  await btn("新建笔记").click();
+  await page.getByRole("dialog").waitFor();
+  await page.keyboard.press("Escape");
+  await page.getByRole("dialog").waitFor({ state: "hidden" });
+  await btn("问答助手").click();
+  const draft = page.getByLabel("向问答助手提问");
+  await draft.fill("第一行");
+  await draft.press("Shift+Enter");
+  assert.equal(await draft.inputValue(), "第一行\n");
+  await btn("新建问答").click();
+  assert.equal(await draft.inputValue(), "");
+  assert.deepEqual(errors, []);
+  console.log("Workbench passed");
+} finally {
+  await browser.close();
+  await server.close();
+}

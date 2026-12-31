@@ -1,8 +1,6 @@
 import { useDeferredValue, useMemo, useState } from "react";
 import {
-  Bot,
   Archive,
-  BookOpenText,
   ChevronRight,
   FolderPlus,
   LibraryBig,
@@ -12,105 +10,20 @@ import {
   Plus,
   Search,
   Settings,
-  ShieldCheck,
+  ChevronsUpDown,
+  MessagesSquare,
+  ScanSearch,
+  PanelLeft,
+  FilePlus2,
+  Upload,
+  SquarePen,
 } from "lucide-react";
-import type { KnowledgeBase } from "../api";
+import type { Conversation, KnowledgeBase } from "../api";
+import { Modal } from "./Modal";
+import { formatConversationDate } from "./dates";
+
 export type WorkspaceTab =
   "assistant" | "research" | "notes" | "mindMap" | "settings";
-
-type GlobalRailProps = {
-  activeTab: WorkspaceTab;
-  onNavigate: (tab: WorkspaceTab) => void;
-  onReview: () => void;
-};
-
-export function GlobalRail({
-  activeTab,
-  onNavigate,
-  onReview,
-}: GlobalRailProps) {
-  return (
-    <aside className="global-rail" aria-label="工作区导航">
-      <button
-        className="product-mark"
-        onClick={() => onNavigate("research")}
-        title="知识工作台"
-        type="button"
-      >
-        <BookOpenText size={21} aria-hidden="true" />
-      </button>
-      <nav className="rail-nav">
-        <button
-          aria-label="问答助手"
-          className={
-            activeTab === "assistant" ? "rail-action active" : "rail-action"
-          }
-          onClick={() => onNavigate("assistant")}
-          title="问答助手"
-          type="button"
-        >
-          <Bot size={19} />
-        </button>
-        <button
-          aria-label="研究检索"
-          className={
-            activeTab === "research" ? "rail-action active" : "rail-action"
-          }
-          onClick={() => onNavigate("research")}
-          title="研究检索"
-          type="button"
-        >
-          <Search size={19} />
-        </button>
-        <button
-          aria-label="笔记资料"
-          className={
-            activeTab === "notes" ? "rail-action active" : "rail-action"
-          }
-          onClick={() => onNavigate("notes")}
-          title="笔记资料"
-          type="button"
-        >
-          <NotebookPen size={19} />
-        </button>
-        <button
-          aria-label="知识导图"
-          className={
-            activeTab === "mindMap" ? "rail-action active" : "rail-action"
-          }
-          onClick={() => onNavigate("mindMap")}
-          title="知识导图"
-          type="button"
-        >
-          <Network size={19} />
-        </button>
-        <button
-          aria-label="运行设置"
-          className={
-            activeTab === "settings" ? "rail-action active" : "rail-action"
-          }
-          onClick={() => onNavigate("settings")}
-          title="运行设置"
-          type="button"
-        >
-          <Settings size={19} />
-        </button>
-        <button
-          aria-label="审批队列"
-          className="rail-action"
-          onClick={onReview}
-          title="审批队列"
-          type="button"
-        >
-          <ShieldCheck size={19} />
-        </button>
-      </nav>
-      <div className="rail-footer" title="本地工作区">
-        <span>LN</span>
-      </div>
-    </aside>
-  );
-}
 
 type LibraryPanelProps = {
   knowledgeBases: KnowledgeBase[];
@@ -144,21 +57,6 @@ export function LibraryPanel({
 
   return (
     <aside className="library-panel" aria-label="知识库列表">
-      <header className="library-header">
-        <div>
-          <p className="eyebrow">Workspace</p>
-          <h1>知识库</h1>
-        </div>
-        <button
-          aria-label="新建知识库"
-          className="icon-button subtle"
-          onClick={onCreate}
-          title="新建知识库"
-          type="button"
-        >
-          <Plus size={18} />
-        </button>
-      </header>
       <label className="library-filter">
         <Search size={15} aria-hidden="true" />
         <input
@@ -233,81 +131,183 @@ function useStateWithDeferredValue(initialValue: string) {
   return { deferred, setValue, value };
 }
 
-type WorkspaceHeaderProps = {
+const tabs = [
+  ["assistant", "问答助手", MessagesSquare],
+  ["notes", "资料与笔记", NotebookPen],
+  ["research", "检索实验室", ScanSearch],
+  ["mindMap", "思维导图", Network],
+  ["settings", "运行设置", Settings],
+] as const;
+type SideProps = LibraryPanelProps & {
   activeTab: WorkspaceTab;
-  knowledgeBase: KnowledgeBase | null;
-  noteCount: number;
-  onCreateNote: () => void;
-  onSelectTab: (tab: WorkspaceTab) => void;
+  onNavigate: (t: WorkspaceTab) => void;
+  busy: boolean;
+  conversations: Conversation[];
+  selectedConversationId: string | null;
+  onNewConversation: () => void;
+  onSelectConversation: (id: string) => void;
+  onArchiveConversation: (c: Conversation) => void;
+  onRenameConversation: (c: Conversation) => void;
 };
-
+export function Sidebar(props: SideProps) {
+  const [manage, setManage] = useState(false);
+  const [filter, setFilter] = useState("");
+  const current = props.knowledgeBases.find((k) => k.id === props.selectedId);
+  const rows = props.conversations.filter((c) =>
+    c.title.toLowerCase().includes(filter.trim().toLowerCase()),
+  );
+  const nav = tabs.map(([tab, label, Icon]) => (
+    <button
+      key={tab}
+      aria-current={props.activeTab === tab ? "page" : undefined}
+      onClick={() => props.onNavigate(tab)}
+    >
+      <Icon />
+      {label}
+    </button>
+  ));
+  return (
+    <aside className="side" aria-label="工作区导航">
+      <div className="brand">
+        <img src="/favicon.svg" width="31" alt="" />
+        RAG Notes
+      </div>
+      <button
+        className="switcher"
+        aria-label="切换知识库"
+        disabled={props.busy}
+        onClick={() => setManage(true)}
+      >
+        <LibraryBig />
+        <span>{current?.name ?? "选择知识库"}</span>
+        <ChevronsUpDown />
+      </button>
+      <button
+        className="start"
+        disabled={!current || props.busy}
+        onClick={() => {
+          setFilter("");
+          props.onNewConversation();
+          props.onNavigate("assistant");
+        }}
+      >
+        <SquarePen />
+        新建问答
+        <Plus />
+      </button>
+      <nav>{nav.slice(0, 4)}</nav>
+      <label className="filter">
+        <Search />
+        <input
+          type="search"
+          aria-label="搜索历史问答"
+          placeholder="搜索历史问答"
+          value={filter}
+          onChange={(e) => setFilter(e.target.value)}
+        />
+      </label>
+      <div className="history">
+        {rows.map((c) => (
+          <div
+            key={c.id}
+            className={
+              props.activeTab === "assistant" &&
+              props.selectedConversationId === c.id
+                ? "chosen"
+                : ""
+            }
+          >
+            <button
+              title={c.title + " · " + formatConversationDate(c.updatedAt)}
+              disabled={props.busy}
+              onClick={() => {
+                props.onSelectConversation(c.id);
+                props.onNavigate("assistant");
+              }}
+            >
+              <span>{c.title}</span>
+            </button>
+            <button
+              aria-label={"重命名 " + c.title}
+              disabled={props.busy}
+              onClick={() => props.onRenameConversation(c)}
+            >
+              <Pencil />
+            </button>
+            <button
+              aria-label={"归档 " + c.title}
+              disabled={props.busy}
+              onClick={() => props.onArchiveConversation(c)}
+            >
+              <Archive />
+            </button>
+          </div>
+        ))}
+        {!rows.length && (
+          <small>{filter ? "没有匹配的问答" : "暂无历史问答"}</small>
+        )}
+      </div>
+      {nav[4]}
+      {manage && (
+        <Modal title="管理知识库" onClose={() => setManage(false)}>
+          <LibraryPanel
+            {...props}
+            onSelect={(id) => {
+              setManage(false);
+              props.onSelect(id);
+              props.onNavigate("assistant");
+            }}
+            onCreate={() => {
+              setManage(false);
+              props.onCreate();
+            }}
+            onRename={(k) => {
+              setManage(false);
+              props.onRename(k);
+            }}
+            onArchive={(k) => {
+              setManage(false);
+              props.onArchive(k);
+            }}
+          />
+        </Modal>
+      )}
+    </aside>
+  );
+}
 export function WorkspaceHeader({
   activeTab,
   knowledgeBase,
-  noteCount,
   onCreateNote,
-  onSelectTab,
-}: WorkspaceHeaderProps) {
+  onUpload,
+  onToggle,
+}: {
+  activeTab: WorkspaceTab;
+  knowledgeBase?: KnowledgeBase | null;
+  onCreateNote: () => void;
+  onUpload: () => void;
+  onToggle: () => void;
+}) {
   return (
-    <header className="workspace-header">
-      <div className="breadcrumb">
-        <span>知识库</span>
-        <ChevronRight size={14} aria-hidden="true" />
-        <strong>{knowledgeBase?.name ?? "未选择知识库"}</strong>
-      </div>
-      <div className="header-actions">
-        <div className="segmented-tabs" role="tablist" aria-label="工作视图">
-          <button
-            aria-selected={activeTab === "assistant"}
-            onClick={() => onSelectTab("assistant")}
-            role="tab"
-            type="button"
-          >
-            问答
+    <header className="bar">
+      <button aria-label="切换侧栏" onClick={onToggle}>
+        <PanelLeft />
+      </button>
+      <span>{knowledgeBase?.name ?? "工作区"}</span>
+      <ChevronRight />
+      <strong>{tabs.find((t) => t[0] === activeTab)?.[1]}</strong>
+      {knowledgeBase && (
+        <>
+          <button aria-label="新建笔记" onClick={onCreateNote}>
+            <FilePlus2 />
+            <span>新建笔记</span>
           </button>
-          <button
-            aria-selected={activeTab === "research"}
-            onClick={() => onSelectTab("research")}
-            role="tab"
-            type="button"
-          >
-            检索
+          <button onClick={onUpload}>
+            <Upload />
+            导入资料
           </button>
-          <button
-            aria-selected={activeTab === "notes"}
-            onClick={() => onSelectTab("notes")}
-            role="tab"
-            type="button"
-          >
-            笔记 <span>{noteCount}</span>
-          </button>
-          <button
-            aria-selected={activeTab === "mindMap"}
-            onClick={() => onSelectTab("mindMap")}
-            role="tab"
-            type="button"
-          >
-            导图
-          </button>
-          <button
-            aria-selected={activeTab === "settings"}
-            onClick={() => onSelectTab("settings")}
-            role="tab"
-            type="button"
-          >
-            设置
-          </button>
-        </div>
-        <button
-          className="primary-command"
-          disabled={!knowledgeBase}
-          onClick={onCreateNote}
-          type="button"
-        >
-          <Plus size={16} />
-          新建笔记
-        </button>
-      </div>
+        </>
+      )}
     </header>
   );
 }

@@ -1,9 +1,11 @@
+import { Children, Fragment, type ReactNode } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
 type MarkdownContentProps = {
   className?: string;
   content: string;
+  renderReference?: (n: number) => ReactNode;
 };
 
 const SAFE_LINK_PROTOCOL = /^(https?:|mailto:)/i;
@@ -233,7 +235,26 @@ function collectNumberedCode(lines: string[], start: number) {
  * 统一渲染受控的 Markdown。react-markdown 默认将原始 HTML 作为文本处理，
  * 因此知识库内容或模型回复不能通过 HTML 注入页面。
  */
-export function MarkdownContent({ className, content }: MarkdownContentProps) {
+export function MarkdownContent({
+  className,
+  content,
+  renderReference,
+}: MarkdownContentProps) {
+  function refs(children: ReactNode) {
+    if (!renderReference) return children;
+    return Children.map(children, (c) =>
+      typeof c === "string"
+        ? c.split(/(\[\d+\])/g).map((part, i) => {
+            if (i % 2 === 0) return part;
+            return (
+              <Fragment key={i}>
+                {renderReference(Number(part.slice(1, -1))) ?? part}
+              </Fragment>
+            );
+          })
+        : c,
+    );
+  }
   return (
     <div
       className={
@@ -242,6 +263,12 @@ export function MarkdownContent({ className, content }: MarkdownContentProps) {
     >
       <ReactMarkdown
         components={{
+          p: ({ children }) => <p>{refs(children)}</p>,
+          li: ({ children, className }) => (
+            <li className={className}>{refs(children)}</li>
+          ),
+          strong: ({ children }) => <strong>{refs(children)}</strong>,
+          td: ({ children }) => <td>{refs(children)}</td>,
           a: ({ children, href }) =>
             SAFE_LINK_PROTOCOL.test(href ?? "") ? (
               <a href={href} rel="noreferrer" target="_blank">
