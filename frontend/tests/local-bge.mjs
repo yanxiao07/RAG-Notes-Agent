@@ -69,6 +69,46 @@ try {
   page.on("response", (r) => {
     if (r.status() >= 400) errors.push(r.status() + " " + r.url());
   });
+  const apiRoot = process.env.VITE_API_PROXY_TARGET + "/api/v1";
+  const kb = await page.request.post(apiRoot + "/knowledge-bases", {
+    data: { name: "复习测试课" },
+  });
+  assert.equal(kb.status(), 201);
+  const { id } = await kb.json();
+  const created = await page.request.post(
+    apiRoot + "/knowledge-bases/" + id + "/notes",
+    { data: { title: "实验安排", content: "实验报告提交日期为六月十日。" } },
+  );
+  assert.equal(created.status(), 201);
+  await page.goto(server.resolvedUrls.local[0]);
+  const button = (name) => page.getByRole("button", { name, exact: true });
+  await button("检索实验室").click();
+  await page.getByLabel("检索知识库", { exact: true }).fill("实验报告提交日期");
+  await button("检索证据").click();
+  await button("提议保存为学习笔记").click();
+  await button("批准").click();
+  await page.getByText("提议已批准，笔记已写入知识库。").waitFor();
+  await page.reload();
+  await button("资料与笔记").click();
+  await button("复习 整理：实验安排").click();
+  await page.setViewportSize({ width: 320, height: 720 });
+  const answer = page.getByLabel("回忆内容");
+  await answer.fill("六月十日");
+  await button("查看答案与来源").click();
+  await page
+    .locator(".study-original")
+    .getByText("实验报告提交日期为六月十日。")
+    .waitFor();
+  assert.equal(await answer.inputValue(), "六月十日");
+  assert(
+    await page
+      .getByRole("dialog")
+      .evaluate((el) => el.scrollWidth <= el.clientWidth),
+  );
+  await button("已掌握").click();
+  await button("完成").click();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  console.log("Study approval, reload and mobile recall OK");
   const open = async () => {
     await page.goto(server.resolvedUrls.local[0]);
     await page

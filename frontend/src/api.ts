@@ -11,6 +11,13 @@ export type KnowledgeBase = {
   updatedAt: string;
 };
 
+export type StudySource = {
+  available: boolean;
+  title: string;
+  locator: string;
+  content: string;
+  truncated: boolean;
+};
 export type Note = {
   id: string;
   knowledgeBaseId: string;
@@ -648,6 +655,10 @@ export const api = {
     request<KnowledgeTagAssignment>(
       `/api/v1/tag-assignments/${assignmentId}/review`,
       { method: "POST", body: JSON.stringify({ decision }) },
+    ),
+  studySources: (id: string) =>
+    request<StudySource[]>(
+      "/api/v1/notes/" + encodeURIComponent(id) + "/sources",
     ),
   listNotes: (knowledgeBaseId: string) =>
     request<{ items: Note[] }>(

@@ -77,7 +77,7 @@ class CreateNoteProposalAction:
             raise ProcessingError(message="笔记提议缺少有效标题")
         if not isinstance(content, str) or not content.strip():
             raise ProcessingError(message="笔记提议缺少有效内容")
-        KnowledgeService().create_note(
+        created = KnowledgeService().create_note(
             session,
             knowledge_base_id=proposal.knowledge_base_id,
             title=title,
@@ -85,6 +85,7 @@ class CreateNoteProposalAction:
             workspace_id=workspace_id,
             commit=False,
         )
+        proposal.payload = {**proposal.payload, "createdNoteId": created.id}
 
 
 class UpdateNoteProposalAction:

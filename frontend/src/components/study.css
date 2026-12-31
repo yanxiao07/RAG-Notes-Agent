@@ -1,0 +1,92 @@
+.study-start,
+.study footer button {
+  border: none;
+  background: #146654;
+  color: white;
+  border-radius: 9px;
+  padding: 9px 15px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.study-start {
+  margin-left: auto;
+}
+.study-link {
+  color: #146654;
+  text-align: left;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: none;
+  border: none;
+  padding: 0;
+}
+.study-link:hover {
+  text-decoration: underline;
+}
+dialog .modal.study {
+  width: min(100%, 680px);
+  display: flex;
+  flex-direction: column;
+  max-height: 90dvh;
+  overflow: hidden;
+  text-transform: none;
+  letter-spacing: normal;
+  font-size: 14px;
+  color: #20362f;
+  font-weight: 400;
+}
+.study-body {
+  overflow: auto;
+  padding: 20px 24px;
+  overflow-wrap: anywhere;
+}
+.study-progress {
+  font-size: 13px;
+  color: #49675d;
+}
+.study progress {
+  width: 100%;
+  accent-color: #146654;
+  height: 8px;
+}
+.study h3 {
+  font-size: 22px;
+  margin: 22px 0 12px;
+}
+.study h4 {
+  color: #146654;
+  font-size: 14px;
+  margin: 16px 0 8px;
+}
+.study p {
+  white-space: pre-wrap;
+  line-height: 1.8;
+  margin: 8px 0 14px;
+}
+.study-original article {
+  border-left: 3px solid #79ad91;
+  background: #f2f7f4;
+  border-radius: 4px;
+  padding: 12px 16px;
+  margin-bottom: 10px;
+}
+.study textarea {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #d6e1da;
+  border-radius: 10px;
+  resize: vertical;
+}
+.study footer {
+  border-top: 1px solid #e2e9e5;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 15px 24px;
+}
+.study footer button:first-child:not(:last-child) {
+  background: #edf3ef;
+  color: #146654;
+}

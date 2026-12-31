@@ -131,3 +131,11 @@ class TagAssignmentListResponse(ApiModel):
 
 class ReviewTagAssignmentRequest(ApiModel):
     decision: str = Field(pattern="^(approved|rejected)$")
+
+
+class StudySource(ApiModel):
+    available: bool
+    title: str = ""
+    locator: str = ""
+    content: str = ""
+    truncated: bool = False

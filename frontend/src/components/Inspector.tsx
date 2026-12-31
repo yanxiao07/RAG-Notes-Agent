@@ -89,7 +89,7 @@ export function Inspector({
                 type="button"
               >
                 <Sparkles size={16} />
-                基于此证据创建提议
+                提议保存为学习笔记
               </button>
             )}
             {proposal && (

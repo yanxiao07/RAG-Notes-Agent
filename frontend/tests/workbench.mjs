@@ -43,6 +43,18 @@ try {
   await page.route("**/api/**", async (route) => {
     const url = new URL(route.request().url()).pathname;
     if (url.includes("c1/messages")) await delay;
+    if (url.endsWith("/notes/n0/sources"))
+      return route.fulfill({
+        json: [
+          {
+            available: true,
+            title: "课程原文",
+            locator: "文档 · 第 1 段",
+            content: "原文核对样例",
+          },
+          { available: false },
+        ],
+      });
     const items = url.endsWith("/knowledge-bases")
       ? [record]
       : url.endsWith("/conversations")
@@ -136,6 +148,20 @@ try {
   await page.setViewportSize({ width: 1366, height: 880 });
   await page.getByLabel("筛选资料").clear();
   await shot("notes");
+  await btn("开始复习").click();
+  const study = page.getByRole("dialog");
+  assert.equal(await study.getByText("原文核对样例").count(), 0);
+  await btn("查看答案与来源").click();
+  await study.getByText("原文核对样例").waitFor();
+  await study.getByText("来源不可用").waitFor();
+  await shot("review");
+  await btn("再练一次").click();
+  await btn("查看答案与来源").click();
+  await btn("已掌握").click();
+  await btn("查看答案与来源").click();
+  await btn("已掌握").click();
+  await study.getByText("本轮复习完成").waitFor();
+  await page.keyboard.press("Escape");
   await btn("检索实验室").click();
   await shot("search");
   await btn("新建笔记").click();

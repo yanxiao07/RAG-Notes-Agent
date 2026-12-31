@@ -27,12 +27,14 @@ from app.api.schemas.knowledge import (
     NoteResponse,
     PaginationMeta,
     ReviewTagAssignmentRequest,
+    StudySource,
     TagAssignmentListResponse,
     TagAssignmentResponse,
     UpdateKnowledgeBaseRequest,
     UpdateNoteRequest,
 )
 from app.application.knowledge_service import KnowledgeService
+from app.application.note_sources import resolve_sources
 from app.application.tag_governance_service import TagGovernanceService
 from app.core.database import get_session
 from app.core.errors import AuthorizationError
@@ -406,3 +408,10 @@ def update_note(
     except Exception:
         release_idempotent_request(session, context)
         raise
+
+
+@router.get("/notes/{note_id}/sources", response_model=list[StudySource])
+def study_sources(
+    note_id: str, session: SessionDependency, workspace: WorkspaceDependency
+) -> list[StudySource]:
+    return resolve_sources(session, workspace.workspace_id, note_id)

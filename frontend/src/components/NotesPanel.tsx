@@ -1,3 +1,4 @@
+import { StudySession } from "./StudySession";
 import { useState } from "react";
 import {
   ExternalLink,
@@ -32,6 +33,7 @@ export function NotesPanel({
   onArchiveDocument,
   onReadDocument,
 }: NotesPanelProps) {
+  const [deck, setDeck] = useState<Note[]>([]);
   const [term, setTerm] = useState("");
   const query = term.toLocaleLowerCase().trim();
   const documents = allDocs.filter((d) =>
@@ -205,7 +207,18 @@ export function NotesPanel({
       </section>
       <section className="material-section" aria-label="笔记资料">
         <div className="material-section-heading">
-          <span>手工笔记</span>
+          <span>学习笔记</span>
+          <button
+            type="button"
+            className="study-start"
+            disabled={!notes.length}
+            onClick={() => setDeck(notes)}
+          >
+            开始复习
+          </button>
+          {deck.length > 0 && (
+            <StudySession notes={deck} onClose={() => setDeck([])} />
+          )}
           <span>{notes.length}</span>
         </div>
         {query && !notes.length ? (
@@ -226,7 +239,15 @@ export function NotesPanel({
             </div>
             {notes.map((note) => (
               <article className="notes-table-row" key={note.id} role="row">
-                <strong>{note.title}</strong>
+                <strong>
+                  <button
+                    className="study-link"
+                    aria-label={"复习 " + note.title}
+                    onClick={() => setDeck([note])}
+                  >
+                    {note.title}
+                  </button>
+                </strong>
                 <p>{note.content || "空笔记"}</p>
                 <span>v{note.version}</span>
                 <time>{formatCompactDate(note.updatedAt)}</time>
