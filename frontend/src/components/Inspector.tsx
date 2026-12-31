@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import {
   Bot,
   Check,
@@ -64,10 +65,14 @@ export function Inspector({
             </p>
           )}
           <h3>{evidence.title}</h3>
-          <MarkdownContent
-            className="evidence-content"
-            content={evidence.content}
-          />
+          {evidence.quotes?.length ? (
+            <SourceText evidence={evidence} />
+          ) : (
+            <MarkdownContent
+              className="evidence-content"
+              content={evidence.content}
+            />
+          )}
           <div className="locator">
             <span>来源定位</span>
             <code>{evidence.locator}</code>
@@ -210,6 +215,33 @@ function ProposalCard({
           </button>
         </div>
       )}
+    </div>
+  );
+}
+
+function SourceText({ evidence }: { evidence: Evidence }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    ref.current?.querySelector("mark")?.scrollIntoView({ block: "nearest" });
+  }, [evidence]);
+  const ranges = (evidence.quotes ?? [])
+    .map((q) => ({ q, start: evidence.content.indexOf(q) }))
+    .filter((r) => r.start >= 0 && r.q)
+    .sort((a, b) => a.start - b.start);
+  let cursor = 0;
+  const pieces = [];
+  for (const { q, start } of ranges) {
+    if (start < cursor) continue;
+    pieces.push(
+      evidence.content.slice(cursor, start),
+      <mark key={start}>{q}</mark>,
+    );
+    cursor = start + q.length;
+  }
+  return (
+    <div ref={ref} className="quoted-source">
+      {pieces}
+      {evidence.content.slice(cursor)}
     </div>
   );
 }

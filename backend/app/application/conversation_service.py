@@ -232,6 +232,7 @@ class ConversationService:
             )
 
         review_detail = ""
+        coverage = None
         action = "pass"
         answer = route.response_text
         if route.requires_rag:
@@ -241,6 +242,7 @@ class ConversationService:
             context_budget = result.budget
             action = result.action
             review_detail = result.detail
+            coverage = result.coverage
             answer = result.answer
             if action == "clarify" and not evidence:
                 route = QueryRoute(
@@ -284,6 +286,9 @@ class ConversationService:
             conversation_id=conversation.id,
             state="running",
             policy_version=f"qa-v2-{route.mode}",
+            output_json={"coverage": coverage, "messageId": assistant_message.id}
+            if coverage
+            else None,
             input_json={
                 "sourceUserMessageId": user_message.id,
                 "queryHash": RagObservabilityService.hash_value(content),

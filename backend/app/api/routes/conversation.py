@@ -1,11 +1,13 @@
 """会话问答 API：普通资源查询与 SSE 生成流分离。"""
 
 import json
+import re
 from collections.abc import Iterator, Mapping
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, status
 from fastapi.responses import JSONResponse, StreamingResponse
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.idempotency import (
@@ -26,6 +28,7 @@ from app.api.schemas.conversation import (
     CreateConversationRequest,
     CreateFeedbackEvaluationCaseRequest,
     CreateFeedbackKnowledgeDraftRequest,
+    EvidenceCoverage,
     FeedbackEvaluationCaseListResponse,
     FeedbackEvaluationCaseResponse,
     FeedbackKnowledgeDraftListResponse,
@@ -47,6 +50,7 @@ from app.core.errors import AppError, AuthorizationError
 from app.core.logging import get_logger
 from app.core.workspace import WorkspaceDependency, require_workspace_role
 from app.domain.agent.models import (
+    AgentRun,
     AnswerFeedback,
     Conversation,
     ConversationMessage,
@@ -65,8 +69,34 @@ def to_conversation_response(conversation: Conversation) -> ConversationResponse
     return ConversationResponse.model_validate(conversation, from_attributes=True)
 
 
-def to_message_response(message: ConversationMessage) -> ConversationMessageResponse:
-    return ConversationMessageResponse.model_validate(message, from_attributes=True)
+def to_message_response(
+    message: ConversationMessage, coverage: object = None
+) -> ConversationMessageResponse:
+    result = ConversationMessageResponse.model_validate(message, from_attributes=True)
+    if result.state != "completed" or result.role != "assistant":
+        return result
+    if coverage:
+        result.coverage = EvidenceCoverage.model_validate(coverage)
+    by_number = {item.citation_index: item for item in result.citations}
+    # 仅用当时的引用快照定位逐字原句，不回查可能已更新的正文。
+    for line in result.content.splitlines():
+        end = re.search(r"\[(\d{1,5})\]\s*$", line)
+        if not end:
+            continue
+        item = by_number.get(int(end[1]))
+        if not item:
+            continue
+        claim = line[: end.start()].strip().removeprefix("- ").strip()
+        for part in re.split(r"[。！？!?；;\n]|(?<!\d)\.(?=\s|$)", item.content):
+            sentence = part.strip()
+            display = re.sub(r"\[(\d+)\]", r"［\1］", sentence)
+            if (
+                sentence
+                and (claim == display or claim.partition("：")[2] == display)
+                and sentence not in item.quotes
+            ):
+                item.quotes.append(sentence)
+    return result
 
 
 def to_feedback_response(feedback: AnswerFeedback) -> AnswerFeedbackResponse:
@@ -176,7 +206,23 @@ def list_messages(
         conversation_id=conversation_id,
         workspace_id=workspace.workspace_id,
     )
-    return ConversationMessageListResponse(items=[to_message_response(item) for item in messages])
+    records = session.scalars(
+        select(AgentRun.output_json).where(
+            AgentRun.workspace_id == workspace.workspace_id,
+            AgentRun.conversation_id == conversation_id,
+            AgentRun.state == "completed",
+            AgentRun.policy_version.like("qa-v2-%"),
+            AgentRun.output_json.is_not(None),
+        )
+    )
+    reports = {
+        row["messageId"]: row["coverage"]
+        for row in records
+        if row and "coverage" in row and isinstance(row.get("messageId"), str)
+    }
+    return ConversationMessageListResponse(
+        items=[to_message_response(item, reports.get(item.id)) for item in messages]
+    )
 
 
 @router.put(
@@ -512,7 +558,9 @@ def _answer_events(
         completed = service.complete_answer(session, prepared=prepared, content="".join(fragments))
         yield _sse_event(
             "completed",
-            to_message_response(completed).model_dump(mode="json", by_alias=True),
+            to_message_response(
+                completed, (prepared.agent_run.output_json or {}).get("coverage")
+            ).model_dump(mode="json", by_alias=True),
         )
     except AppError as exc:
         service.fail_answer(

@@ -123,6 +123,69 @@ try {
   await button("完成").click();
   await page.setViewportSize({ width: 1440, height: 900 });
   console.log("Study approval, reload and mobile recall OK");
+  const grading = await page.request.post(
+    apiRoot + "/knowledge-bases/" + id + "/notes",
+    {
+      data: {
+        title: "评分办法",
+        content: "请认真复习。平时成绩占30%。注意提交时间。",
+      },
+    },
+  );
+  assert.equal(grading.status(), 201);
+  await button("新建问答").click();
+  await page.getByLabel("向问答助手提问").fill("平时成绩和期末成绩各占多少？");
+  await button("发送问题").click();
+  await button("平时成绩 引用 1").click({ timeout: 12000 });
+  await page.locator("#review-panel mark").getByText("平时成绩占30%").waitFor();
+  await page.keyboard.press("Escape");
+  await page.reload();
+  await button("平时成绩 引用 1").waitFor();
+  await page.getByLabel("证据覆盖").getByText("缺少依据").waitFor();
+  console.log("Live coverage + highlights + reload OK");
+  for (const [title, content] of [
+    ["近邻分类", "KNN的原理是根据最近的邻居投票确定类别。KNN适合小规模数据。"],
+    ["支持向量机", "SVM的原理是寻找最大间隔的分类超平面。"],
+    ["树模型", "决策树通过特征划分样本。决策树适用于需要解释决策过程的任务。"],
+  ]) {
+    const created = await page.request.post(
+      apiRoot + "/knowledge-bases/" + id + "/notes",
+      { data: { title, content } },
+    );
+    assert.equal(created.status(), 201);
+  }
+  await button("新建问答").click();
+  await page
+    .getByLabel("向问答助手提问")
+    .fill("对比 KNN、决策树和 SVM 的原理和适用场景");
+  await button("发送问题").click();
+  const matrix = page.getByLabel("证据覆盖").getByRole("table");
+  await matrix.getByText("SVM", { exact: true }).waitFor({ timeout: 12000 });
+  assert.equal(await matrix.getByText("有依据", { exact: true }).count(), 5);
+  await matrix.getByText("缺少依据").waitFor();
+  await page.setViewportSize({ width: 1440, height: 1080 });
+  await matrix.getByRole("button", { name: /SVM · 原理 引用/ }).click();
+  await page
+    .locator("#review-panel mark")
+    .getByText(/最大间隔/)
+    .waitFor();
+  if (process.env.PREVIEW)
+    await page.screenshot({ path: process.env.PREVIEW + "/coverage.png" });
+  await page.keyboard.press("Escape");
+  await matrix.getByRole("button", { name: /KNN · 适用场景 引用/ }).click();
+  assert.equal(await page.locator("#review-panel mark").count(), 1);
+  assert.match(
+    await page.locator("#review-panel mark").innerText(),
+    /小规模数据/,
+  );
+  await page.keyboard.press("Escape");
+  await page.setViewportSize({ width: 320, height: 760 });
+  assert(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  );
+  await page.setViewportSize({ width: 1440, height: 900 });
   const open = async () => {
     await page.goto(server.resolvedUrls.local[0]);
     await page

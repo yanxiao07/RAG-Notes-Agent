@@ -139,3 +139,54 @@ def test_clarification_answer_resolves_in_same_conversation(client: TestClient) 
     assert "报告截止日期" in messages[-1]["content"]
     assert "6月18日" in messages[-1]["content"] and "6月21日" not in messages[-1]["content"]
     assert len(messages[-1]["citations"]) == 1
+
+
+def test_coverage_and_quotes_survive_reload(client, monkeypatch):
+    calls = simulate(monkeypatch, [["无关前言。平时成绩占30%。请复习。"], ["期末成绩占70%。"]])
+    stream, msg = ask(client, "平时成绩和期末成绩各占多少？")
+    assert len(calls) == 2 and '"coverage"' in stream
+    cells = {cell["field"]: cell for cell in msg["coverage"]["cells"]}
+    assert cells["平时成绩"]["state"] == "found"
+    assert cells["期末成绩"]["state"] == "added"
+    assert msg["coverage"]["newSources"] == 1
+    assert msg["citations"][0]["quotes"] == ["平时成绩占30%"]
+
+
+def test_compare_only_retries_gap(client, monkeypatch):
+    calls = simulate(
+        monkeypatch,
+        [
+            ["KNN的原理是近邻投票。KNN适用于小规模数据。", "SVM的原理是最大化分类间隔。"],
+            ["SVM适合高维数据。"],
+        ],
+    )
+    _, msg = ask(client, "对比KNN和SVM的原理和适用场景")
+    assert len(calls) == 2 and "SVM" in calls[1] and "KNN" not in calls[1]
+    assert len(msg["coverage"]["cells"]) == 4
+    assert [c["field"] for c in msg["coverage"]["cells"] if c["state"] == "added"] == [
+        "SVM · 适用场景"
+    ]
+    assert "SVM适合高维数据" in msg["content"]
+
+
+def test_gap_remains_after_duplicate(client, monkeypatch):
+    row = ["KNN的优点是实现简单。"]
+    calls = simulate(monkeypatch, [row, row])
+    _, msg = ask(client, "对比KNN和决策树的优点")
+    assert len(calls) == 2 and msg["coverage"]["newSources"] == 0
+    assert msg["coverage"]["cells"][1]["state"] == "missing"
+    assert not msg["coverage"]["cells"][1]["citations"]
+
+
+def test_conflict_is_not_covered(client, monkeypatch):
+    simulate(monkeypatch, [["平时成绩占20%。", "平时成绩占30%。"]])
+    _, msg = ask(client, "平时成绩占多少？")
+    cell = msg["coverage"]["cells"][0]
+    assert cell["state"] == "conflict" and len(cell["citations"]) == 2
+
+
+def test_comparison_headings_do_not_count(client, monkeypatch):
+    simulate(monkeypatch, [["KNN优点如下。决策树的优点详见下文。"], []])
+    _, msg = ask(client, "比较KNN和决策树的优点")
+    assert not msg["citations"]
+    assert all(c["state"] == "missing" for c in msg["coverage"]["cells"])

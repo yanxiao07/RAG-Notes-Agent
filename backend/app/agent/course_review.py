@@ -44,6 +44,7 @@ class Review:
     action: str
     answer: str | None
     detail: str
+    coverage: dict[str, object] | None = None
 
 
 def _render(decision: Decision, supplied: list[Evidence]) -> str:
@@ -73,8 +74,11 @@ def review(query: str, search: Callable[[str], list[Evidence]], settings: Settin
         supplied, stats = builder.build(items)
         return Review(items, supplied, stats, "pass", None, "")
     detail = "待核对：" + "、".join(request.fields) if request.fields else "事项不明确"
+    initial_missing = set(decision.missing)
+    stop = ""
+    added = 0
+    retried = False
     if decision.follow_up:
-        stop = ""
         if not settings.agentic_rag_enabled or settings.agentic_rag_max_steps < 2:
             stop = "未启用或步数受限"
         elif (
@@ -89,10 +93,23 @@ def review(query: str, search: Callable[[str], list[Evidence]], settings: Settin
         if stop:
             detail += f"；未补检（{stop}）"
         else:
+            retried = True
             merged = {item.locator: item for item in items}
+            before = len(merged)
+            remaining = settings.agentic_rag_token_budget - sum(
+                estimate_evidence_tokens(item) for item in merged.values()
+            )
             for item in search(decision.follow_up):
-                merged.setdefault(item.locator, item)
-            detail += f"；补检{'、'.join(decision.missing)}，新增 {len(merged) - len(items)} 条"
+                if item.locator in merged:
+                    continue
+                cost = estimate_evidence_tokens(item)
+                if cost > remaining:
+                    stop = "部分候选超出证据预算"
+                    continue
+                remaining -= cost
+                merged[item.locator] = item
+            added = len(merged) - before
+            detail += f"；补检{'、'.join(decision.missing)}，新增 {added} 条"
             items = list(merged.values())
             decision = assess(query, items)
     sources = {f.evidence.locator: f.evidence for f in decision.facts}
@@ -116,6 +133,30 @@ def review(query: str, search: Callable[[str], list[Evidence]], settings: Settin
         "clarify": "需要澄清",
         "insufficient": "证据不足",
     }[decision.action]
+    cells = []
+    indexes = {item.locator: i for i, item in enumerate(supplied, 1)}
+    if decision.action != "clarify":
+        for field in request.fields:
+            refs = sorted({indexes[f.evidence.locator] for f in decision.facts if f.field == field})
+            state = (
+                "missing"
+                if not refs
+                else "conflict"
+                if field in decision.conflicts
+                else "added"
+                if field in initial_missing
+                else "found"
+            )
+            cells.append(dict(field=field, state=state, citations=refs))
+    coverage: dict[str, object] | None = (
+        dict(cells=cells, retried=retried, newSources=added, stop=stop) if cells else None
+    )
     return Review(
-        items, supplied, stats, decision.action, _render(decision, supplied), detail + "；" + label
+        items,
+        supplied,
+        stats,
+        decision.action,
+        _render(decision, supplied),
+        detail + "；" + label,
+        coverage,
     )

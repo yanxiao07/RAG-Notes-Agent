@@ -1,3 +1,4 @@
+import { CoverageReport } from "./CoverageReport";
 import { useState, useRef, useEffect } from "react";
 import type { FormEvent } from "react";
 import {
@@ -18,6 +19,13 @@ import type {
   FeedbackSentiment,
 } from "../api";
 import { MarkdownContent } from "./MarkdownContent";
+
+function focusQuote(citation: Citation, claim: string) {
+  const quotes = citation.quotes?.filter((q) =>
+    claim.trim().endsWith(q.replace(/\[(\d+)\]/g, "［$1］")),
+  );
+  return quotes?.length === 1 ? { ...citation, quotes } : citation;
+}
 
 type AssistantPanelProps = {
   answerTraces: Record<string, AnswerTrace[]>;
@@ -129,7 +137,9 @@ export function AssistantPanel({
                   </>
                 )}
                 {message.role === "assistant" && message.providerName && (
-                  <span>{message.providerName}</span>
+                  <span>
+                    {message.coverage ? "原文核对" : message.providerName}
+                  </span>
                 )}
               </div>
               {message.role === "assistant" &&
@@ -139,7 +149,7 @@ export function AssistantPanel({
               <MarkdownContent
                 renderReference={
                   message.role === "assistant"
-                    ? (n) => {
+                    ? (n, preceding) => {
                         const c = message.citations.find(
                           (c) => c.citationIndex === n,
                         );
@@ -148,7 +158,9 @@ export function AssistantPanel({
                             className="ref"
                             aria-label={"查看引用 " + n}
                             title={c.title}
-                            onClick={() => onSelectCitation(c)}
+                            onClick={() =>
+                              onSelectCitation(focusQuote(c, preceding))
+                            }
                           >
                             {n}
                           </button>
@@ -159,6 +171,27 @@ export function AssistantPanel({
                 className="chat-message-content"
                 content={message.content || "正在生成回答..."}
               />
+              {message.coverage && (
+                <CoverageReport
+                  report={message.coverage}
+                  citations={message.citations}
+                  onSelect={(c, field) => {
+                    const line = message.content
+                      .split("\n")
+                      .find(
+                        (l) =>
+                          l.startsWith("- " + field + "：") &&
+                          l.endsWith("[" + c.citationIndex + "]"),
+                      );
+                    onSelectCitation(
+                      focusQuote(
+                        c,
+                        line?.slice(0, line.lastIndexOf("[")) ?? "",
+                      ),
+                    );
+                  }}
+                />
+              )}
               {message.role === "assistant" &&
                 Boolean(answerTraces[message.id]?.length) && (
                   <details className="answer-trace">

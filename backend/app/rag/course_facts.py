@@ -41,6 +41,7 @@ class Decision:
     facts: tuple[Fact, ...] = ()
     missing: tuple[str, ...] = ()
     follow_up: str = ""
+    conflicts: tuple[str, ...] = ()
 
 
 def _scope(text: str) -> str:
@@ -55,6 +56,88 @@ def _scope(text: str) -> str:
 def _course(text: str) -> str:
     match = re.search(r"《[^《》\n]{1,48}》", text)
     return match[0] if match else ""
+
+
+_ALGORITHMS = {
+    "KNN": r"(?<![a-z])k[- ]?nn(?![a-z])|k近邻",
+    "决策树": r"决策树",
+    "SVM": r"(?<![a-z])svm(?![a-z])|支持向量机",
+    "逻辑回归": r"逻辑回归",
+    "朴素贝叶斯": r"朴素贝叶斯",
+    "随机森林": r"随机森林",
+    "K-means": r"k[- ]?means|k均值",
+}
+_ASPECTS = {
+    "原理": r"原理|通过|基于|利用|采用|核心思想",
+    "优点": r"优点|优势|长处",
+    "缺点": r"缺点|劣势|局限|不足",
+    "适用场景": r"适合|适用于|适用场景|常用于",
+}
+
+
+def _subjects(text: str) -> list[str]:
+    return [name for name, pattern in _ALGORITHMS.items() if re.search(pattern, text, re.I)]
+
+
+def comparison_fields(query: str) -> tuple[str, ...]:
+    if not re.search("对比|比较|区别|异同|分别", query):
+        return ()
+    subjects = _subjects(query)
+    if len(subjects) < 2 or len(subjects) > 4:
+        return ()
+    query = query.replace("优缺点", "优点缺点").replace("优劣势", "优势劣势")
+    aspects = [
+        a
+        for a in _ASPECTS
+        if a in query
+        or (a == "适用场景" and "适用" in query)
+        or (a == "优点" and "优势" in query)
+        or (a == "缺点" and "劣势" in query)
+    ]
+    return tuple(f"{name} · {aspect}" for name in subjects for aspect in aspects)
+
+
+def _compare(fields: tuple[str, ...], items: list[Evidence]) -> Decision:
+    found: dict[str, Fact] = {}
+    conflicts = set()
+    for item in items:
+        if item.governance_availability != "available":
+            continue
+        for line in re.split(r"[。！？；;\n]", item.content):
+            quote = line.strip()
+            subjects = _subjects(quote) or _subjects(item.title)
+            if len(subjects) != 1 or re.search(
+                "待定|尚不明确|暂无|未提及|未知|什么|哪些|不适合|不适用|优缺点|[?？]", quote
+            ):
+                continue
+            for aspect, pattern in _ASPECTS.items():
+                key = f"{subjects[0]} · {aspect}"
+                match = re.search(pattern, quote)
+                if key not in fields or not match:
+                    continue
+                tail = re.split("[，,]", quote[match.end() :])[0].strip(" ：:是为")
+                if len(tail) < 2 or re.search("如下|见下|略$|详见|优点|缺点|适用场景|待补充", tail):
+                    continue
+                fact = Fact(key, quote, quote, item, "")
+                found.setdefault(key, fact)
+                if item.conflict_state == "conflicted":
+                    found[key] = fact
+                    conflicts.add(key)
+    missing = tuple(f for f in fields if f not in found)
+    action = (
+        "conflict"
+        if conflicts
+        else ("partial" if found else "insufficient")
+        if missing
+        else "answer"
+    )
+    return Decision(
+        action,
+        tuple(found[f] for f in fields if f in found),
+        missing,
+        " ".join(missing).replace(" · ", " ") if not conflicts else "",
+        tuple(sorted(conflicts)),
+    )
 
 
 def plan(query: str) -> Plan:
@@ -75,7 +158,7 @@ def plan(query: str) -> Plan:
             query.strip(" ?？。"),
         )
     )
-    return Plan(tuple(fields), _scope(query), ambiguous, _course(query))
+    return Plan(tuple(fields) or comparison_fields(query), _scope(query), ambiguous, _course(query))
 
 
 def _values(field: str, text: str) -> list[str]:
@@ -150,6 +233,8 @@ def assess(query: str, items: list[Evidence]) -> Decision:
         return Decision("clarify")
     if not request.fields:
         return Decision("pass")
+    if " · " in request.fields[0]:
+        return _compare(request.fields, items)
     found = [f for item in items for f in _extract(request, item)]
     courses = {_course(f.quote) or _course(f.evidence.title) for f in found}
     if len(courses - {""}) > 1 or len({f.scope for f in found if f.scope}) > 1:
@@ -157,6 +242,7 @@ def assess(query: str, items: list[Evidence]) -> Decision:
     facts = []
     missing = []
     conflict = False
+    conflicts = []
     for field in request.fields:
         group = [f for f in found if f.field == field]
         if not group:
@@ -170,6 +256,7 @@ def assess(query: str, items: list[Evidence]) -> Decision:
             f.evidence.conflict_state == "conflicted" for f in current
         ):
             conflict = True
+            conflicts.append(field)
         facts.extend(distinct.values())
     follow_up = ""
     if missing and not conflict:
@@ -186,4 +273,4 @@ def assess(query: str, items: list[Evidence]) -> Decision:
     action = "conflict" if conflict else "answer"
     if missing and not conflict:
         action = "partial" if facts else "insufficient"
-    return Decision(action, tuple(facts), tuple(missing), follow_up)
+    return Decision(action, tuple(facts), tuple(missing), follow_up, tuple(conflicts))

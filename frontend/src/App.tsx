@@ -1260,6 +1260,7 @@ export function App() {
 
   function handleSelectCitation(citation: Citation) {
     setSelectedEvidence({
+      quotes: citation.quotes,
       sourceType: citation.sourceType,
       sourceId: citation.sourceId,
       title: citation.title,

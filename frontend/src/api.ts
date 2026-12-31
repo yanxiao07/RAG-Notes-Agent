@@ -113,6 +113,7 @@ export type CreateDocumentResult = {
 };
 
 export type Evidence = {
+  quotes?: string[];
   sourceType: "note" | "document_chunk";
   sourceId: string;
   title: string;
@@ -186,6 +187,7 @@ export type RetrievalDiagnostics = {
 };
 
 export type Citation = {
+  quotes?: string[];
   citationIndex: number;
   sourceType: "note" | "document_chunk";
   sourceId: string;
@@ -211,7 +213,18 @@ export type Conversation = {
   updatedAt: string;
 };
 
+export type EvidenceCoverage = {
+  retried: boolean;
+  newSources: number;
+  stop: string;
+  cells: {
+    field: string;
+    state: "found" | "added" | "conflict" | "missing";
+    citations: number[];
+  }[];
+};
 export type ConversationMessage = {
+  coverage?: EvidenceCoverage | null;
   id: string;
   workspaceId: string;
   conversationId: string;

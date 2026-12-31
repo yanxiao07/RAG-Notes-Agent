@@ -23,6 +23,7 @@ class CreateConversationMessageRequest(ApiModel):
 
 
 class CitationResponse(ApiModel):
+    quotes: list[str] = Field(default_factory=list)
     citation_index: int
     source_type: str
     source_id: str
@@ -53,7 +54,21 @@ class ConversationListResponse(ApiModel):
     items: list[ConversationResponse]
 
 
+class CoverageCell(ApiModel):
+    field: str
+    state: Literal["found", "added", "missing", "conflict"]
+    citations: list[int]
+
+
+class EvidenceCoverage(ApiModel):
+    cells: list[CoverageCell]
+    retried: bool
+    new_sources: int
+    stop: str
+
+
 class ConversationMessageResponse(ApiModel):
+    coverage: EvidenceCoverage | None = None
     id: str
     workspace_id: str
     conversation_id: str

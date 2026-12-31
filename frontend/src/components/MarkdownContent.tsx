@@ -5,7 +5,7 @@ import remarkGfm from "remark-gfm";
 type MarkdownContentProps = {
   className?: string;
   content: string;
-  renderReference?: (n: number) => ReactNode;
+  renderReference?: (n: number, preceding: string) => ReactNode;
 };
 
 const SAFE_LINK_PROTOCOL = /^(https?:|mailto:)/i;
@@ -244,11 +244,12 @@ export function MarkdownContent({
     if (!renderReference) return children;
     return Children.map(children, (c) =>
       typeof c === "string"
-        ? c.split(/(\[\d+\])/g).map((part, i) => {
+        ? c.split(/(\[\d+\])/g).map((part, i, parts) => {
             if (i % 2 === 0) return part;
             return (
               <Fragment key={i}>
-                {renderReference(Number(part.slice(1, -1))) ?? part}
+                {renderReference(Number(part.slice(1, -1)), parts[i - 1]) ??
+                  part}
               </Fragment>
             );
           })

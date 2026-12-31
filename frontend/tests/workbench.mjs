@@ -27,6 +27,9 @@ try {
   );
   const citations = [2, 4].map((citationIndex, i) => ({
     citationIndex,
+    quotes: [
+      ["平时成绩占 40%，期末考试占 60%。", "期末考试成绩占总评的 50%。"][i],
+    ],
     title: ["课程教学大纲", "期末考核通知"][i],
     content: ["平时成绩占 40%，期末考试占 60%。", "期末考试成绩占总评的 50%。"][
       i
@@ -80,6 +83,18 @@ try {
                   state: "completed",
                   content:
                     "资料存在冲突，无法确定哪一项有效。请向任课老师核实。\n\n- 教学大纲中为 60%。[2]\n- 考核通知中为 50%。[4]",
+                  coverage: {
+                    retried: false,
+                    newSources: 0,
+                    stop: "",
+                    cells: [
+                      {
+                        field: "期末成绩",
+                        state: "conflict",
+                        citations: [2, 4],
+                      },
+                    ],
+                  },
                   citations,
                 },
               ]
@@ -104,6 +119,12 @@ try {
         path: process.env.PREVIEW + "/" + name + ".png",
       });
   };
+  await btn("期末成绩 引用 4").click();
+  await page
+    .locator("#review-panel mark")
+    .getByText(citations[1].content)
+    .waitFor();
+  await page.keyboard.press("Escape");
   await btn("查看引用 4").click();
   await page.getByLabel("证据检查器").getByText(citations[1].content).waitFor();
   await shot("sources");
