@@ -106,6 +106,9 @@ export function SettingsPanel({
   reviewingTagAssignmentId: string | null;
   processingFeedbackGovernanceId: string | null;
 }) {
+  const [rankChoice, setRankChoice] = useState<string>();
+  const rankProvider = rankChoice ?? modelConfiguration?.rerankerProvider;
+  const localRank = rankProvider === "local_cross_encoder";
   const [embeddingChoice, setEmbeddingChoice] = useState<string>();
   const provider = embeddingChoice ?? modelConfiguration?.embeddingProvider;
   const localBge = provider === "local_bge";
@@ -324,14 +327,6 @@ export function SettingsPanel({
                 </>
               )}
             </Fragment>
-            <label className="model-secret-control">
-              <input
-                defaultChecked={modelConfiguration.useReranker}
-                name="useReranker"
-                type="checkbox"
-              />
-              启用候选重排
-            </label>
             <ConnectionTestAction
               isTesting={isTestingConnection.embedding}
               kind="embedding"
@@ -344,58 +339,101 @@ export function SettingsPanel({
             />
           </section>
           <section className="model-config-group" aria-label="候选重排配置">
-            <h4>候选重排</h4>
+            <h4>候选重排</h4>{" "}
+            <label className="model-secret-control">
+              <input
+                defaultChecked={modelConfiguration.useReranker}
+                name="useReranker"
+                type="checkbox"
+              />
+              启用候选重排
+            </label>
             <label>
               Provider
               <select
-                defaultValue={modelConfiguration.rerankerProvider}
+                value={rankProvider}
+                onChange={(e) => setRankChoice(e.target.value)}
                 name="rerankerProvider"
               >
+                <option value="local_cross_encoder">
+                  本地 CrossEncoder · BGE
+                </option>
                 <option value="rule">本地规则回退</option>
                 <option value="dashscope_compatible">
                   DashScope Compatible
                 </option>
               </select>
             </label>
-            <label>
-              模型
-              <input
-                defaultValue={modelConfiguration.rerankerModel}
-                name="rerankerModel"
-              />
-            </label>
-            <label>
-              网关地址
-              <input
-                defaultValue={modelConfiguration.rerankerBaseUrl}
-                name="rerankerBaseUrl"
-                type="url"
-              />
-            </label>
-            <label>
-              API Key
-              <input
-                autoComplete="new-password"
-                name="rerankerApiKey"
-                placeholder={
-                  modelConfiguration.hasRerankerApiKey
-                    ? "已配置，留空保持不变"
-                    : "输入密钥"
-                }
-                type="password"
-              />
-            </label>
-            {modelConfiguration.hasRerankerApiKey && (
-              <label className="model-secret-control">
-                <input name="clearRerankerApiKey" type="checkbox" />
-                移除已保存的 Key
-              </label>
+            {localRank ? (
+              <>
+                <input
+                  type="hidden"
+                  name="rerankerModel"
+                  value="bge-reranker-base"
+                />
+                <input
+                  type="hidden"
+                  name="rerankerBaseUrl"
+                  value={modelConfiguration.rerankerBaseUrl}
+                />
+                <p>
+                  使用本机 bge-reranker-base
+                  对候选逐条打分。首次加载较慢，建议先测试推理再启用。失败时改用规则排序。
+                </p>
+              </>
+            ) : (
+              <>
+                {" "}
+                <label>
+                  模型
+                  <input
+                    defaultValue={
+                      modelConfiguration.rerankerProvider ===
+                      "local_cross_encoder"
+                        ? ""
+                        : modelConfiguration.rerankerModel
+                    }
+                    name="rerankerModel"
+                  />
+                </label>
+                <label>
+                  网关地址
+                  <input
+                    defaultValue={modelConfiguration.rerankerBaseUrl}
+                    name="rerankerBaseUrl"
+                    type="url"
+                  />
+                </label>
+                <label>
+                  API Key
+                  <input
+                    autoComplete="new-password"
+                    name="rerankerApiKey"
+                    placeholder={
+                      modelConfiguration.hasRerankerApiKey
+                        ? "已配置，留空保持不变"
+                        : "输入密钥"
+                    }
+                    type="password"
+                  />
+                </label>
+                {modelConfiguration.hasRerankerApiKey && (
+                  <label className="model-secret-control">
+                    <input name="clearRerankerApiKey" type="checkbox" />
+                    移除已保存的 Key
+                  </label>
+                )}
+              </>
             )}
             <ConnectionTestAction
               isTesting={isTestingConnection.reranker}
               kind="reranker"
               onTestConnection={onTestConnection}
-              result={connectionResults.reranker}
+              result={
+                connectionResults.reranker?.provider === rankProvider
+                  ? connectionResults.reranker
+                  : null
+              }
             />
           </section>
         </div>

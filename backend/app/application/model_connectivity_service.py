@@ -127,6 +127,27 @@ class ModelConnectivityService:
         base_url: str,
         api_key: str | None,
     ) -> tuple[str, str, int, str]:
+        if provider == "local_cross_encoder":
+            from app.rag.local_reranker import LocalCrossEncoder
+
+            self.configuration_service.validate_provider(
+                provider, model, base_url, allowed_providers={provider}
+            )
+            settings = self.configuration_service.resolve_settings(
+                session, workspace_id=workspace_id
+            )
+            started = perf_counter()
+            try:
+                scores = LocalCrossEncoder(settings.local_reranker_dir).scores(
+                    "报告截止时间", ["天气晴朗", "报告截止时间是六月十日"]
+                )
+                if scores[1] <= scores[0]:
+                    raise ValueError("unexpected ranking")
+            except ValueError as exc:
+                raise ModelUnavailableError(
+                    message="本地精排失败，请检查模型文件、校验值及 ONNX 依赖。"
+                ) from exc
+            return provider, model, self._latency_ms(started), "本地 CrossEncoder 推理成功。"
         if provider == "rule":
             return provider, "deterministic-rule-reranker", 0, "本地规则重排可用。"
         self.configuration_service.validate_provider(

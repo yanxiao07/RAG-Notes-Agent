@@ -139,6 +139,7 @@ class Settings(BaseSettings):
     metadata_source_type_boost: float = Field(default=0.03, ge=0.0, le=1.0)
     metadata_max_boost: float = Field(default=0.20, ge=0.0, le=1.0)
     reranker_enabled: bool = False
+    local_reranker_dir: str = "D:/models/BAAI--bge-reranker-base"
     reranker_provider: str = "rule"
     reranker_model: str = ""
     reranker_api_key: str = ""

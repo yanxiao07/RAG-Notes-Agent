@@ -142,16 +142,12 @@ class ConfigurationService:
             reranker_base_url if reranker_base_url is not None else effective.reranker_base_url
         )
         next_use_query_rewrite = (
-            use_query_rewrite
-            if use_query_rewrite is not None
-            else effective.query_rewrite_enabled
+            use_query_rewrite if use_query_rewrite is not None else effective.query_rewrite_enabled
         )
         next_use_query_router = (
             use_query_router if use_query_router is not None else effective.query_router_enabled
         )
-        next_use_reranker = (
-            use_reranker if use_reranker is not None else effective.reranker_enabled
-        )
+        next_use_reranker = use_reranker if use_reranker is not None else effective.reranker_enabled
         llm_touched = any(
             value is not None
             for value in (
@@ -211,7 +207,7 @@ class ConfigurationService:
                 next_reranker_provider,
                 next_reranker_model,
                 next_reranker_base_url,
-                allowed_providers={"rule", "dashscope_compatible"},
+                allowed_providers={"rule", "dashscope_compatible", "local_cross_encoder"},
             )
 
         # 比较的是实际向量空间身份而非 API Key。密钥轮换不应造成不必要的全库重建。
@@ -275,6 +271,10 @@ class ConfigurationService:
     ) -> None:
         if provider not in allowed_providers:
             raise ConfigurationError(message="指定的 Provider 不受支持。")
+        if provider == "local_cross_encoder":
+            if model != "bge-reranker-base":
+                raise ConfigurationError(message="本地精排仅支持 bge-reranker-base。")
+            return
         if provider in {"evidence_synthesis", "hashing", "rule"}:
             return
         if not model.strip():

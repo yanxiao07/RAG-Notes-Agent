@@ -960,7 +960,16 @@ export function App() {
       setEvidences(data.evidences);
       setSelectedEvidence(data.evidences[0] ?? null);
       setLastQuery(query);
-      setRetrieverName(data.retriever);
+      const ranking = data.rerankerFallback
+        ? "精排失败 · 已回退规则"
+        : data.reranker === "local_cross_encoder"
+          ? "本地精排 · BGE"
+          : data.reranker;
+      setRetrieverName(
+        [data.retriever, ranking, data.rerankerCacheHit ? "缓存命中" : null]
+          .filter(Boolean)
+          .join(" / "),
+      );
       setRetrievalDiagnostics(data.diagnostics);
       setNotice(
         data.evidences.length

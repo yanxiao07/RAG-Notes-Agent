@@ -1,0 +1,2332 @@
+{
+  "model": "bge-reranker-base",
+  "embedding_revision": "75c43b069aac4d136ba6bc1122f995fedcfd2781",
+  "sha256": {
+    "onnx/model.onnx": "15b9a8c3da82eddf263df571281166e00e9308fe19d077084b642ebfcaf06d2b",
+    "tokenizer.json": "9eb652ac4e40cc093272bbbe0f55d521cf67570060227109b5cdc20945a4489e",
+    "synthetic-enterprise-corpus.json": "55ae9ecd430d42cbe508aa4094aca8c20ace4f4b20762411001c7bbee356cd36",
+    "synthetic-enterprise-rag-cases.json": "e1c08addc8c1d7533a1e6b4e3a1ace82a21cbc400c0eae1b2cdbb559d4ea1acd"
+  },
+  "cold_ms": 2809.39,
+  "cases": 37,
+  "excluded": 2,
+  "summary": {
+    "hybrid": {
+      "top1": 0.8919,
+      "recall": 1.0,
+      "rr": 0.9414,
+      "median_ms": 0.002,
+      "p95_ms": 0.004
+    },
+    "rule": {
+      "top1": 0.8649,
+      "recall": 0.9459,
+      "rr": 0.8928,
+      "median_ms": 0.473,
+      "p95_ms": 0.613
+    },
+    "local_cross_encoder": {
+      "top1": 1,
+      "recall": 1.0,
+      "rr": 1.0,
+      "median_ms": 1119.294,
+      "p95_ms": 1578.066
+    }
+  },
+  "rows": [
+    {
+      "id": "leave-annual-days",
+      "retrieval_ms": 42.392,
+      "pool": [
+        "document:leave-policy:chunk:1",
+        "document:leave-policy:chunk:2",
+        "document:leave-policy:chunk:3",
+        "document:remote-work:chunk:1",
+        "document:onboarding:chunk:1",
+        "document:remote-work:chunk:3",
+        "document:service-slo:chunk:1",
+        "document:project-governance:chunk:2",
+        "document:project-governance:chunk:1",
+        "document:expense-policy:chunk:1",
+        "document:leave-policy:chunk:0",
+        "document:data-retention:chunk:3",
+        "document:security-policy:chunk:1",
+        "document:data-retention:chunk:1",
+        "document:onboarding:chunk:0"
+      ],
+      "results": {
+        "hybrid": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 0.0,
+          "order": [
+            "document:leave-policy:chunk:1",
+            "document:leave-policy:chunk:2",
+            "document:leave-policy:chunk:3",
+            "document:remote-work:chunk:1",
+            "document:onboarding:chunk:1"
+          ]
+        },
+        "rule": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 0.341,
+          "order": [
+            "document:leave-policy:chunk:1",
+            "document:leave-policy:chunk:2",
+            "document:leave-policy:chunk:3",
+            "document:onboarding:chunk:1",
+            "document:service-slo:chunk:1"
+          ]
+        },
+        "local_cross_encoder": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 1204.683,
+          "order": [
+            "document:leave-policy:chunk:1",
+            "document:leave-policy:chunk:2",
+            "document:leave-policy:chunk:3",
+            "document:leave-policy:chunk:0",
+            "document:remote-work:chunk:3"
+          ]
+        }
+      }
+    },
+    {
+      "id": "leave-carryover",
+      "retrieval_ms": 32.114,
+      "pool": [
+        "document:leave-policy:chunk:2",
+        "document:leave-policy:chunk:1",
+        "document:data-retention:chunk:3",
+        "document:expense-policy:chunk:1",
+        "document:data-retention:chunk:1",
+        "document:remote-work:chunk:1",
+        "document:leave-policy:chunk:0",
+        "document:leave-policy:chunk:3",
+        "document:data-retention:chunk:2",
+        "document:service-slo:chunk:1",
+        "document:data-retention:chunk:0",
+        "document:onboarding:chunk:2",
+        "document:supplier-policy:chunk:3",
+        "document:customer-escalation:chunk:1",
+        "document:remote-work:chunk:3"
+      ],
+      "results": {
+        "hybrid": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 0.001,
+          "order": [
+            "document:leave-policy:chunk:2",
+            "document:leave-policy:chunk:1",
+            "document:data-retention:chunk:3",
+            "document:expense-policy:chunk:1",
+            "document:data-retention:chunk:1"
+          ]
+        },
+        "rule": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 0.322,
+          "order": [
+            "document:leave-policy:chunk:2",
+            "document:leave-policy:chunk:1",
+            "document:data-retention:chunk:3",
+            "document:data-retention:chunk:2",
+            "document:data-retention:chunk:1"
+          ]
+        },
+        "local_cross_encoder": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 1052.974,
+          "order": [
+            "document:leave-policy:chunk:1",
+            "document:leave-policy:chunk:2",
+            "document:leave-policy:chunk:3",
+            "document:leave-policy:chunk:0",
+            "document:supplier-policy:chunk:3"
+          ]
+        }
+      }
+    },
+    {
+      "id": "leave-urgent",
+      "retrieval_ms": 24.63,
+      "pool": [
+        "document:leave-policy:chunk:3",
+        "document:leave-policy:chunk:2",
+        "document:expense-policy:chunk:1",
+        "document:onboarding:chunk:1",
+        "document:remote-work:chunk:1",
+        "document:onboarding:chunk:2",
+        "document:supplier-policy:chunk:2",
+        "document:release-process:chunk:2",
+        "document:leave-policy:chunk:1",
+        "document:customer-escalation:chunk:3",
+        "document:incident-process:chunk:2",
+        "document:expense-policy:chunk:2",
+        "document:leave-policy:chunk:0",
+        "document:incident-process:chunk:3",
+        "document:customer-escalation:chunk:2"
+      ],
+      "results": {
+        "hybrid": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 0.001,
+          "order": [
+            "document:leave-policy:chunk:3",
+            "document:leave-policy:chunk:2",
+            "document:expense-policy:chunk:1",
+            "document:onboarding:chunk:1",
+            "document:remote-work:chunk:1"
+          ]
+        },
+        "rule": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 0.475,
+          "order": [
+            "document:leave-policy:chunk:3",
+            "document:leave-policy:chunk:2",
+            "document:onboarding:chunk:1",
+            "document:leave-policy:chunk:1",
+            "document:leave-policy:chunk:0"
+          ]
+        },
+        "local_cross_encoder": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 1111.943,
+          "order": [
+            "document:leave-policy:chunk:3",
+            "document:leave-policy:chunk:2",
+            "document:expense-policy:chunk:1",
+            "document:leave-policy:chunk:0",
+            "document:leave-policy:chunk:1"
+          ]
+        }
+      }
+    },
+    {
+      "id": "expense-deadline",
+      "retrieval_ms": 26.362,
+      "pool": [
+        "document:expense-policy:chunk:1",
+        "document:expense-policy:chunk:2",
+        "document:expense-policy:chunk:0",
+        "document:customer-escalation:chunk:1",
+        "document:security-policy:chunk:3",
+        "document:remote-work:chunk:1",
+        "document:customer-escalation:chunk:2",
+        "document:incident-process:chunk:2",
+        "document:release-process:chunk:2",
+        "document:remote-work:chunk:3",
+        "document:onboarding:chunk:1",
+        "document:project-governance:chunk:2",
+        "document:leave-policy:chunk:3",
+        "document:data-retention:chunk:1",
+        "document:project-governance:chunk:1"
+      ],
+      "results": {
+        "hybrid": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 0.001,
+          "order": [
+            "document:expense-policy:chunk:1",
+            "document:expense-policy:chunk:2",
+            "document:expense-policy:chunk:0",
+            "document:customer-escalation:chunk:1",
+            "document:security-policy:chunk:3"
+          ]
+        },
+        "rule": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 0.332,
+          "order": [
+            "document:expense-policy:chunk:1",
+            "document:expense-policy:chunk:2",
+            "document:expense-policy:chunk:0",
+            "document:release-process:chunk:2",
+            "document:security-policy:chunk:3"
+          ]
+        },
+        "local_cross_encoder": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 1025.916,
+          "order": [
+            "document:expense-policy:chunk:1",
+            "document:expense-policy:chunk:2",
+            "document:remote-work:chunk:3",
+            "document:security-policy:chunk:3",
+            "document:expense-policy:chunk:0"
+          ]
+        }
+      }
+    },
+    {
+      "id": "expense-hotel",
+      "retrieval_ms": 29.099,
+      "pool": [
+        "document:expense-policy:chunk:2",
+        "document:expense-policy:chunk:0",
+        "document:expense-policy:chunk:1",
+        "document:remote-work:chunk:1",
+        "document:incident-process:chunk:1",
+        "document:incident-process:chunk:2",
+        "document:customer-escalation:chunk:1",
+        "document:customer-escalation:chunk:2",
+        "document:release-process:chunk:3",
+        "document:security-policy:chunk:3",
+        "document:leave-policy:chunk:2",
+        "document:project-governance:chunk:2",
+        "document:leave-policy:chunk:1",
+        "document:service-slo:chunk:1",
+        "document:data-retention:chunk:1"
+      ],
+      "results": {
+        "hybrid": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 0.001,
+          "order": [
+            "document:expense-policy:chunk:2",
+            "document:expense-policy:chunk:0",
+            "document:expense-policy:chunk:1",
+            "document:remote-work:chunk:1",
+            "document:incident-process:chunk:1"
+          ]
+        },
+        "rule": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 0.543,
+          "order": [
+            "document:expense-policy:chunk:2",
+            "document:expense-policy:chunk:0",
+            "document:expense-policy:chunk:1",
+            "document:release-process:chunk:3",
+            "document:remote-work:chunk:1"
+          ]
+        },
+        "local_cross_encoder": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 1160.646,
+          "order": [
+            "document:expense-policy:chunk:2",
+            "document:expense-policy:chunk:1",
+            "document:expense-policy:chunk:0",
+            "document:leave-policy:chunk:1",
+            "document:remote-work:chunk:1"
+          ]
+        }
+      }
+    },
+    {
+      "id": "expense-payment",
+      "retrieval_ms": 29.038,
+      "pool": [
+        "document:expense-policy:chunk:3",
+        "document:expense-policy:chunk:1",
+        "document:security-policy:chunk:3",
+        "document:supplier-policy:chunk:2",
+        "document:leave-policy:chunk:3",
+        "document:supplier-policy:chunk:3",
+        "document:expense-policy:chunk:0",
+        "document:data-retention:chunk:1",
+        "document:customer-escalation:chunk:1",
+        "document:incident-process:chunk:2",
+        "document:supplier-policy:chunk:1",
+        "document:onboarding:chunk:2",
+        "document:release-process:chunk:2",
+        "document:project-governance:chunk:1",
+        "document:customer-escalation:chunk:0"
+      ],
+      "results": {
+        "hybrid": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 0.002,
+          "order": [
+            "document:expense-policy:chunk:3",
+            "document:expense-policy:chunk:1",
+            "document:security-policy:chunk:3",
+            "document:supplier-policy:chunk:2",
+            "document:leave-policy:chunk:3"
+          ]
+        },
+        "rule": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 0.449,
+          "order": [
+            "document:expense-policy:chunk:3",
+            "document:expense-policy:chunk:1",
+            "document:expense-policy:chunk:0",
+            "document:leave-policy:chunk:3",
+            "document:onboarding:chunk:2"
+          ]
+        },
+        "local_cross_encoder": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 1004.464,
+          "order": [
+            "document:expense-policy:chunk:3",
+            "document:expense-policy:chunk:1",
+            "document:supplier-policy:chunk:3",
+            "document:supplier-policy:chunk:2",
+            "document:leave-policy:chunk:3"
+          ]
+        }
+      }
+    },
+    {
+      "id": "security-mfa",
+      "retrieval_ms": 29.715,
+      "pool": [
+        "document:security-policy:chunk:1",
+        "document:onboarding:chunk:2",
+        "document:onboarding:chunk:1",
+        "document:incident-process:chunk:0",
+        "document:security-policy:chunk:0",
+        "document:release-process:chunk:1",
+        "document:onboarding:chunk:3",
+        "document:customer-escalation:chunk:0",
+        "document:customer-escalation:chunk:2",
+        "document:project-governance:chunk:3",
+        "document:data-retention:chunk:1",
+        "document:service-slo:chunk:2",
+        "document:incident-process:chunk:3",
+        "document:security-policy:chunk:2",
+        "document:onboarding:chunk:0"
+      ],
+      "results": {
+        "hybrid": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 0.001,
+          "order": [
+            "document:security-policy:chunk:1",
+            "document:onboarding:chunk:2",
+            "document:onboarding:chunk:1",
+            "document:incident-process:chunk:0",
+            "document:security-policy:chunk:0"
+          ]
+        },
+        "rule": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 0.345,
+          "order": [
+            "document:security-policy:chunk:1",
+            "document:incident-process:chunk:0",
+            "document:security-policy:chunk:0",
+            "document:security-policy:chunk:2",
+            "document:incident-process:chunk:3"
+          ]
+        },
+        "local_cross_encoder": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 1079.882,
+          "order": [
+            "document:security-policy:chunk:1",
+            "document:onboarding:chunk:2",
+            "document:onboarding:chunk:1",
+            "document:release-process:chunk:1",
+            "document:security-policy:chunk:2"
+          ]
+        }
+      }
+    },
+    {
+      "id": "security-offboarding",
+      "retrieval_ms": 30.663,
+      "pool": [
+        "document:security-policy:chunk:1",
+        "document:remote-work:chunk:3",
+        "document:onboarding:chunk:1",
+        "document:onboarding:chunk:3",
+        "document:onboarding:chunk:2",
+        "document:data-retention:chunk:1",
+        "document:leave-policy:chunk:1",
+        "document:onboarding:chunk:0",
+        "document:incident-process:chunk:2",
+        "document:incident-process:chunk:1",
+        "document:data-retention:chunk:3",
+        "document:incident-process:chunk:3",
+        "document:remote-work:chunk:1",
+        "document:customer-escalation:chunk:3",
+        "document:expense-policy:chunk:1"
+      ],
+      "results": {
+        "hybrid": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 0.006,
+          "order": [
+            "document:security-policy:chunk:1",
+            "document:remote-work:chunk:3",
+            "document:onboarding:chunk:1",
+            "document:onboarding:chunk:3",
+            "document:onboarding:chunk:2"
+          ]
+        },
+        "rule": {
+          "top1": false,
+          "recall": 1.0,
+          "rr": 0.2,
+          "ms": 0.464,
+          "order": [
+            "document:onboarding:chunk:2",
+            "document:onboarding:chunk:3",
+            "document:onboarding:chunk:1",
+            "document:onboarding:chunk:0",
+            "document:security-policy:chunk:1"
+          ]
+        },
+        "local_cross_encoder": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 1179.466,
+          "order": [
+            "document:security-policy:chunk:1",
+            "document:remote-work:chunk:3",
+            "document:onboarding:chunk:3",
+            "document:onboarding:chunk:1",
+            "document:onboarding:chunk:2"
+          ]
+        }
+      }
+    },
+    {
+      "id": "security-token",
+      "retrieval_ms": 25.39,
+      "pool": [
+        "document:security-policy:chunk:1",
+        "document:security-policy:chunk:2",
+        "document:incident-process:chunk:1",
+        "document:onboarding:chunk:2",
+        "document:remote-work:chunk:2",
+        "document:security-policy:chunk:0",
+        "document:customer-escalation:chunk:1",
+        "document:customer-escalation:chunk:3",
+        "document:supplier-policy:chunk:1",
+        "document:data-retention:chunk:3",
+        "document:customer-escalation:chunk:2",
+        "document:data-retention:chunk:2",
+        "document:customer-escalation:chunk:0",
+        "document:release-process:chunk:1",
+        "document:data-retention:chunk:1"
+      ],
+      "results": {
+        "hybrid": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 0.002,
+          "order": [
+            "document:security-policy:chunk:1",
+            "document:security-policy:chunk:2",
+            "document:incident-process:chunk:1",
+            "document:onboarding:chunk:2",
+            "document:remote-work:chunk:2"
+          ]
+        },
+        "rule": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 0.56,
+          "order": [
+            "document:security-policy:chunk:1",
+            "document:security-policy:chunk:2",
+            "document:security-policy:chunk:0",
+            "document:incident-process:chunk:1",
+            "document:onboarding:chunk:2"
+          ]
+        },
+        "local_cross_encoder": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 1023.532,
+          "order": [
+            "document:security-policy:chunk:1",
+            "document:security-policy:chunk:2",
+            "document:data-retention:chunk:2",
+            "document:onboarding:chunk:2",
+            "document:security-policy:chunk:0"
+          ]
+        }
+      }
+    },
+    {
+      "id": "incident-p1",
+      "retrieval_ms": 29.062,
+      "pool": [
+        "document:incident-process:chunk:0",
+        "document:service-slo:chunk:1",
+        "document:incident-process:chunk:1",
+        "document:onboarding:chunk:2",
+        "document:incident-process:chunk:2",
+        "document:release-process:chunk:1",
+        "document:release-process:chunk:2",
+        "document:security-policy:chunk:1",
+        "document:service-slo:chunk:2",
+        "document:onboarding:chunk:1",
+        "document:customer-escalation:chunk:2",
+        "document:data-retention:chunk:1",
+        "document:security-policy:chunk:3",
+        "document:remote-work:chunk:3",
+        "document:project-governance:chunk:1"
+      ],
+      "results": {
+        "hybrid": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 0.002,
+          "order": [
+            "document:incident-process:chunk:0",
+            "document:service-slo:chunk:1",
+            "document:incident-process:chunk:1",
+            "document:onboarding:chunk:2",
+            "document:incident-process:chunk:2"
+          ]
+        },
+        "rule": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 0.641,
+          "order": [
+            "document:incident-process:chunk:0",
+            "document:incident-process:chunk:1",
+            "document:incident-process:chunk:2",
+            "document:onboarding:chunk:2",
+            "document:service-slo:chunk:1"
+          ]
+        },
+        "local_cross_encoder": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 1134.914,
+          "order": [
+            "document:incident-process:chunk:1",
+            "document:incident-process:chunk:2",
+            "document:service-slo:chunk:1",
+            "document:release-process:chunk:2",
+            "document:security-policy:chunk:3"
+          ]
+        }
+      }
+    },
+    {
+      "id": "incident-update",
+      "retrieval_ms": 29.508,
+      "pool": [
+        "document:incident-process:chunk:2",
+        "document:service-slo:chunk:1",
+        "document:expense-policy:chunk:1",
+        "document:incident-process:chunk:1",
+        "document:customer-escalation:chunk:2",
+        "document:security-policy:chunk:1",
+        "document:security-policy:chunk:3",
+        "document:onboarding:chunk:2",
+        "document:release-process:chunk:2",
+        "document:data-retention:chunk:3",
+        "document:incident-process:chunk:3",
+        "document:customer-escalation:chunk:1",
+        "document:service-slo:chunk:3",
+        "document:remote-work:chunk:1",
+        "document:incident-process:chunk:0"
+      ],
+      "results": {
+        "hybrid": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 0.001,
+          "order": [
+            "document:incident-process:chunk:2",
+            "document:service-slo:chunk:1",
+            "document:expense-policy:chunk:1",
+            "document:incident-process:chunk:1",
+            "document:customer-escalation:chunk:2"
+          ]
+        },
+        "rule": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 0.484,
+          "order": [
+            "document:incident-process:chunk:2",
+            "document:onboarding:chunk:2",
+            "document:expense-policy:chunk:1",
+            "document:customer-escalation:chunk:2",
+            "document:incident-process:chunk:1"
+          ]
+        },
+        "local_cross_encoder": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 1094.675,
+          "order": [
+            "document:incident-process:chunk:2",
+            "document:release-process:chunk:2",
+            "document:service-slo:chunk:1",
+            "document:security-policy:chunk:3",
+            "document:incident-process:chunk:3"
+          ]
+        }
+      }
+    },
+    {
+      "id": "incident-review",
+      "retrieval_ms": 27.365,
+      "pool": [
+        "document:project-governance:chunk:3",
+        "document:incident-process:chunk:3",
+        "document:customer-escalation:chunk:3",
+        "document:customer-escalation:chunk:2",
+        "document:release-process:chunk:2",
+        "document:data-retention:chunk:1",
+        "document:incident-process:chunk:1",
+        "document:customer-escalation:chunk:1",
+        "document:incident-process:chunk:2",
+        "document:supplier-policy:chunk:3",
+        "document:onboarding:chunk:2",
+        "document:project-governance:chunk:1",
+        "document:expense-policy:chunk:3",
+        "document:remote-work:chunk:3",
+        "document:onboarding:chunk:3"
+      ],
+      "results": {
+        "hybrid": {
+          "top1": false,
+          "recall": 1.0,
+          "rr": 0.5,
+          "ms": 0.003,
+          "order": [
+            "document:project-governance:chunk:3",
+            "document:incident-process:chunk:3",
+            "document:customer-escalation:chunk:3",
+            "document:customer-escalation:chunk:2",
+            "document:release-process:chunk:2"
+          ]
+        },
+        "rule": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 0.473,
+          "order": [
+            "document:incident-process:chunk:3",
+            "document:customer-escalation:chunk:2",
+            "document:customer-escalation:chunk:3",
+            "document:incident-process:chunk:1",
+            "document:customer-escalation:chunk:1"
+          ]
+        },
+        "local_cross_encoder": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 1032.597,
+          "order": [
+            "document:incident-process:chunk:3",
+            "document:project-governance:chunk:3",
+            "document:customer-escalation:chunk:3",
+            "document:customer-escalation:chunk:2",
+            "document:release-process:chunk:2"
+          ]
+        }
+      }
+    },
+    {
+      "id": "release-window",
+      "retrieval_ms": 31.729,
+      "pool": [
+        "document:expense-policy:chunk:1",
+        "document:release-process:chunk:1",
+        "document:incident-process:chunk:1",
+        "document:service-slo:chunk:1",
+        "document:release-process:chunk:2",
+        "document:customer-escalation:chunk:1",
+        "document:release-process:chunk:0",
+        "document:security-policy:chunk:3",
+        "document:expense-policy:chunk:2",
+        "document:security-policy:chunk:1",
+        "document:customer-escalation:chunk:2",
+        "document:service-slo:chunk:3",
+        "document:incident-process:chunk:3",
+        "document:onboarding:chunk:2",
+        "document:incident-process:chunk:2"
+      ],
+      "results": {
+        "hybrid": {
+          "top1": false,
+          "recall": 1.0,
+          "rr": 0.5,
+          "ms": 0.001,
+          "order": [
+            "document:expense-policy:chunk:1",
+            "document:release-process:chunk:1",
+            "document:incident-process:chunk:1",
+            "document:service-slo:chunk:1",
+            "document:release-process:chunk:2"
+          ]
+        },
+        "rule": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 0.514,
+          "order": [
+            "document:release-process:chunk:1",
+            "document:release-process:chunk:2",
+            "document:release-process:chunk:0",
+            "document:service-slo:chunk:1",
+            "document:service-slo:chunk:3"
+          ]
+        },
+        "local_cross_encoder": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 1064.283,
+          "order": [
+            "document:release-process:chunk:2",
+            "document:release-process:chunk:1",
+            "document:release-process:chunk:0",
+            "document:incident-process:chunk:1",
+            "document:customer-escalation:chunk:2"
+          ]
+        }
+      }
+    },
+    {
+      "id": "release-gray",
+      "retrieval_ms": 30.899,
+      "pool": [
+        "document:service-slo:chunk:1",
+        "document:service-slo:chunk:3",
+        "document:release-process:chunk:3",
+        "document:incident-process:chunk:2",
+        "document:customer-escalation:chunk:1",
+        "document:incident-process:chunk:1",
+        "document:service-slo:chunk:2",
+        "document:expense-policy:chunk:1",
+        "document:onboarding:chunk:0",
+        "document:project-governance:chunk:1",
+        "document:expense-policy:chunk:2",
+        "document:remote-work:chunk:1",
+        "document:data-retention:chunk:1",
+        "document:customer-escalation:chunk:0",
+        "document:supplier-policy:chunk:1"
+      ],
+      "results": {
+        "hybrid": {
+          "top1": false,
+          "recall": 1.0,
+          "rr": 0.3333333333333333,
+          "ms": 0.002,
+          "order": [
+            "document:service-slo:chunk:1",
+            "document:service-slo:chunk:3",
+            "document:release-process:chunk:3",
+            "document:incident-process:chunk:2",
+            "document:customer-escalation:chunk:1"
+          ]
+        },
+        "rule": {
+          "top1": false,
+          "recall": 1.0,
+          "rr": 0.3333333333333333,
+          "ms": 0.541,
+          "order": [
+            "document:incident-process:chunk:2",
+            "document:incident-process:chunk:1",
+            "document:release-process:chunk:3",
+            "document:onboarding:chunk:0",
+            "document:service-slo:chunk:1"
+          ]
+        },
+        "local_cross_encoder": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 1021.752,
+          "order": [
+            "document:release-process:chunk:3",
+            "document:service-slo:chunk:3",
+            "document:onboarding:chunk:0",
+            "document:service-slo:chunk:1",
+            "document:incident-process:chunk:1"
+          ]
+        }
+      }
+    },
+    {
+      "id": "release-rollback",
+      "retrieval_ms": 27.576,
+      "pool": [
+        "document:release-process:chunk:3",
+        "document:service-slo:chunk:1",
+        "document:incident-process:chunk:2",
+        "document:project-governance:chunk:1",
+        "document:service-slo:chunk:2",
+        "document:data-retention:chunk:3",
+        "document:release-process:chunk:1",
+        "document:service-slo:chunk:3",
+        "document:incident-process:chunk:1",
+        "document:customer-escalation:chunk:1",
+        "document:security-policy:chunk:1",
+        "document:data-retention:chunk:1",
+        "document:leave-policy:chunk:1",
+        "document:onboarding:chunk:3",
+        "document:incident-process:chunk:0"
+      ],
+      "results": {
+        "hybrid": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 0.001,
+          "order": [
+            "document:release-process:chunk:3",
+            "document:service-slo:chunk:1",
+            "document:incident-process:chunk:2",
+            "document:project-governance:chunk:1",
+            "document:service-slo:chunk:2"
+          ]
+        },
+        "rule": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 0.34,
+          "order": [
+            "document:release-process:chunk:3",
+            "document:incident-process:chunk:2",
+            "document:service-slo:chunk:1",
+            "document:project-governance:chunk:1",
+            "document:release-process:chunk:1"
+          ]
+        },
+        "local_cross_encoder": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 1190.426,
+          "order": [
+            "document:release-process:chunk:3",
+            "document:release-process:chunk:1",
+            "document:incident-process:chunk:2",
+            "document:service-slo:chunk:1",
+            "document:service-slo:chunk:2"
+          ]
+        }
+      }
+    },
+    {
+      "id": "supplier-security",
+      "retrieval_ms": 32.569,
+      "pool": [
+        "document:supplier-policy:chunk:1",
+        "document:customer-escalation:chunk:1",
+        "document:data-retention:chunk:0",
+        "document:customer-escalation:chunk:0",
+        "document:remote-work:chunk:2",
+        "document:security-policy:chunk:0",
+        "document:security-policy:chunk:2",
+        "document:data-retention:chunk:1",
+        "document:incident-process:chunk:1",
+        "document:data-retention:chunk:2",
+        "document:onboarding:chunk:2",
+        "document:service-slo:chunk:0",
+        "document:customer-escalation:chunk:3",
+        "document:supplier-policy:chunk:3",
+        "document:supplier-policy:chunk:0"
+      ],
+      "results": {
+        "hybrid": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 0.001,
+          "order": [
+            "document:supplier-policy:chunk:1",
+            "document:customer-escalation:chunk:1",
+            "document:data-retention:chunk:0",
+            "document:customer-escalation:chunk:0",
+            "document:remote-work:chunk:2"
+          ]
+        },
+        "rule": {
+          "top1": false,
+          "recall": 0.0,
+          "rr": 0.0,
+          "ms": 0.47,
+          "order": [
+            "document:data-retention:chunk:0",
+            "document:data-retention:chunk:1",
+            "document:data-retention:chunk:2",
+            "document:customer-escalation:chunk:1",
+            "document:security-policy:chunk:2"
+          ]
+        },
+        "local_cross_encoder": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 1111.966,
+          "order": [
+            "document:supplier-policy:chunk:1",
+            "document:data-retention:chunk:2",
+            "document:security-policy:chunk:2",
+            "document:data-retention:chunk:0",
+            "document:security-policy:chunk:0"
+          ]
+        }
+      }
+    },
+    {
+      "id": "supplier-approval",
+      "retrieval_ms": 27.176,
+      "pool": [
+        "document:supplier-policy:chunk:2",
+        "document:expense-policy:chunk:3",
+        "document:supplier-policy:chunk:3",
+        "document:customer-escalation:chunk:1",
+        "document:expense-policy:chunk:1",
+        "document:leave-policy:chunk:3",
+        "document:onboarding:chunk:2",
+        "document:project-governance:chunk:2",
+        "document:leave-policy:chunk:1",
+        "document:expense-policy:chunk:2",
+        "document:customer-escalation:chunk:0",
+        "document:leave-policy:chunk:2",
+        "document:data-retention:chunk:1",
+        "document:service-slo:chunk:1",
+        "document:onboarding:chunk:0"
+      ],
+      "results": {
+        "hybrid": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 0.002,
+          "order": [
+            "document:supplier-policy:chunk:2",
+            "document:expense-policy:chunk:3",
+            "document:supplier-policy:chunk:3",
+            "document:customer-escalation:chunk:1",
+            "document:expense-policy:chunk:1"
+          ]
+        },
+        "rule": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 0.467,
+          "order": [
+            "document:supplier-policy:chunk:2",
+            "document:expense-policy:chunk:3",
+            "document:supplier-policy:chunk:3",
+            "document:expense-policy:chunk:2",
+            "document:leave-policy:chunk:2"
+          ]
+        },
+        "local_cross_encoder": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 1084.634,
+          "order": [
+            "document:supplier-policy:chunk:2",
+            "document:expense-policy:chunk:3",
+            "document:supplier-policy:chunk:3",
+            "document:onboarding:chunk:2",
+            "document:leave-policy:chunk:3"
+          ]
+        }
+      }
+    },
+    {
+      "id": "supplier-renewal",
+      "retrieval_ms": 30.642,
+      "pool": [
+        "document:supplier-policy:chunk:3",
+        "document:supplier-policy:chunk:0",
+        "document:supplier-policy:chunk:2",
+        "document:remote-work:chunk:1",
+        "document:supplier-policy:chunk:1",
+        "document:project-governance:chunk:2",
+        "document:customer-escalation:chunk:1",
+        "document:data-retention:chunk:1",
+        "document:expense-policy:chunk:1",
+        "document:customer-escalation:chunk:2",
+        "document:onboarding:chunk:1",
+        "document:incident-process:chunk:2",
+        "document:project-governance:chunk:1",
+        "document:onboarding:chunk:3",
+        "document:leave-policy:chunk:3"
+      ],
+      "results": {
+        "hybrid": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 0.002,
+          "order": [
+            "document:supplier-policy:chunk:3",
+            "document:supplier-policy:chunk:0",
+            "document:supplier-policy:chunk:2",
+            "document:remote-work:chunk:1",
+            "document:supplier-policy:chunk:1"
+          ]
+        },
+        "rule": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 0.45,
+          "order": [
+            "document:supplier-policy:chunk:3",
+            "document:supplier-policy:chunk:0",
+            "document:supplier-policy:chunk:2",
+            "document:supplier-policy:chunk:1",
+            "document:onboarding:chunk:1"
+          ]
+        },
+        "local_cross_encoder": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 1000.848,
+          "order": [
+            "document:supplier-policy:chunk:3",
+            "document:supplier-policy:chunk:2",
+            "document:data-retention:chunk:1",
+            "document:customer-escalation:chunk:1",
+            "document:supplier-policy:chunk:0"
+          ]
+        }
+      }
+    },
+    {
+      "id": "customer-escalation-trigger",
+      "retrieval_ms": 31.442,
+      "pool": [
+        "document:customer-escalation:chunk:1",
+        "document:customer-escalation:chunk:0",
+        "document:incident-process:chunk:1",
+        "document:customer-escalation:chunk:3",
+        "document:customer-escalation:chunk:2",
+        "document:data-retention:chunk:2",
+        "document:data-retention:chunk:1",
+        "document:project-governance:chunk:2",
+        "document:data-retention:chunk:3",
+        "document:service-slo:chunk:2",
+        "document:service-slo:chunk:1",
+        "document:project-governance:chunk:1",
+        "document:project-governance:chunk:0",
+        "document:supplier-policy:chunk:1",
+        "document:release-process:chunk:3"
+      ],
+      "results": {
+        "hybrid": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 0.002,
+          "order": [
+            "document:customer-escalation:chunk:1",
+            "document:customer-escalation:chunk:0",
+            "document:incident-process:chunk:1",
+            "document:customer-escalation:chunk:3",
+            "document:customer-escalation:chunk:2"
+          ]
+        },
+        "rule": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 0.581,
+          "order": [
+            "document:customer-escalation:chunk:1",
+            "document:customer-escalation:chunk:0",
+            "document:customer-escalation:chunk:2",
+            "document:customer-escalation:chunk:3",
+            "document:data-retention:chunk:2"
+          ]
+        },
+        "local_cross_encoder": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 1119.294,
+          "order": [
+            "document:customer-escalation:chunk:1",
+            "document:customer-escalation:chunk:2",
+            "document:customer-escalation:chunk:3",
+            "document:project-governance:chunk:1",
+            "document:project-governance:chunk:2"
+          ]
+        }
+      }
+    },
+    {
+      "id": "customer-escalation-owner",
+      "retrieval_ms": 31.008,
+      "pool": [
+        "document:customer-escalation:chunk:2",
+        "document:customer-escalation:chunk:0",
+        "document:customer-escalation:chunk:1",
+        "document:incident-process:chunk:1",
+        "document:data-retention:chunk:1",
+        "document:data-retention:chunk:0",
+        "document:customer-escalation:chunk:3",
+        "document:incident-process:chunk:2",
+        "document:supplier-policy:chunk:1",
+        "document:security-policy:chunk:2",
+        "document:release-process:chunk:2",
+        "document:data-retention:chunk:2",
+        "document:onboarding:chunk:3",
+        "document:project-governance:chunk:3",
+        "document:service-slo:chunk:1"
+      ],
+      "results": {
+        "hybrid": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 0.002,
+          "order": [
+            "document:customer-escalation:chunk:2",
+            "document:customer-escalation:chunk:0",
+            "document:customer-escalation:chunk:1",
+            "document:incident-process:chunk:1",
+            "document:data-retention:chunk:1"
+          ]
+        },
+        "rule": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 0.558,
+          "order": [
+            "document:customer-escalation:chunk:2",
+            "document:customer-escalation:chunk:0",
+            "document:customer-escalation:chunk:1",
+            "document:customer-escalation:chunk:3",
+            "document:data-retention:chunk:1"
+          ]
+        },
+        "local_cross_encoder": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 1156.079,
+          "order": [
+            "document:customer-escalation:chunk:2",
+            "document:customer-escalation:chunk:3",
+            "document:customer-escalation:chunk:1",
+            "document:customer-escalation:chunk:0",
+            "document:data-retention:chunk:2"
+          ]
+        }
+      }
+    },
+    {
+      "id": "customer-escalation-close",
+      "retrieval_ms": 26.164,
+      "pool": [
+        "document:customer-escalation:chunk:3",
+        "document:customer-escalation:chunk:1",
+        "document:customer-escalation:chunk:2",
+        "document:data-retention:chunk:1",
+        "document:customer-escalation:chunk:0",
+        "document:incident-process:chunk:1",
+        "document:data-retention:chunk:2",
+        "document:incident-process:chunk:3",
+        "document:supplier-policy:chunk:1",
+        "document:security-policy:chunk:2",
+        "document:data-retention:chunk:0",
+        "document:remote-work:chunk:2",
+        "document:release-process:chunk:3",
+        "document:remote-work:chunk:3",
+        "document:project-governance:chunk:1"
+      ],
+      "results": {
+        "hybrid": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 0.001,
+          "order": [
+            "document:customer-escalation:chunk:3",
+            "document:customer-escalation:chunk:1",
+            "document:customer-escalation:chunk:2",
+            "document:data-retention:chunk:1",
+            "document:customer-escalation:chunk:0"
+          ]
+        },
+        "rule": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 0.497,
+          "order": [
+            "document:customer-escalation:chunk:3",
+            "document:customer-escalation:chunk:2",
+            "document:customer-escalation:chunk:1",
+            "document:customer-escalation:chunk:0",
+            "document:data-retention:chunk:1"
+          ]
+        },
+        "local_cross_encoder": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 1110.697,
+          "order": [
+            "document:customer-escalation:chunk:3",
+            "document:incident-process:chunk:3",
+            "document:customer-escalation:chunk:2",
+            "document:customer-escalation:chunk:1",
+            "document:remote-work:chunk:3"
+          ]
+        }
+      }
+    },
+    {
+      "id": "slo-budget",
+      "retrieval_ms": 29.563,
+      "pool": [
+        "document:service-slo:chunk:1",
+        "document:service-slo:chunk:3",
+        "document:incident-process:chunk:1",
+        "document:release-process:chunk:3",
+        "document:service-slo:chunk:0",
+        "document:expense-policy:chunk:1",
+        "document:leave-policy:chunk:1",
+        "document:customer-escalation:chunk:0",
+        "document:customer-escalation:chunk:1",
+        "document:project-governance:chunk:2",
+        "document:project-governance:chunk:0",
+        "document:onboarding:chunk:3",
+        "document:project-governance:chunk:3",
+        "document:expense-policy:chunk:0",
+        "document:leave-policy:chunk:0"
+      ],
+      "results": {
+        "hybrid": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 0.002,
+          "order": [
+            "document:service-slo:chunk:1",
+            "document:service-slo:chunk:3",
+            "document:incident-process:chunk:1",
+            "document:release-process:chunk:3",
+            "document:service-slo:chunk:0"
+          ]
+        },
+        "rule": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 0.47,
+          "order": [
+            "document:service-slo:chunk:1",
+            "document:service-slo:chunk:3",
+            "document:service-slo:chunk:0",
+            "document:expense-policy:chunk:1",
+            "document:expense-policy:chunk:0"
+          ]
+        },
+        "local_cross_encoder": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 1115.787,
+          "order": [
+            "document:service-slo:chunk:1",
+            "document:service-slo:chunk:3",
+            "document:service-slo:chunk:0",
+            "document:incident-process:chunk:1",
+            "document:release-process:chunk:3"
+          ]
+        }
+      }
+    },
+    {
+      "id": "slo-freeze",
+      "retrieval_ms": 29.305,
+      "pool": [
+        "document:service-slo:chunk:1",
+        "document:service-slo:chunk:3",
+        "document:release-process:chunk:1",
+        "document:customer-escalation:chunk:1",
+        "document:data-retention:chunk:3",
+        "document:project-governance:chunk:2",
+        "document:expense-policy:chunk:1",
+        "document:incident-process:chunk:2",
+        "document:project-governance:chunk:1",
+        "document:release-process:chunk:3",
+        "document:data-retention:chunk:1",
+        "document:incident-process:chunk:1",
+        "document:supplier-policy:chunk:2",
+        "document:security-policy:chunk:3",
+        "document:security-policy:chunk:1"
+      ],
+      "results": {
+        "hybrid": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 0.002,
+          "order": [
+            "document:service-slo:chunk:1",
+            "document:service-slo:chunk:3",
+            "document:release-process:chunk:1",
+            "document:customer-escalation:chunk:1",
+            "document:data-retention:chunk:3"
+          ]
+        },
+        "rule": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 0.46,
+          "order": [
+            "document:service-slo:chunk:1",
+            "document:release-process:chunk:1",
+            "document:release-process:chunk:3",
+            "document:service-slo:chunk:3",
+            "document:data-retention:chunk:3"
+          ]
+        },
+        "local_cross_encoder": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 1267.874,
+          "order": [
+            "document:service-slo:chunk:1",
+            "document:release-process:chunk:3",
+            "document:project-governance:chunk:2",
+            "document:release-process:chunk:1",
+            "document:supplier-policy:chunk:2"
+          ]
+        }
+      }
+    },
+    {
+      "id": "slo-capacity",
+      "retrieval_ms": 32.373,
+      "pool": [
+        "document:service-slo:chunk:2",
+        "document:supplier-policy:chunk:3",
+        "document:expense-policy:chunk:1",
+        "document:incident-process:chunk:1",
+        "document:incident-process:chunk:2",
+        "document:project-governance:chunk:2",
+        "document:data-retention:chunk:3",
+        "document:service-slo:chunk:1",
+        "document:project-governance:chunk:1",
+        "document:release-process:chunk:3",
+        "document:customer-escalation:chunk:1",
+        "document:release-process:chunk:1",
+        "document:security-policy:chunk:1",
+        "document:expense-policy:chunk:3",
+        "document:customer-escalation:chunk:3"
+      ],
+      "results": {
+        "hybrid": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 0.002,
+          "order": [
+            "document:service-slo:chunk:2",
+            "document:supplier-policy:chunk:3",
+            "document:expense-policy:chunk:1",
+            "document:incident-process:chunk:1",
+            "document:incident-process:chunk:2"
+          ]
+        },
+        "rule": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 0.546,
+          "order": [
+            "document:service-slo:chunk:2",
+            "document:project-governance:chunk:2",
+            "document:service-slo:chunk:1",
+            "document:project-governance:chunk:1",
+            "document:supplier-policy:chunk:3"
+          ]
+        },
+        "local_cross_encoder": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 1389.032,
+          "order": [
+            "document:service-slo:chunk:2",
+            "document:supplier-policy:chunk:3",
+            "document:project-governance:chunk:2",
+            "document:release-process:chunk:3",
+            "document:incident-process:chunk:2"
+          ]
+        }
+      }
+    },
+    {
+      "id": "project-yellow",
+      "retrieval_ms": 35.157,
+      "pool": [
+        "document:project-governance:chunk:1",
+        "document:service-slo:chunk:1",
+        "document:remote-work:chunk:1",
+        "document:security-policy:chunk:3",
+        "document:service-slo:chunk:3",
+        "document:project-governance:chunk:0",
+        "document:data-retention:chunk:1",
+        "document:incident-process:chunk:2",
+        "document:service-slo:chunk:2",
+        "document:incident-process:chunk:1",
+        "document:expense-policy:chunk:1",
+        "document:project-governance:chunk:2",
+        "document:expense-policy:chunk:2",
+        "document:data-retention:chunk:3",
+        "document:incident-process:chunk:3"
+      ],
+      "results": {
+        "hybrid": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 0.002,
+          "order": [
+            "document:project-governance:chunk:1",
+            "document:service-slo:chunk:1",
+            "document:remote-work:chunk:1",
+            "document:security-policy:chunk:3",
+            "document:service-slo:chunk:3"
+          ]
+        },
+        "rule": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 0.531,
+          "order": [
+            "document:project-governance:chunk:1",
+            "document:project-governance:chunk:0",
+            "document:service-slo:chunk:1",
+            "document:project-governance:chunk:2",
+            "document:service-slo:chunk:3"
+          ]
+        },
+        "local_cross_encoder": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 1330.963,
+          "order": [
+            "document:project-governance:chunk:1",
+            "document:incident-process:chunk:3",
+            "document:project-governance:chunk:2",
+            "document:data-retention:chunk:3",
+            "document:security-policy:chunk:3"
+          ]
+        }
+      }
+    },
+    {
+      "id": "project-red",
+      "retrieval_ms": 36.956,
+      "pool": [
+        "document:project-governance:chunk:2",
+        "document:project-governance:chunk:0",
+        "document:project-governance:chunk:1",
+        "document:service-slo:chunk:1",
+        "document:service-slo:chunk:2",
+        "document:customer-escalation:chunk:1",
+        "document:incident-process:chunk:2",
+        "document:incident-process:chunk:1",
+        "document:customer-escalation:chunk:3",
+        "document:customer-escalation:chunk:0",
+        "document:expense-policy:chunk:3",
+        "document:expense-policy:chunk:1",
+        "document:data-retention:chunk:3",
+        "document:project-governance:chunk:3",
+        "document:supplier-policy:chunk:2"
+      ],
+      "results": {
+        "hybrid": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 0.002,
+          "order": [
+            "document:project-governance:chunk:2",
+            "document:project-governance:chunk:0",
+            "document:project-governance:chunk:1",
+            "document:service-slo:chunk:1",
+            "document:service-slo:chunk:2"
+          ]
+        },
+        "rule": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 0.613,
+          "order": [
+            "document:project-governance:chunk:2",
+            "document:project-governance:chunk:1",
+            "document:project-governance:chunk:0",
+            "document:project-governance:chunk:3",
+            "document:service-slo:chunk:1"
+          ]
+        },
+        "local_cross_encoder": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 1245.699,
+          "order": [
+            "document:project-governance:chunk:2",
+            "document:project-governance:chunk:3",
+            "document:project-governance:chunk:1",
+            "document:service-slo:chunk:1",
+            "document:supplier-policy:chunk:2"
+          ]
+        }
+      }
+    },
+    {
+      "id": "project-review",
+      "retrieval_ms": 34.738,
+      "pool": [
+        "document:project-governance:chunk:3",
+        "document:incident-process:chunk:3",
+        "document:project-governance:chunk:1",
+        "document:remote-work:chunk:3",
+        "document:expense-policy:chunk:3",
+        "document:customer-escalation:chunk:3",
+        "document:data-retention:chunk:1",
+        "document:supplier-policy:chunk:3",
+        "document:expense-policy:chunk:1",
+        "document:onboarding:chunk:3",
+        "document:project-governance:chunk:2",
+        "document:onboarding:chunk:2",
+        "document:release-process:chunk:2",
+        "document:incident-process:chunk:2",
+        "document:customer-escalation:chunk:1"
+      ],
+      "results": {
+        "hybrid": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 0.003,
+          "order": [
+            "document:project-governance:chunk:3",
+            "document:incident-process:chunk:3",
+            "document:project-governance:chunk:1",
+            "document:remote-work:chunk:3",
+            "document:expense-policy:chunk:3"
+          ]
+        },
+        "rule": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 0.495,
+          "order": [
+            "document:project-governance:chunk:3",
+            "document:project-governance:chunk:1",
+            "document:project-governance:chunk:2",
+            "document:incident-process:chunk:3",
+            "document:customer-escalation:chunk:3"
+          ]
+        },
+        "local_cross_encoder": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 1214.352,
+          "order": [
+            "document:project-governance:chunk:3",
+            "document:incident-process:chunk:3",
+            "document:project-governance:chunk:1",
+            "document:supplier-policy:chunk:3",
+            "document:data-retention:chunk:1"
+          ]
+        }
+      }
+    },
+    {
+      "id": "remote-days",
+      "retrieval_ms": 34.242,
+      "pool": [
+        "document:remote-work:chunk:1",
+        "document:leave-policy:chunk:3",
+        "document:onboarding:chunk:1",
+        "document:expense-policy:chunk:1",
+        "document:leave-policy:chunk:2",
+        "document:incident-process:chunk:3",
+        "document:project-governance:chunk:1",
+        "document:data-retention:chunk:1",
+        "document:expense-policy:chunk:2",
+        "document:expense-policy:chunk:3",
+        "document:leave-policy:chunk:1",
+        "document:security-policy:chunk:1",
+        "document:remote-work:chunk:0",
+        "document:customer-escalation:chunk:2",
+        "document:data-retention:chunk:3"
+      ],
+      "results": {
+        "hybrid": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 0.004,
+          "order": [
+            "document:remote-work:chunk:1",
+            "document:leave-policy:chunk:3",
+            "document:onboarding:chunk:1",
+            "document:expense-policy:chunk:1",
+            "document:leave-policy:chunk:2"
+          ]
+        },
+        "rule": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 0.323,
+          "order": [
+            "document:remote-work:chunk:1",
+            "document:remote-work:chunk:0",
+            "document:leave-policy:chunk:3",
+            "document:onboarding:chunk:1",
+            "document:expense-policy:chunk:1"
+          ]
+        },
+        "local_cross_encoder": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 1268.21,
+          "order": [
+            "document:remote-work:chunk:1",
+            "document:leave-policy:chunk:3",
+            "document:onboarding:chunk:1",
+            "document:leave-policy:chunk:2",
+            "document:remote-work:chunk:0"
+          ]
+        }
+      }
+    },
+    {
+      "id": "remote-lost-device",
+      "retrieval_ms": 33.742,
+      "pool": [
+        "document:remote-work:chunk:2",
+        "document:security-policy:chunk:3",
+        "document:incident-process:chunk:2",
+        "document:expense-policy:chunk:1",
+        "document:remote-work:chunk:1",
+        "document:security-policy:chunk:1",
+        "document:project-governance:chunk:1",
+        "document:incident-process:chunk:3",
+        "document:remote-work:chunk:3",
+        "document:incident-process:chunk:0",
+        "document:data-retention:chunk:3",
+        "document:service-slo:chunk:2",
+        "document:customer-escalation:chunk:0",
+        "document:expense-policy:chunk:0",
+        "document:release-process:chunk:2"
+      ],
+      "results": {
+        "hybrid": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 0.001,
+          "order": [
+            "document:remote-work:chunk:2",
+            "document:security-policy:chunk:3",
+            "document:incident-process:chunk:2",
+            "document:expense-policy:chunk:1",
+            "document:remote-work:chunk:1"
+          ]
+        },
+        "rule": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 0.385,
+          "order": [
+            "document:remote-work:chunk:2",
+            "document:expense-policy:chunk:1",
+            "document:incident-process:chunk:2",
+            "document:remote-work:chunk:1",
+            "document:incident-process:chunk:0"
+          ]
+        },
+        "local_cross_encoder": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 1209.681,
+          "order": [
+            "document:remote-work:chunk:2",
+            "document:security-policy:chunk:3",
+            "document:remote-work:chunk:3",
+            "document:incident-process:chunk:2",
+            "document:incident-process:chunk:3"
+          ]
+        }
+      }
+    },
+    {
+      "id": "remote-confidential",
+      "retrieval_ms": 24.996,
+      "pool": [
+        "document:customer-escalation:chunk:0",
+        "document:security-policy:chunk:2",
+        "document:data-retention:chunk:3",
+        "document:remote-work:chunk:2",
+        "document:data-retention:chunk:0",
+        "document:customer-escalation:chunk:1",
+        "document:data-retention:chunk:2",
+        "document:security-policy:chunk:1",
+        "document:onboarding:chunk:2",
+        "document:supplier-policy:chunk:1",
+        "document:customer-escalation:chunk:2",
+        "document:security-policy:chunk:0",
+        "document:incident-process:chunk:1",
+        "document:data-retention:chunk:1",
+        "document:customer-escalation:chunk:3"
+      ],
+      "results": {
+        "hybrid": {
+          "top1": false,
+          "recall": 1.0,
+          "rr": 0.5,
+          "ms": 0.001,
+          "order": [
+            "document:customer-escalation:chunk:0",
+            "document:security-policy:chunk:2",
+            "document:data-retention:chunk:3",
+            "document:remote-work:chunk:2",
+            "document:data-retention:chunk:0"
+          ]
+        },
+        "rule": {
+          "top1": false,
+          "recall": 0.0,
+          "rr": 0.0,
+          "ms": 0.326,
+          "order": [
+            "document:customer-escalation:chunk:0",
+            "document:customer-escalation:chunk:1",
+            "document:customer-escalation:chunk:2",
+            "document:data-retention:chunk:3",
+            "document:customer-escalation:chunk:3"
+          ]
+        },
+        "local_cross_encoder": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 961.541,
+          "order": [
+            "document:security-policy:chunk:2",
+            "document:remote-work:chunk:2",
+            "document:data-retention:chunk:2",
+            "document:customer-escalation:chunk:3",
+            "document:data-retention:chunk:0"
+          ]
+        }
+      }
+    },
+    {
+      "id": "retention-default",
+      "retrieval_ms": 33.132,
+      "pool": [
+        "document:data-retention:chunk:1",
+        "document:customer-escalation:chunk:1",
+        "document:data-retention:chunk:0",
+        "document:data-retention:chunk:2",
+        "document:supplier-policy:chunk:3",
+        "document:release-process:chunk:1",
+        "document:data-retention:chunk:3",
+        "document:customer-escalation:chunk:3",
+        "document:supplier-policy:chunk:1",
+        "document:customer-escalation:chunk:0",
+        "document:security-policy:chunk:1",
+        "document:onboarding:chunk:1",
+        "document:security-policy:chunk:2",
+        "document:remote-work:chunk:1",
+        "document:customer-escalation:chunk:2"
+      ],
+      "results": {
+        "hybrid": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 0.002,
+          "order": [
+            "document:data-retention:chunk:1",
+            "document:customer-escalation:chunk:1",
+            "document:data-retention:chunk:0",
+            "document:data-retention:chunk:2",
+            "document:supplier-policy:chunk:3"
+          ]
+        },
+        "rule": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 0.566,
+          "order": [
+            "document:data-retention:chunk:1",
+            "document:data-retention:chunk:2",
+            "document:data-retention:chunk:0",
+            "document:data-retention:chunk:3",
+            "document:customer-escalation:chunk:1"
+          ]
+        },
+        "local_cross_encoder": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 928.538,
+          "order": [
+            "document:data-retention:chunk:1",
+            "document:data-retention:chunk:3",
+            "document:customer-escalation:chunk:1",
+            "document:supplier-policy:chunk:3",
+            "document:data-retention:chunk:2"
+          ]
+        }
+      }
+    },
+    {
+      "id": "retention-backup",
+      "retrieval_ms": 27.22,
+      "pool": [
+        "document:data-retention:chunk:3",
+        "document:data-retention:chunk:0",
+        "document:data-retention:chunk:2",
+        "document:data-retention:chunk:1",
+        "document:customer-escalation:chunk:1",
+        "document:release-process:chunk:1",
+        "document:security-policy:chunk:2",
+        "document:customer-escalation:chunk:3",
+        "document:incident-process:chunk:1",
+        "document:customer-escalation:chunk:0",
+        "document:supplier-policy:chunk:1",
+        "document:remote-work:chunk:2",
+        "document:customer-escalation:chunk:2",
+        "document:security-policy:chunk:3",
+        "document:onboarding:chunk:2"
+      ],
+      "results": {
+        "hybrid": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 0.002,
+          "order": [
+            "document:data-retention:chunk:3",
+            "document:data-retention:chunk:0",
+            "document:data-retention:chunk:2",
+            "document:data-retention:chunk:1",
+            "document:customer-escalation:chunk:1"
+          ]
+        },
+        "rule": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 0.53,
+          "order": [
+            "document:data-retention:chunk:3",
+            "document:data-retention:chunk:2",
+            "document:data-retention:chunk:0",
+            "document:data-retention:chunk:1",
+            "document:customer-escalation:chunk:1"
+          ]
+        },
+        "local_cross_encoder": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 873.846,
+          "order": [
+            "document:data-retention:chunk:3",
+            "document:data-retention:chunk:2",
+            "document:data-retention:chunk:1",
+            "document:security-policy:chunk:3",
+            "document:data-retention:chunk:0"
+          ]
+        }
+      }
+    },
+    {
+      "id": "onboarding-request",
+      "retrieval_ms": 31.088,
+      "pool": [
+        "document:onboarding:chunk:1",
+        "document:onboarding:chunk:2",
+        "document:onboarding:chunk:0",
+        "document:security-policy:chunk:1",
+        "document:remote-work:chunk:3",
+        "document:expense-policy:chunk:1",
+        "document:remote-work:chunk:1",
+        "document:data-retention:chunk:3",
+        "document:leave-policy:chunk:3",
+        "document:onboarding:chunk:3",
+        "document:leave-policy:chunk:1",
+        "document:data-retention:chunk:1",
+        "document:supplier-policy:chunk:1",
+        "document:remote-work:chunk:2",
+        "document:incident-process:chunk:2"
+      ],
+      "results": {
+        "hybrid": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 0.002,
+          "order": [
+            "document:onboarding:chunk:1",
+            "document:onboarding:chunk:2",
+            "document:onboarding:chunk:0",
+            "document:security-policy:chunk:1",
+            "document:remote-work:chunk:3"
+          ]
+        },
+        "rule": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 0.552,
+          "order": [
+            "document:onboarding:chunk:1",
+            "document:onboarding:chunk:2",
+            "document:onboarding:chunk:0",
+            "document:onboarding:chunk:3",
+            "document:remote-work:chunk:3"
+          ]
+        },
+        "local_cross_encoder": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 1224.833,
+          "order": [
+            "document:onboarding:chunk:1",
+            "document:onboarding:chunk:2",
+            "document:remote-work:chunk:1",
+            "document:onboarding:chunk:3",
+            "document:leave-policy:chunk:3"
+          ]
+        }
+      }
+    },
+    {
+      "id": "onboarding-production",
+      "retrieval_ms": 36.941,
+      "pool": [
+        "document:onboarding:chunk:1",
+        "document:onboarding:chunk:2",
+        "document:expense-policy:chunk:1",
+        "document:security-policy:chunk:1",
+        "document:onboarding:chunk:3",
+        "document:leave-policy:chunk:3",
+        "document:onboarding:chunk:0",
+        "document:remote-work:chunk:3",
+        "document:supplier-policy:chunk:1",
+        "document:expense-policy:chunk:3",
+        "document:release-process:chunk:1",
+        "document:data-retention:chunk:1",
+        "document:supplier-policy:chunk:2",
+        "document:supplier-policy:chunk:3",
+        "document:data-retention:chunk:3"
+      ],
+      "results": {
+        "hybrid": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 0.001,
+          "order": [
+            "document:onboarding:chunk:1",
+            "document:onboarding:chunk:2",
+            "document:expense-policy:chunk:1",
+            "document:security-policy:chunk:1",
+            "document:onboarding:chunk:3"
+          ]
+        },
+        "rule": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 0.41,
+          "order": [
+            "document:onboarding:chunk:1",
+            "document:onboarding:chunk:2",
+            "document:onboarding:chunk:3",
+            "document:onboarding:chunk:0",
+            "document:leave-policy:chunk:3"
+          ]
+        },
+        "local_cross_encoder": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 1302.268,
+          "order": [
+            "document:onboarding:chunk:1",
+            "document:onboarding:chunk:2",
+            "document:onboarding:chunk:3",
+            "document:security-policy:chunk:1",
+            "document:release-process:chunk:1"
+          ]
+        }
+      }
+    },
+    {
+      "id": "multi-hop-incident-customer",
+      "retrieval_ms": 32.788,
+      "pool": [
+        "document:incident-process:chunk:2",
+        "document:customer-escalation:chunk:1",
+        "document:customer-escalation:chunk:2",
+        "document:incident-process:chunk:1",
+        "document:data-retention:chunk:1",
+        "document:incident-process:chunk:3",
+        "document:release-process:chunk:2",
+        "document:security-policy:chunk:1",
+        "document:expense-policy:chunk:1",
+        "document:onboarding:chunk:2",
+        "document:customer-escalation:chunk:3",
+        "document:customer-escalation:chunk:0",
+        "document:service-slo:chunk:2",
+        "document:security-policy:chunk:2",
+        "document:service-slo:chunk:1"
+      ],
+      "results": {
+        "hybrid": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 0.002,
+          "order": [
+            "document:incident-process:chunk:2",
+            "document:customer-escalation:chunk:1",
+            "document:customer-escalation:chunk:2",
+            "document:incident-process:chunk:1",
+            "document:data-retention:chunk:1"
+          ]
+        },
+        "rule": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 0.494,
+          "order": [
+            "document:customer-escalation:chunk:2",
+            "document:customer-escalation:chunk:1",
+            "document:customer-escalation:chunk:3",
+            "document:customer-escalation:chunk:0",
+            "document:incident-process:chunk:2"
+          ]
+        },
+        "local_cross_encoder": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 1647.875,
+          "order": [
+            "document:customer-escalation:chunk:2",
+            "document:incident-process:chunk:2",
+            "document:incident-process:chunk:3",
+            "document:customer-escalation:chunk:3",
+            "document:customer-escalation:chunk:1"
+          ]
+        }
+      }
+    },
+    {
+      "id": "multi-hop-security-data",
+      "retrieval_ms": 38.465,
+      "pool": [
+        "document:security-policy:chunk:3",
+        "document:remote-work:chunk:2",
+        "document:security-policy:chunk:1",
+        "document:security-policy:chunk:2",
+        "document:incident-process:chunk:2",
+        "document:customer-escalation:chunk:1",
+        "document:onboarding:chunk:2",
+        "document:service-slo:chunk:1",
+        "document:expense-policy:chunk:1",
+        "document:project-governance:chunk:1",
+        "document:service-slo:chunk:3",
+        "document:data-retention:chunk:3",
+        "document:remote-work:chunk:3",
+        "document:release-process:chunk:2",
+        "document:data-retention:chunk:2"
+      ],
+      "results": {
+        "hybrid": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 0.001,
+          "order": [
+            "document:security-policy:chunk:3",
+            "document:remote-work:chunk:2",
+            "document:security-policy:chunk:1",
+            "document:security-policy:chunk:2",
+            "document:incident-process:chunk:2"
+          ]
+        },
+        "rule": {
+          "top1": false,
+          "recall": 1.0,
+          "rr": 0.5,
+          "ms": 0.451,
+          "order": [
+            "document:customer-escalation:chunk:1",
+            "document:security-policy:chunk:3",
+            "document:remote-work:chunk:2",
+            "document:release-process:chunk:2",
+            "document:service-slo:chunk:1"
+          ]
+        },
+        "local_cross_encoder": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 1578.066,
+          "order": [
+            "document:security-policy:chunk:3",
+            "document:security-policy:chunk:2",
+            "document:remote-work:chunk:2",
+            "document:remote-work:chunk:3",
+            "document:onboarding:chunk:2"
+          ]
+        }
+      }
+    },
+    {
+      "id": "multi-hop-release-incident",
+      "retrieval_ms": 42.738,
+      "pool": [
+        "document:release-process:chunk:2",
+        "document:incident-process:chunk:2",
+        "document:incident-process:chunk:1",
+        "document:service-slo:chunk:1",
+        "document:release-process:chunk:1",
+        "document:security-policy:chunk:3",
+        "document:data-retention:chunk:3",
+        "document:security-policy:chunk:1",
+        "document:remote-work:chunk:3",
+        "document:onboarding:chunk:2",
+        "document:incident-process:chunk:3",
+        "document:customer-escalation:chunk:1",
+        "document:release-process:chunk:0",
+        "document:expense-policy:chunk:1",
+        "document:customer-escalation:chunk:2"
+      ],
+      "results": {
+        "hybrid": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 0.002,
+          "order": [
+            "document:release-process:chunk:2",
+            "document:incident-process:chunk:2",
+            "document:incident-process:chunk:1",
+            "document:service-slo:chunk:1",
+            "document:release-process:chunk:1"
+          ]
+        },
+        "rule": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 0.468,
+          "order": [
+            "document:release-process:chunk:2",
+            "document:release-process:chunk:1",
+            "document:incident-process:chunk:2",
+            "document:release-process:chunk:0",
+            "document:incident-process:chunk:1"
+          ]
+        },
+        "local_cross_encoder": {
+          "top1": true,
+          "recall": 1.0,
+          "rr": 1.0,
+          "ms": 1536.472,
+          "order": [
+            "document:release-process:chunk:2",
+            "document:incident-process:chunk:2",
+            "document:incident-process:chunk:3",
+            "document:incident-process:chunk:1",
+            "document:service-slo:chunk:1"
+          ]
+        }
+      }
+    }
+  ]
+}

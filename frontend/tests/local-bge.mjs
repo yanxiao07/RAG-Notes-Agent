@@ -145,6 +145,49 @@ try {
     await page.locator("[name=embeddingModel]").inputValue(),
     "bge-small-zh-v1.5",
   );
+  if (process.env.TEST_LOCAL_RERANKER === "1") {
+    await page
+      .locator("[name=rerankerProvider]")
+      .selectOption("local_cross_encoder");
+    await page.locator("[name=useReranker]").check();
+    await button("测试 Reranker 连通性").click();
+    await page
+      .getByText(/本地 CrossEncoder 推理成功/)
+      .waitFor({ timeout: 30000 });
+    await page.getByTitle("保存模型配置").click();
+    await page.getByText("模型配置已安全保存。").waitFor();
+    await open();
+    assert.equal(
+      await page.locator("[name=rerankerProvider]").inputValue(),
+      "local_cross_encoder",
+    );
+    assert(await page.locator("[name=useReranker]").isChecked());
+    // 前一步已从 hashing 切到 BGE，先重建隔离测试库的向量。
+    const rebuilt = await page.request.post(
+      apiRoot + "/knowledge-bases/" + id + "/embeddings/rebuild",
+    );
+    assert(rebuilt.ok());
+    const extra = await page.request.post(
+      apiRoot + "/knowledge-bases/" + id + "/notes",
+      { data: { title: "期末时间", content: "期末考试日期为七月一日。" } },
+    );
+    assert.equal(extra.status(), 201);
+    await button("检索实验室").click();
+    await page.getByLabel("检索知识库", { exact: true }).fill("期末考试日期");
+
+    const search = page.waitForResponse(
+      (r) => r.url().endsWith("/retrieval/search"),
+      { timeout: 20000 },
+    );
+    await button("检索证据").click();
+    const response = await search;
+    const payload = await response.json();
+    assert.equal(response.status(), 200);
+    assert.equal(payload.reranker, "local_cross_encoder");
+    assert.equal(payload.rerankerFallback, false);
+    await page.getByText(/本地精排 · BGE/).waitFor({ timeout: 20000 });
+    console.log("CrossEncoder real inference + persistence + search OK");
+  }
   assert.deepEqual(errors, []);
   console.log("Local BGE real API + browser OK");
 } finally {

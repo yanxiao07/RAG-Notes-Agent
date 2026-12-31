@@ -15,6 +15,7 @@ from app.core.config import Settings
 from app.core.logging import get_logger
 from app.core.model_resilience import call_with_model_resilience
 from app.rag.cache import CacheBackend, stable_cache_key
+from app.rag.local_reranker import LocalCrossEncoder
 from app.rag.retrieval import Evidence, tokenize
 
 logger = get_logger(__name__)
@@ -114,8 +115,12 @@ class CachedReranker:
         cache_key = stable_cache_key(
             "rerank",
             self.name,
-            query.strip().lower(),
-            *(f"{item.locator}:{item.content}" for item in effective_candidates),
+            str(limit),
+            query,
+            *(
+                f"{item.locator}:{item.score}:{item.title}:{item.content}"
+                for item in effective_candidates
+            ),
         )
         if self._cache is not None:
             cached = self._cache.get_json(cache_key)
@@ -139,7 +144,7 @@ class CachedReranker:
                 query=query, candidates=effective_candidates, limit=limit
             )
             self.used_fallback = True
-        if self._cache is not None:
+        if self._cache is not None and not self.used_fallback:
             self._cache.set_json(
                 cache_key,
                 [{"locator": item.locator, "score": item.score} for item in ranked],
@@ -166,9 +171,12 @@ class CachedReranker:
 
 
 def build_reranker(settings: Settings, *, cache: CacheBackend | None) -> CachedReranker:
-    if settings.reranker_provider == DashScopeCompatibleReranker.name:
+    primary: Reranker
+    if settings.reranker_provider == LocalCrossEncoder.name:
+        primary = LocalCrossEncoder(settings.local_reranker_dir)
+    elif settings.reranker_provider == DashScopeCompatibleReranker.name:
         try:
-            primary: Reranker = DashScopeCompatibleReranker(settings)
+            primary = DashScopeCompatibleReranker(settings)
         except ValueError:
             primary = RuleReranker()
     else:
