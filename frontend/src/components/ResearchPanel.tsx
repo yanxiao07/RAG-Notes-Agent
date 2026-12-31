@@ -1,3 +1,4 @@
+import { Experiment } from "./Experiment";
 import type { FormEvent } from "react";
 import {
   Bot,
@@ -266,6 +267,7 @@ export function ResearchPanel({
           <RetrievalGovernanceSummary diagnostics={retrievalDiagnostics} />
         )}
       </details>
+      <Experiment />
       <AgentRuntimeTimeline events={runtimeEvents} run={runtimeRun} />
       <div className="result-toolbar">
         <div>
