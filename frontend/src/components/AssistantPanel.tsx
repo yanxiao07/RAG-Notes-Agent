@@ -1,3 +1,4 @@
+import { Notebook } from "./Notebook";
 import { ChatPicker } from "./ChatPicker";
 import { api } from "../api";
 import { StudyAssistant } from "./StudyAssistant";
@@ -30,6 +31,7 @@ function focusQuote(citation: Citation, claim: string) {
 }
 
 type AssistantPanelProps = {
+  onNotesChanged: () => void;
   libraryId: string;
   answerTraces: Record<string, AnswerTrace[]>;
   feedbackByMessage: Record<string, AnswerFeedback>;
@@ -53,6 +55,7 @@ type AssistantPanelProps = {
 };
 
 export function AssistantPanel({
+  onNotesChanged,
   libraryId,
   answerTraces,
   feedbackByMessage,
@@ -190,6 +193,7 @@ export function AssistantPanel({
                   ? "chat-message user"
                   : "chat-message assistant"
               }
+              id={"turn-" + message.id}
               key={message.id}
             >
               <div className="byline">
@@ -467,6 +471,18 @@ export function AssistantPanel({
               )}
             </article>
           ))}
+          {!isAnswering &&
+            selectedConversationId &&
+            messages.some(
+              (m) => m.role === "assistant" && m.state === "completed",
+            ) && (
+              <Notebook
+                key={selectedConversationId}
+                cid={selectedConversationId}
+                library={libraryId}
+                onSaved={onNotesChanged}
+              />
+            )}
         </div>
       )}
       {!disabled && (

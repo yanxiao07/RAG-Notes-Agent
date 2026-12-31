@@ -1,0 +1,290 @@
+.stream .make-note,
+.notebook button:not(.icon-button),
+.note-tools h3,
+.note-kicker {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-size: 13px;
+}
+.stream .make-note,
+.notebook button:not(.icon-button) {
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  padding: 8px 11px;
+  color: #475e56;
+  font-weight: 550;
+  cursor: pointer;
+}
+.stream .make-note {
+  background: #f4faf7;
+  border-color: #d8e9df;
+  color: #136653;
+  margin: 0 0 22px;
+}
+dialog .modal.notebook {
+  width: min(980px, 100%);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  max-height: 94dvh;
+}
+.notegrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 268px;
+  height: min(680px, 72dvh);
+  min-height: 0;
+}
+.notepaper {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.notepaper nav {
+  display: flex;
+  gap: 4px;
+  margin: 14px 5% 0;
+}
+.notebook button:not(.icon-button):is([aria-pressed="true"], :hover),
+.stream .make-note:hover {
+  background: #e3f2eb;
+  color: #0b634e;
+}
+.notebook button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.noteleaf,
+.note-tools {
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #cbdcd5 transparent;
+  overflow-wrap: anywhere;
+  line-height: 1.75;
+  font-size: 14px;
+}
+.noteleaf {
+  padding: 26px 7% 36px;
+  flex: 1;
+  color: #29443b;
+}
+.note-kicker,
+.recall-slip small {
+  color: #26755e;
+  font-weight: 600;
+}
+.noteleaf > h2,
+.noteleaf input {
+  font-size: clamp(21px, 2vw, 29px);
+  font-family: Georgia, "Songti SC", "SimSun", serif;
+  line-height: 1.45;
+  margin: 10px 0 18px;
+  font-weight: 700;
+  color: #142d25;
+}
+.noteleaf div h2 {
+  font-size: 18px;
+  margin-top: 22px;
+  padding-top: 14px;
+  border-top: 1px solid #e5ebe7;
+}
+.noteleaf h3 {
+  font-size: 16px;
+  line-height: 1.65;
+  margin: 18px 0 8px;
+}
+.noteleaf blockquote {
+  margin: 12px 0;
+  border-left: 3px solid #84b8a1;
+  background: #f4f9f5;
+  padding: 8px 14px;
+  color: #47665a;
+}
+.noteleaf blockquote p {
+  margin: 0;
+}
+.noteleaf em {
+  font-style: normal;
+  color: #855616;
+  font-size: 12px;
+  background: #fff6e4;
+  border-radius: 4px;
+  padding: 3px 5px;
+}
+.noteleaf textarea,
+.noteleaf input {
+  width: 100%;
+  border: 1px solid #d3e1da;
+  border-radius: 10px;
+  padding: 12px;
+}
+.noteleaf textarea {
+  height: calc(100% - 100px);
+  min-height: 180px;
+  font: 14px/1.8 monospace;
+  resize: vertical;
+}
+.note-tools {
+  background: #f7f9f7;
+  padding: 22px;
+  border-left: 1px solid #e4ebe6;
+}
+.note-tools fieldset {
+  border: 0;
+  padding: 0 0 20px;
+  margin: 0 0 16px;
+  min-width: 0;
+  border-bottom: 1px solid #dae5df;
+}
+.note-tools legend,
+.note-tools h3 {
+  font-size: 14px;
+  font-weight: 650;
+  margin: 0 0 10px;
+}
+.note-tools fieldset div {
+  display: flex;
+  gap: 3px;
+  background: white;
+  border: 1px solid #dce7e0;
+  border-radius: 10px;
+  padding: 3px;
+}
+.note-tools fieldset div button {
+  flex: 1;
+  white-space: nowrap;
+}
+.note-tools label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 11px;
+}
+.note-tools input {
+  accent-color: #126851;
+  width: 16px;
+  height: 16px;
+}
+.note-tools p,
+.notebook footer span,
+.note-tools small {
+  font-size: 12px;
+  color: #536b62;
+  line-height: 1.6;
+}
+.note-tools button.regenerate:not(.icon-button) {
+  width: 100%;
+  border-color: #cfdfd7;
+  background: white;
+}
+.note-tools ol {
+  padding: 0;
+  margin: 4px 0 0;
+  list-style: none;
+}
+.note-tools li {
+  position: relative;
+  padding: 0 0 15px 17px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.note-tools li:before {
+  content: "";
+  position: absolute;
+  top: 7px;
+  left: 0;
+  width: 7px;
+  height: 7px;
+  background: #33846a;
+  border-radius: 50%;
+}
+.notebook footer {
+  display: flex;
+  align-items: center;
+  padding: 12px 18px;
+  border-top: 1px solid #e5ebe7;
+  gap: 10px;
+}
+.notebook footer span {
+  margin-left: auto;
+  overflow-wrap: anywhere;
+}
+.notebook footer button.publish:not(.icon-button) {
+  background: #126851;
+  color: white;
+  padding-inline: 17px;
+}
+.recall-slip {
+  border: 1px solid #dfe9e3;
+  border-radius: 14px;
+  padding: 20px;
+  margin-top: 15px;
+}
+.recall-slip summary {
+  cursor: pointer;
+  color: #136653;
+}
+@media (max-width: 800px) {
+  .notegrid {
+    display: block;
+    overflow: auto;
+  }
+  .notepaper {
+    min-height: 55dvh;
+  }
+  .noteleaf {
+    padding: 20px;
+  }
+  .note-tools {
+    padding: 16px;
+  }
+  .notepaper nav {
+    margin: 12px 8px 0;
+  }
+  .notebook nav button:not(.icon-button) {
+    padding: 8px 4px;
+    gap: 3px;
+    flex: 1;
+    white-space: nowrap;
+  }
+  .notebook footer {
+    padding: 8px;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 3px;
+  }
+  .notebook footer span {
+    order: -1;
+    width: 100%;
+    text-align: center;
+  }
+}
+@media (max-width: 390px) {
+  .notebook nav svg {
+    display: none;
+  }
+}
+
+.noteleaf .markdown-content table {
+  border: 0;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.noteleaf .markdown-content :is(th, td) {
+  border: 0;
+  border-bottom: 1px solid #e4ece8;
+  padding: 6px 10px;
+  text-align: right;
+}
+.noteleaf .markdown-content th {
+  background: #edf6f1;
+  color: #25634e;
+}
+.noteleaf .markdown-content :is(th, td):first-child {
+  text-align: left;
+}
+.noteleaf .markdown-content li:has(input[type="checkbox"]) {
+  list-style: none;
+}

@@ -174,6 +174,35 @@ try {
     /刚才的计划/,
   );
   console.log("Live study tools + replay OK");
+  await button("整理成笔记").click({ timeout: 4000 });
+  const book = page.getByRole("dialog", { name: "对话笔记" });
+  await book.getByText("闭卷回忆", { exact: true }).waitFor();
+  assert.equal(await book.locator("tbody tr").count(), 5);
+  assert(!(await book.innerText()).includes("ui-json"));
+  for (const width of [320, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    assert(
+      await book.evaluate(
+        (el) =>
+          el.scrollWidth <= el.clientWidth &&
+          el.querySelector(".notepaper").scrollWidth <=
+            el.querySelector(".notepaper").clientWidth + 1,
+      ),
+    );
+    if (process.env.PREVIEW)
+      await page.screenshot({
+        path: process.env.PREVIEW + "/notebook-" + width + ".png",
+      });
+  }
+  await button("回忆卡").click();
+  await book.getByText("展开原回答摘录").first().click();
+  await button("编辑正文").click();
+  await book.getByLabel("笔记标题").fill("本次复习");
+  await button("提交提议").click();
+  await button("批准入库").click();
+  await book.getByText("已写入资料与笔记").waitFor();
+  await page.keyboard.press("Escape");
+  console.log("Notebook review + save OK");
   for (const [title, content] of [
     ["近邻分类", "KNN的原理是根据最近的邻居投票确定类别。KNN适合小规模数据。"],
     ["支持向量机", "SVM的原理是寻找最大间隔的分类超平面。"],

@@ -1689,6 +1689,7 @@ export function App() {
           <div className="workspace-canvas">
             {activeTab === "assistant" ? (
               <AssistantPanel
+                onNotesChanged={() => void loadNotes(selectedId!)}
                 libraryId={selectedId ?? ""}
                 key={selectedId + "-" + draftKey}
                 onUpload={handleUpload}

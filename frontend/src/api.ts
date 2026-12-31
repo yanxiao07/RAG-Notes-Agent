@@ -986,6 +986,27 @@ export const api = {
       method: "PUT",
       body: JSON.stringify(payload),
     }),
+  studyNote: (
+    id: string,
+    lastOnly: boolean,
+    useModel: boolean,
+    findSources: boolean,
+  ) =>
+    request<{
+      title: string;
+      content: string;
+      cards: {
+        question: string;
+        answer: string;
+        source: string;
+        messageId: string;
+      }[];
+      trace: string[];
+      usage: { calls: number; reported: number; totalTokens: number };
+    }>("/api/v1/conversations/" + id + "/study-note", {
+      method: "POST",
+      body: JSON.stringify({ lastOnly, useModel, findSources }),
+    }),
   createProposal: (
     knowledgeBaseId: string,
     title: string,
