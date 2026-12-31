@@ -263,3 +263,15 @@ def test_tutor_requires_scope_and_verifies_quotes(client, dialog, monkeypatch):
     draft["answer"] = 3
     assert client.post(url, json={**args, "useLibrary": False}).status_code >= 400
     assert searches == [kb, kb]
+
+
+def test_history_offset_does_not_repeat_first_page(client):
+    kb = client.post("/api/v1/knowledge-bases", json={"name": "分页"}).json()["id"]
+    for i in range(3):
+        client.post("/api/v1/conversations", json={"knowledgeBaseId": kb, "title": str(i)})
+    path = f"/api/v1/knowledge-bases/{kb}/conversations"
+    first = client.get(path, params={"limit": 2}).json()
+    second = client.get(path, params={"limit": 2, "offset": 2}).json()
+    assert first["hasMore"] and not second["hasMore"]
+    assert len({x["id"] for x in first["items"] + second["items"]}) == 3
+    assert client.get(path, params={"offset": -1}).status_code == 422

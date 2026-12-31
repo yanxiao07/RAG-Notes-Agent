@@ -179,16 +179,19 @@ def list_conversations(
     knowledge_base_id: str,
     session: SessionDependency,
     workspace: WorkspaceDependency,
+    offset: int = Query(default=0, ge=0),
     limit: int = Query(default=30, ge=1, le=100),
 ) -> ConversationListResponse:
     conversations = ConversationService().list_conversations(
         session,
         knowledge_base_id=knowledge_base_id,
         workspace_id=workspace.workspace_id,
-        limit=limit,
+        limit=limit + 1,
+        offset=offset,
     )
     return ConversationListResponse(
-        items=[to_conversation_response(item) for item in conversations]
+        has_more=len(conversations) > limit,
+        items=[to_conversation_response(item) for item in conversations[:limit]],
     )
 
 

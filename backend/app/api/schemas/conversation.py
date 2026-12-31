@@ -70,6 +70,7 @@ class ConversationResponse(ApiModel):
 
 
 class ConversationListResponse(ApiModel):
+    has_more: bool = False
     items: list[ConversationResponse]
 
 

@@ -124,7 +124,7 @@ def test_study_source_from_ingested_document(client: TestClient) -> None:
     kb = create_knowledge_base(client)["id"]
     client.post(
         "/api/v1/documents/upload",
-        data={"knowledge_base_id": kb},
+        data={"knowledge_base_id": str(kb)},
         files={"file": ("course.txt", "操作系统实验报告提交截止日期是六月十日。", "text/plain")},
     )
     evidence = client.post(

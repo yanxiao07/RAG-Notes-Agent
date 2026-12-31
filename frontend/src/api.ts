@@ -654,11 +654,28 @@ async function streamAgentResearch(
   }
 }
 
+async function listPages<T extends { id: string }>(path: string) {
+  const unique = new Map<string, T>();
+  let offset = 0;
+  while (true) {
+    const { items, meta, hasMore } = await request<{
+      items: T[];
+      meta?: { total: number };
+      hasMore?: boolean;
+    }>(path + "?limit=100&offset=" + offset);
+    const previous = unique.size;
+    for (const item of items) unique.set(item.id, item);
+    offset += items.length;
+    if (unique.size === previous || !(hasMore || offset < (meta?.total ?? 0)))
+      break;
+  }
+  return { items: [...unique.values()] };
+}
+
 export const api = {
   assistantOptions: () =>
     request<{ model: string; efforts: string[] }>("/api/v1/assistant-options"),
-  listKnowledgeBases: () =>
-    request<{ items: KnowledgeBase[] }>("/api/v1/knowledge-bases"),
+  listKnowledgeBases: () => listPages<KnowledgeBase>("/api/v1/knowledge-bases"),
   createKnowledgeBase: (name: string, description: string) =>
     request<KnowledgeBase>("/api/v1/knowledge-bases", {
       method: "POST",
@@ -710,9 +727,7 @@ export const api = {
       "/api/v1/notes/" + encodeURIComponent(id) + "/sources",
     ),
   listNotes: (knowledgeBaseId: string) =>
-    request<{ items: Note[] }>(
-      `/api/v1/knowledge-bases/${knowledgeBaseId}/notes`,
-    ),
+    listPages<Note>(`/api/v1/knowledge-bases/${knowledgeBaseId}/notes`),
   createNote: (knowledgeBaseId: string, title: string, content: string) =>
     request<Note>(`/api/v1/knowledge-bases/${knowledgeBaseId}/notes`, {
       method: "POST",
@@ -729,7 +744,7 @@ export const api = {
       body: JSON.stringify({ title, content, version }),
     }),
   listDocuments: (knowledgeBaseId: string) =>
-    request<{ items: KnowledgeDocument[] }>(
+    listPages<KnowledgeDocument>(
       `/api/v1/knowledge-bases/${knowledgeBaseId}/documents`,
     ),
   getDocument: (documentId: string) =>
@@ -812,7 +827,7 @@ export const api = {
       body: JSON.stringify({ knowledgeBaseId, query }),
     }),
   listConversations: (knowledgeBaseId: string) =>
-    request<{ items: Conversation[] }>(
+    listPages<Conversation>(
       `/api/v1/knowledge-bases/${knowledgeBaseId}/conversations`,
     ),
   createConversation: (knowledgeBaseId: string, title: string) =>

@@ -47,3 +47,27 @@ for (const kind of ["streamConversationMessage", "streamAgentResearch"]) {
     assert.equal(completed[1].id, "ok");
   });
 }
+
+test("library resources continue by total or hasMore and ignore repeated ids", async (t) => {
+  t.mock.method(globalThis, "fetch", async (path) => {
+    const url = new URL(path, "http://localhost");
+    const next = url.searchParams.get("offset") === "2";
+    return Response.json({
+      items: next ? [{ id: "b" }, { id: "c" }] : [{ id: "a" }, { id: "b" }],
+      ...(url.pathname.endsWith("/conversations")
+        ? { hasMore: !next }
+        : { meta: { total: 4 } }),
+    });
+  });
+  for (const list of [
+    api.listKnowledgeBases,
+    api.listNotes,
+    api.listDocuments,
+    api.listConversations,
+  ]) {
+    assert.deepEqual(
+      (await list("library")).items.map((r) => r.id),
+      ["a", "b", "c"],
+    );
+  }
+});

@@ -42,6 +42,7 @@ class ConversationRepository:
         knowledge_base_id: str,
         workspace_id: str,
         limit: int,
+        offset: int = 0,
     ) -> list[Conversation]:
         return list(
             session.scalars(
@@ -51,7 +52,8 @@ class ConversationRepository:
                     Conversation.workspace_id == workspace_id,
                     Conversation.state == "active",
                 )
-                .order_by(Conversation.updated_at.desc())
+                .order_by(Conversation.updated_at.desc(), Conversation.id.desc())
+                .offset(offset)
                 .limit(limit)
             )
         )

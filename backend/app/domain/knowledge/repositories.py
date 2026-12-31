@@ -41,7 +41,7 @@ class KnowledgeBaseRepository:
                     KnowledgeBase.status == "active",
                     KnowledgeBase.workspace_id == workspace_id,
                 )
-                .order_by(KnowledgeBase.updated_at.desc())
+                .order_by(KnowledgeBase.updated_at.desc(), KnowledgeBase.id.desc())
                 .offset(offset)
                 .limit(limit)
             )
@@ -91,7 +91,7 @@ class NoteRepository:
                 Note.workspace_id == workspace_id,
                 Note.status == "active",
             )
-            .order_by(Note.updated_at.desc())
+            .order_by(Note.updated_at.desc(), Note.id.desc())
         )
         items = list(session.scalars(query.offset(offset).limit(limit)))
         total = session.scalar(
@@ -166,7 +166,7 @@ class DocumentRepository:
                 Document.workspace_id == workspace_id,
                 Document.status != "archived",
             )
-            .order_by(Document.updated_at.desc())
+            .order_by(Document.updated_at.desc(), Document.id.desc())
         )
         items = list(session.scalars(query.offset(offset).limit(limit)))
         total = session.scalar(

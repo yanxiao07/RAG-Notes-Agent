@@ -114,6 +114,7 @@ class ConversationService:
         knowledge_base_id: str,
         workspace_id: str | None = None,
         limit: int = 30,
+        offset: int = 0,
     ) -> list[Conversation]:
         resolved_workspace_id = ensure_workspace(session, workspace_id=workspace_id).id
         KnowledgeService().get_knowledge_base(
@@ -126,6 +127,7 @@ class ConversationService:
             knowledge_base_id=knowledge_base_id,
             workspace_id=resolved_workspace_id,
             limit=limit,
+            offset=offset,
         )
 
     def list_messages(
