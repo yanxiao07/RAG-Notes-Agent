@@ -25,6 +25,8 @@ try {
   await page.route("**/api/**", (route) => {
     const req = route.request(),
       url = new URL(req.url()).pathname;
+    if (url.endsWith("/workspace/identity"))
+      return route.fulfill({ json: { workspaceId: "ws", actorId: null } });
     if (req.method() === "POST" && url.endsWith("/messages"))
       return route.fulfill({
         contentType: "text/event-stream",

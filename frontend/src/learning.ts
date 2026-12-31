@@ -1,6 +1,16 @@
 import { createEmptyCard, fsrs, Rating, type Card, type Grade } from "ts-fsrs";
 import { createStore, get, update, delMany } from "idb-keyval";
-import type { Note } from "./api";
+import type { Note, WorkspaceIdentity } from "./api";
+
+// 匿名本机模式沿用历史键。登录用户不读取未归属的旧记录。
+export function studyKey(
+  { workspaceId, actorId }: WorkspaceIdentity,
+  library: string,
+) {
+  return actorId === null
+    ? library
+    : JSON.stringify([workspaceId, actorId, library]);
+}
 
 const engine = fsrs({ enable_fuzz: false });
 export function makeQuiz(

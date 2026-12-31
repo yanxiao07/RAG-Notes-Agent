@@ -21,6 +21,7 @@ import { AnswerBlock } from "./VisualAnswer";
 import "./mastery.css";
 
 type Props = {
+  knowledgeBaseId: string;
   library: string;
   items: Entry[];
   notes: Note[];
@@ -135,6 +136,7 @@ function canvas(
 }
 
 export default function Mastery({
+  knowledgeBaseId,
   library,
   items,
   notes,
@@ -159,7 +161,7 @@ export default function Mastery({
   const [lookup, check] = useState(false);
   useEffect(() => {
     let active = true;
-    void Promise.all([api.listMindMaps(library), readLinks(library)])
+    void Promise.all([api.listMindMaps(knowledgeBaseId), readLinks(library)])
       .then(([data, stored]) => {
         if (active) {
           load(data.items);
@@ -176,7 +178,7 @@ export default function Mastery({
     return () => {
       active = false;
     };
-  }, [library]);
+  }, [library, knowledgeBaseId]);
   const map = maps?.find((m) => m.id === mapId);
   const base = map?.graph;
   const topics = mapTopics(items, base, now, [
@@ -225,7 +227,7 @@ export default function Mastery({
     wait(true);
     warn("");
     try {
-      const result = await api.teach(library, {
+      const result = await api.teach(knowledgeBaseId, {
         topic,
         strategy,
         focus,

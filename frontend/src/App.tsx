@@ -1,3 +1,5 @@
+import { studyKey } from "./learning";
+import type { WorkspaceIdentity } from "./api";
 import { Inspector } from "./components/Inspector";
 import { NotesPanel } from "./components/NotesPanel";
 import { ResearchPanel } from "./components/ResearchPanel";
@@ -81,6 +83,9 @@ type ModalView =
 export function App() {
   const [knowledgeBases, setKnowledgeBases] = useState<KnowledgeBase[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [identity, setIdentity] = useState<WorkspaceIdentity | null>(null);
+  const localKey =
+    identity && selectedId ? studyKey(identity, selectedId) : null;
   const [notes, setNotes] = useState<Note[]>([]);
   const [documents, setDocuments] = useState<KnowledgeDocument[]>([]);
   const [conversations, setConversations] = useState<Conversation[]>([]);
@@ -177,7 +182,16 @@ export function App() {
   const loadKnowledgeBases = useCallback(async () => {
     setIsLoading(true);
     try {
-      const data = await api.listKnowledgeBases();
+      const [data, current] = await Promise.all([
+        api.listKnowledgeBases(),
+        api.identity(),
+      ]);
+      if (
+        !current.workspaceId ||
+        (current.actorId !== null && !current.actorId)
+      )
+        throw new Error("无法确认当前工作区身份。");
+      setIdentity(current);
       setKnowledgeBases(data.items);
       setSelectedId((current) => current ?? data.items[0]?.id ?? null);
     } catch (error) {
@@ -1698,6 +1712,7 @@ export function App() {
                 }}
                 onNotesChanged={() => void loadNotes(selectedId!)}
                 libraryId={selectedId ?? ""}
+                studyKey={localKey ?? ""}
                 key={selectedId + "-" + draftKey}
                 onUpload={handleUpload}
                 onCreate={() => setModalView("knowledge-base")}
@@ -1720,7 +1735,8 @@ export function App() {
             ) : activeTab === "learning" ? (
               <LearningCenter
                 key={selectedId}
-                library={selectedId}
+                library={localKey}
+                knowledgeBaseId={selectedId}
                 notes={notes}
                 busy={isAnswering}
                 onPractice={(text) => {
@@ -1752,7 +1768,7 @@ export function App() {
             ) : activeTab === "notes" ? (
               <NotesPanel
                 key={selectedId}
-                library={selectedId ?? ""}
+                library={localKey ?? ""}
                 documents={documents}
                 notes={notes}
                 revalidatingDocumentId={revalidatingDocumentId}

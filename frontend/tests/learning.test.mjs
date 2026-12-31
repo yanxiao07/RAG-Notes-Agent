@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  studyKey,
   apply,
   profile,
   visible,
@@ -114,4 +115,13 @@ test("incorrect response triggers targeted repair without affecting unrelated to
   assert.equal(plan.strategy, "repair");
   assert.equal(topics.get("植物").state, "待巩固");
   assert.equal(planLesson(topics, "植物", [["植物", "缺失"]]).topic, "植物");
+});
+
+test("study storage keeps local history and separates people and workspaces", () => {
+  const key = (workspaceId, actorId) =>
+    studyKey({ workspaceId, actorId }, "kb");
+  assert.equal(key("local", null), "kb");
+  assert.notEqual(key("a", "b"), key("a", "c"));
+  assert.notEqual(key("a", "b"), key("z", "b"));
+  assert.notEqual(key("a:b", "c"), key("a", "b:c"));
 });

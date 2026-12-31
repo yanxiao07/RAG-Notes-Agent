@@ -34,6 +34,7 @@ import "./learning.css";
 
 const Mastery = lazy(() => import("./Mastery"));
 type Props = {
+  knowledgeBaseId: string | null;
   library: string | null;
   notes: Note[];
   busy: boolean;
@@ -50,6 +51,7 @@ const when = (t: Date) =>
     minute: "2-digit",
   });
 export function LearningCenter({
+  knowledgeBaseId,
   library,
   notes,
   busy,
@@ -88,7 +90,7 @@ export function LearningCenter({
       window.removeEventListener("focus", refresh);
     };
   }, [refresh]);
-  if (!library) return <p>请先选择资料库。</p>;
+  if (!library || !knowledgeBaseId) return <p>请先选择资料库。</p>;
   if (!rows) return <p role="status">{error || "正在读取本机学习记录…"}</p>;
   const items = visible(rows, notes);
   const { quizzes, firstRight, pending, mistakes, sorted, due, topics, week } =
@@ -161,6 +163,7 @@ export function LearningCenter({
       {tab === "掌握图谱" ? (
         <Suspense fallback={<p>加载图谱…</p>}>
           <Mastery
+            knowledgeBaseId={knowledgeBaseId}
             library={library}
             items={items}
             notes={notes}

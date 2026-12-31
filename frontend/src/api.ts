@@ -672,7 +672,9 @@ async function listPages<T extends { id: string }>(path: string) {
   return { items: [...unique.values()] };
 }
 
+export type WorkspaceIdentity = { workspaceId: string; actorId: string | null };
 export const api = {
+  identity: () => request<WorkspaceIdentity>("/api/v1/workspace/identity"),
   assistantOptions: () =>
     request<{ model: string; efforts: string[] }>("/api/v1/assistant-options"),
   listKnowledgeBases: () => listPages<KnowledgeBase>("/api/v1/knowledge-bases"),

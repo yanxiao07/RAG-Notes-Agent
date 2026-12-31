@@ -52,9 +52,12 @@ try {
   const delay = new Promise((r) => {
     release = r;
   });
+  let actorId = null;
   let modelOptions = { model: "reasoner-a", efforts: ["low", "high"] };
   await page.route("**/api/**", async (route) => {
     const url = new URL(route.request().url()).pathname;
+    if (url.endsWith("/workspace/identity"))
+      return route.fulfill({ json: { workspaceId: "ws", actorId } });
     if (url.endsWith("/assistant-options"))
       return route.fulfill({ json: modelOptions });
     if (url.includes("c1/messages")) await delay;
@@ -415,6 +418,15 @@ try {
   await btn("学习中心").click({ timeout: 3000 });
   await page.getByText("首次答对 0 / 1").waitFor({ timeout: 5000 });
   await shot("learning");
+  for (const [user, count] of [
+    ["student-b", 0],
+    [null, 1],
+  ]) {
+    actorId = user;
+    await page.reload();
+    await btn("学习中心").click();
+    await page.getByText("首次答对 0 / " + count).waitFor({ timeout: 5000 });
+  }
   await page.route("**/mind-maps", (route) =>
     route.fulfill({
       json: {

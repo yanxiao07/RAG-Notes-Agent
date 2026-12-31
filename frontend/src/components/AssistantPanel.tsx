@@ -34,6 +34,7 @@ type AssistantPanelProps = {
   practice: string;
   consumePractice: () => void;
   onNotesChanged: () => void;
+  studyKey: string;
   libraryId: string;
   answerTraces: Record<string, AnswerTrace[]>;
   feedbackByMessage: Record<string, AnswerFeedback>;
@@ -60,6 +61,7 @@ export function AssistantPanel({
   practice,
   consumePractice,
   onNotesChanged,
+  studyKey,
   libraryId,
   answerTraces,
   feedbackByMessage,
@@ -236,7 +238,7 @@ export function AssistantPanel({
                   <div className="dispute">来源说法不一致</div>
                 )}
               <MarkdownContent
-                library={libraryId}
+                library={studyKey}
                 pendingVisuals={
                   message.chatMode && message.state === "streaming"
                 }
@@ -550,7 +552,7 @@ export function AssistantPanel({
                 />
               )}
               <StudyAssistant
-                libraryId={libraryId}
+                libraryId={studyKey}
                 enabled={chat && turns !== "0"}
                 busy={isAnswering}
                 turns={turns}
