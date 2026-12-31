@@ -6,11 +6,18 @@ from dataclasses import dataclass, field
 from time import perf_counter
 from uuid import uuid4
 
+from sqlalchemy import func, literal, select
 from sqlalchemy.orm import Session
 
 from app.agent.contracts import ToolContext
 from app.agent.course_review import resolve_reply, review
-from app.agent.llm import PolicyResponseLLM, build_llm_provider
+from app.agent.llm import (
+    OpenAICompatibleLLM,
+    PolicyResponseLLM,
+    build_llm_provider,
+    supported_efforts,
+)
+from app.agent.study_planner import plan_study
 from app.agent.study_tools import run_study_tool
 from app.application.configuration_service import ConfigurationService
 from app.application.knowledge_service import KnowledgeService
@@ -27,11 +34,12 @@ from app.domain.agent.repositories import (
     ConversationMessageRepository,
     ConversationRepository,
 )
+from app.domain.knowledge.models import Document, Note
 from app.extensions.contracts import ChatTurn, GroundingEvidence, LLMProvider
 from app.rag.cache import build_cache
 from app.rag.citation_check import references, verified_lines
 from app.rag.context_budget import ContextBudgetStats, EvidenceBudgetBuilder
-from app.rag.query_routing import HybridQueryRouter, QueryRoute
+from app.rag.query_routing import HybridQueryRouter, QueryRoute, RuleQueryRouter
 from app.rag.retrieval import Evidence
 
 logger = get_logger(__name__)
@@ -50,6 +58,8 @@ class PreparedAnswer:
     history: list[ChatTurn]
     explain_retrieval: bool
     answer_started_at: float
+    requested_effort: str = "auto"
+    plan_steps: list[str] = field(default_factory=list)
     study_context: dict | None = None
     review_detail: str = ""
     usage: Usage = field(default_factory=Usage)
@@ -208,6 +218,8 @@ class ConversationService:
         content: str,
         explain_retrieval: bool = False,
         chat_mode: bool = False,
+        source_mode: str | None = None,
+        reasoning_effort: str = "auto",
         context_turns: int = 3,
         study_memory: str = "",
         workspace_id: str | None = None,
@@ -220,6 +232,15 @@ class ConversationService:
             conversation_id=conversation_id,
             workspace_id=resolved_workspace_id,
         )
+        settings = ConfigurationService().resolve_settings(
+            session, workspace_id=resolved_workspace_id
+        )
+        use_library = source_mode == "library" or (
+            source_mode == "auto"
+            and (needs_sources(content) or matches_title(session, conversation, content))
+        )
+        if source_mode is not None:
+            chat_mode = not use_library
         run_id = str(uuid4())
         tool = (
             run_study_tool(
@@ -230,6 +251,24 @@ class ConversationService:
             if chat_mode
             else None
         )
+        plan_steps: list[str] = []
+        if (
+            source_mode == "auto"
+            and chat_mode
+            and not tool
+            and settings.llm_provider == "openai_compatible"
+        ):
+            if reasoning_effort != "auto" and reasoning_effort not in supported_efforts(settings):
+                raise ProcessingError(message="当前模型不支持此思考强度，请选择自动。")
+            tool, plan_steps = plan_study(
+                session,
+                ToolContext(resolved_workspace_id, conversation.knowledge_base_id, run_id),
+                content,
+                settings,
+                reasoning_effort,
+            )
+        if source_mode == "auto" and not tool and settings.llm_provider != "openai_compatible":
+            chat_mode = False
         history = (
             self._history(session, conversation, resolved_workspace_id)
             if context_turns and not tool
@@ -248,12 +287,33 @@ class ConversationService:
                 recent[:0] = history[i - 1 : i + 1]
                 remaining -= size
             history = recent
-        settings = ConfigurationService().resolve_settings(
-            session, workspace_id=resolved_workspace_id
-        )
         question = resolve_reply(content, history)
+        if (
+            source_mode == "auto"
+            and chat_mode
+            and not tool
+            and len(history) >= 2
+            and (
+                question != content
+                or (
+                    needs_sources(history[-2].content)
+                    and content.strip().startswith(
+                        ("那", "还有", "继续", "上面", "其中", "它", "具体", "再说")
+                    )
+                )
+            )
+        ):
+            use_library = True
+            chat_mode = False
+            if question == content:
+                question = history[-2].content[:500] + " " + content
+        policy = (
+            RuleQueryRouter().route(question) if source_mode == "auto" and not use_library else None
+        )
         if tool:
             route = tool
+        elif use_library:
+            route = QueryRoute(mode="rag", reason="explicit_knowledge_request")
         elif question.strip().rstrip("。！？!?") in {
             "你是什么模型",
             "你用的什么模型",
@@ -273,6 +333,8 @@ class ConversationService:
                 reason="configured_model",
                 response_text=f"当前工作区配置的问答模型是 {name}。这条回复由本地读取配置生成。",
             )
+        elif policy and policy.response_text:
+            route = policy
         elif chat_mode:
             if settings.llm_provider != "openai_compatible":
                 raise ProcessingError(message="通用对话需要先配置问答模型。")
@@ -320,6 +382,10 @@ class ConversationService:
             provider = PolicyResponseLLM(answer)
         else:
             provider = self.provider or build_llm_provider(settings)
+        if isinstance(provider, OpenAICompatibleLLM) and reasoning_effort != "auto":
+            if reasoning_effort not in supported_efforts(settings):
+                raise ProcessingError(message="当前模型不支持此思考强度，请选择自动。")
+            provider.effort = reasoning_effort
         user_message = ConversationMessage(
             workspace_id=resolved_workspace_id,
             conversation_id=conversation.id,
@@ -408,7 +474,9 @@ class ConversationService:
             study_context = {
                 "turns": len(history) // 2,
                 "memoryUsed": bool(memory),
-                "tool": tool.reason if tool else None,
+                "tool": tool.reason
+                if tool and tool.reason in {"study_activity", "review_plan"}
+                else None,
             }
             if memory:
                 # 作为低权限用户数据传入，不修改用户原文或工具参数。
@@ -422,6 +490,8 @@ class ConversationService:
                 ]
         return PreparedAnswer(
             study_context=study_context,
+            requested_effort=reasoning_effort,
+            plan_steps=plan_steps,
             conversation=conversation,
             assistant_message=assistant_message,
             agent_run=agent_run,
@@ -614,15 +684,7 @@ class ConversationService:
         message.content = content
         message.state = "completed"
         run.state = "completed"
-        if getattr(prepared.provider, "called", False):
-            prepared.usage.record(getattr(prepared.provider, "usage", None))
-        run.output_json = {
-            **(run.output_json or {}),
-            "messageId": message.id,
-            "usage": prepared.usage.result(),
-            "chatMode": prepared.study_context is not None,
-            "contextInfo": prepared.study_context,
-        }
+        save_report(run, message, prepared)
         self.rag_observability.complete_answer(
             session,
             run=run,
@@ -669,7 +731,10 @@ class ConversationService:
             return
         assistant_message.citations = []
         assistant_message.state = "failed"
-        assistant_message.content = "问答生成失败，请稍后重试。"
+        assistant_message.content = (
+            message if error_code == "MODEL_UNAVAILABLE" else "问答生成失败，请稍后重试。"
+        )
+        save_report(run, assistant_message, prepared)
         run.state = "failed"
         self.rag_observability.fail_answer(
             session,
@@ -753,3 +818,79 @@ class ConversationService:
             )
             for index, item in enumerate(evidence, start=1)
         ]
+
+
+def matches_title(session: Session, conversation: Conversation, question: str) -> bool:
+    if question.startswith("/") or question.strip() == "本库近七天提问统计":
+        return False
+    for source, status in ((Note, "active"), (Document, "indexed")):
+        # 只核对本库有效标题，不将标题或正文交给规划模型。
+        if session.scalar(
+            select(source.id)
+            .where(
+                source.workspace_id == conversation.workspace_id,
+                source.knowledge_base_id == conversation.knowledge_base_id,
+                source.status == status,
+                func.length(source.title) >= 2,
+                literal(question.lower()).contains(func.lower(source.title)),
+                ~source.title.contains("%"),
+                ~source.title.contains("_"),
+            )
+            .limit(1)
+        ):
+            return True
+    return False
+
+
+def needs_sources(question: str) -> bool:
+    markers = (
+        *HybridQueryRouter.force_rag_markers,
+        "课件",
+        "讲义",
+        "资料",
+        "笔记",
+        "文档",
+        "知识库",
+        "本库",
+        "教材",
+        "评分",
+        "考核",
+        "作业",
+        "平时成绩",
+        "期末成绩",
+        "课程设计",
+        "提交",
+        "截止",
+        "学分",
+        "考试范围",
+        "实验报告",
+    )
+    return any(word in question for word in markers) and question.strip() != "本库近七天提问统计"
+
+
+def save_report(run: AgentRun, message: ConversationMessage, prepared: PreparedAnswer) -> None:
+    if getattr(prepared.provider, "called", False):
+        prepared.usage.record(getattr(prepared.provider, "usage", None))
+    source = (
+        "library"
+        if prepared.route.requires_rag or prepared.review_detail
+        else (
+            "tool"
+            if prepared.study_context and prepared.study_context.get("tool")
+            else "model"
+            if getattr(prepared.provider, "called", False)
+            else "local"
+        )
+    )
+    run.output_json = {
+        "answerSource": "tool" if prepared.plan_steps else source,
+        "planSteps": prepared.plan_steps,
+        "reasoningEffort": prepared.requested_effort
+        if getattr(prepared.provider, "called", False) or prepared.plan_steps
+        else None,
+        **(run.output_json or {}),
+        "messageId": message.id,
+        "usage": prepared.usage.result(),
+        "chatMode": prepared.study_context is not None,
+        "contextInfo": prepared.study_context,
+    }

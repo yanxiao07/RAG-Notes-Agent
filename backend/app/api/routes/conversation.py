@@ -10,6 +10,7 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.agent.llm import supported_efforts
 from app.api.idempotency import (
     IdempotencyKeyHeader,
     begin_idempotent_request,
@@ -44,6 +45,7 @@ from app.api.schemas.conversation import (
     SubmitAnswerFeedbackResponse,
     UpdateConversationRequest,
 )
+from app.application.configuration_service import ConfigurationService
 from app.application.conversation_service import ConversationService, PreparedAnswer
 from app.application.feedback_learning_service import FeedbackLearningService
 from app.application.feedback_service import FeedbackService
@@ -72,11 +74,17 @@ def to_conversation_response(conversation: Conversation) -> ConversationResponse
     return ConversationResponse.model_validate(conversation, from_attributes=True)
 
 
+@router.get("/assistant-options")
+def assistant_options(session: SessionDependency, workspace: WorkspaceDependency):
+    settings = ConfigurationService().resolve_settings(session, workspace_id=workspace.workspace_id)
+    return {"efforts": supported_efforts(settings)}
+
+
 def to_message_response(
     message: ConversationMessage, report: dict[str, object] | None = None
 ) -> ConversationMessageResponse:
     result = ConversationMessageResponse.model_validate(message, from_attributes=True)
-    if result.state != "completed" or result.role != "assistant":
+    if result.state not in ("completed", "failed") or result.role != "assistant":
         return result
     if report:
         if report.get("coverage"):
@@ -85,6 +93,15 @@ def to_message_response(
             result.usage = ChatUsage.model_validate(report["usage"])
         if report.get("contextInfo"):
             result.context_info = StudyContext.model_validate(report["contextInfo"])
+        for key, attr in (
+            ("answerSource", "answer_source"),
+            ("reasoningEffort", "reasoning_effort"),
+        ):
+            if isinstance(report.get(key), str):
+                setattr(result, attr, report[key])
+        steps = report.get("planSteps")
+        if isinstance(steps, list):
+            result.plan_steps = [s for s in steps if isinstance(s, str)]
         result.chat_mode = bool(report.get("chatMode"))
     by_number = {item.citation_index: item for item in result.citations}
     # 仅用当时的引用快照定位逐字原句，不回查可能已更新的正文。
@@ -219,7 +236,7 @@ def list_messages(
         select(AgentRun.output_json).where(
             AgentRun.workspace_id == workspace.workspace_id,
             AgentRun.conversation_id == conversation_id,
-            AgentRun.state == "completed",
+            AgentRun.state.in_(("completed", "failed")),
             AgentRun.policy_version.like("qa-v2-%"),
             AgentRun.output_json.is_not(None),
         )
@@ -516,6 +533,8 @@ def create_message(
             conversation_id=conversation_id,
             content=payload.content,
             chat_mode=payload.chat_mode,
+            source_mode=payload.source_mode,
+            reasoning_effort=payload.reasoning_effort,
             context_turns=payload.context_turns,
             study_memory=payload.study_memory,
             explain_retrieval=payload.explain_retrieval,
@@ -594,7 +613,7 @@ def _answer_events(
         service.fail_answer(
             session,
             prepared=prepared,
-            message="unexpected_error",
+            message="问答模型暂时不可用，请稍后重试。",
             error_code="MODEL_UNAVAILABLE",
         )
         yield _sse_event(

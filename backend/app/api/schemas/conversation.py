@@ -20,13 +20,17 @@ class UpdateConversationRequest(ApiModel):
 class CreateConversationMessageRequest(ApiModel):
     content: str = Field(min_length=1, max_length=20_000)
     explain_retrieval: bool = False
+    source_mode: Literal["auto", "library", "off"] | None = None
+    reasoning_effort: Literal["auto", "low", "high"] = "auto"
     chat_mode: bool = False
     context_turns: int = Field(default=3, ge=0, le=3)
     study_memory: str = Field(default="", max_length=320)
 
     @model_validator(mode="after")
     def check_memory(self):
-        if self.study_memory and not self.chat_mode:
+        if self.study_memory and (
+            self.source_mode == "library" or (self.source_mode is None and not self.chat_mode)
+        ):
             raise ValueError("仅通用对话可使用学习记忆")
         return self
 
@@ -91,6 +95,9 @@ class ChatUsage(ApiModel):
 
 
 class ConversationMessageResponse(ApiModel):
+    plan_steps: list[str] = Field(default_factory=list)
+    answer_source: str | None = None
+    reasoning_effort: str | None = None
     context_info: StudyContext | None = None
     usage: ChatUsage | None = None
     chat_mode: bool = False

@@ -1,0 +1,112 @@
+import json
+from contextlib import contextmanager
+
+import httpx
+import pytest
+
+from app.application.configuration_service import ConfigurationService
+
+
+@pytest.fixture()
+def dialog(client, monkeypatch):
+    resolve = ConfigurationService.resolve_settings
+
+    def config(*a, **kw):
+        return resolve(*a, **kw).model_copy(
+            update=dict(llm_provider="openai_compatible", llm_model="qwen4-max", llm_api_key="test")
+        )
+
+    monkeypatch.setattr(ConfigurationService, "resolve_settings", config)
+    kb = client.post("/api/v1/knowledge-bases", json={"name": "化学"}).json()["id"]
+    cid = client.post("/api/v1/conversations", json={"knowledgeBaseId": kb}).json()["id"]
+    url = f"/api/v1/conversations/{cid}/messages"
+    calls = []
+    chunks = [{"delta": {"content": "回答"}, "finish_reason": "stop"}]
+
+    @contextmanager
+    def stream(self, method, url, **kw):
+        calls.append(kw["json"])
+        lines = [{"choices": [c]} for c in chunks] + [
+            {"choices": [], "usage": {"prompt_tokens": 5, "completion_tokens": 7}}
+        ]
+        yield httpx.Response(
+            200,
+            request=httpx.Request("POST", url),
+            text="".join("data: " + json.dumps(item) + "\n\n" for item in lines)
+            + "data: [DONE]\n\n",
+        )
+
+    monkeypatch.setattr(httpx.Client, "stream", stream)
+
+    def ask(text, mode="auto", **kw):
+        r = client.post(url, json={"sourceMode": mode, "content": text, **kw})
+        assert r.status_code == 200
+        return client.get(url).json()["items"][-1]
+
+    return ask, calls, chunks
+
+
+def test_auto_and_manual_sources(dialog, client):
+    ask, calls, _ = dialog
+    assert "low" in client.get("/api/v1/assistant-options").json()["efforts"]
+    row = ask("用图表展示成绩 65、72、68，再出两道题", reasoningEffort="low")
+    assert row["chatMode"] and row["answerSource"] == "model"
+    assert calls[-1]["max_tokens"] >= 4096 and calls[-1]["reasoning_effort"] == "low"
+    assert ask("根据讲义画出流程图")["answerSource"] == "library"
+    assert ask("随便聊聊", "library")["answerSource"] == "library"
+    assert len(calls) == 1
+    assert ask("/复习计划 7 20")["answerSource"] == "tool"
+    assert ask("根据资料解释", "off", reasoningEffort="high")["answerSource"] == "model"
+    assert calls[-1]["reasoning_effort"] == "high"
+
+
+def test_truncated_stream_does_not_publish_reasoning_or_partial_json(dialog):
+    ask, calls, chunks = dialog
+    chunks[:] = [{"delta": {"reasoning_content": "PRIVATE"}, "finish_reason": "length"}]
+    row = ask("画图", "off")
+    assert row["state"] == "failed" and "输出上限" in row["content"]
+    assert "PRIVATE" not in str(row)
+    assert row["usage"]["totalTokens"] == 12
+    chunks[:] = [{"delta": {"content": "半截"}, "finish_reason": "length"}]
+    assert ask("重试", "off")["state"] == "failed"
+    assert len(calls) == 2
+
+
+def test_bounded_plan(dialog, monkeypatch):
+    ask, calls, _ = dialog
+    steps = [{"tool": "study_activity"}, {"tool": "review_plan", "days": 6, "minutes": 30}]
+
+    def plan(url, **kwargs):
+        assert "PRIVATE" not in str(kwargs["json"])
+        return httpx.Response(
+            200,
+            request=httpx.Request("POST", url),
+            json={
+                "choices": [{"message": {"content": json.dumps({"steps": steps})}}],
+                "usage": {"prompt_tokens": 13, "completion_tokens": 7},
+            },
+        )
+
+    monkeypatch.setattr(httpx, "post", plan)
+    question = "统计最近一周的提问量，再安排六天复习计划，每天半小时"
+    result = ask(question, studyMemory="PRIVATE")
+    assert result["planSteps"] == ["study_activity", "review_plan"]
+    assert result["usage"]["totalTokens"] == 20
+    assert "180 分钟" in result["content"] and result["content"].count("~~~ui-json") == 2
+    steps[1] = {"tool": "delete_file"}
+    bad = ask(question)
+    assert not bad["planSteps"] and "~~~" not in bad["content"]
+    assert not calls
+
+
+def test_auto_keeps_local_identity_and_previous_source(dialog):
+    ask, calls, chunks = dialog
+    assert ask("你是谁")["answerSource"] == "local"
+    assert ask("根据讲义列出评分细则")["answerSource"] == "library"
+    assert ask("那具体呢？")["answerSource"] == "library"
+    assert not calls
+    chunks[:] = [{"delta": {"reasoning_content": "PRIVATE"}, "finish_reason": "stop"}]
+    row = ask("绘图", "off")
+    assert row["state"] == "failed" and "仅返回推理" in row["content"]
+    chunks[:] = [{"delta": {"content": ""}, "finish_reason": "stop"}]
+    assert "未返回正文" in ask("绘图", "off")["content"]

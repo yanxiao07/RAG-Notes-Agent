@@ -108,6 +108,16 @@ class EvidenceSynthesisLLM:
         return "这是 RAG Notes Agent 的工作台操作问题，可以直接在当前页面完成相关操作。"
 
 
+def supported_efforts(settings: Settings) -> list[str]:
+    # https://www.alibabacloud.com/help/en/model-studio/token-plan-faq
+    if (
+        settings.llm_provider == "openai_compatible"
+        and settings.llm_model.lower().split("/")[-1] == "qwen4-max"
+    ):
+        return ["low", "high"]
+    return []
+
+
 class OpenAICompatibleLLM:
     """OpenAI Chat Completions 兼容流式 Provider。"""
 
@@ -117,6 +127,7 @@ class OpenAICompatibleLLM:
         if not settings.llm_api_key or not settings.llm_model:
             raise ModelUnavailableError(message="问答模型尚未完成配置。")
         self.usage: object = None
+        self.effort = "auto"
         self.called = False
         self.model_name = settings.llm_model
         self._api_key = settings.llm_api_key
@@ -153,6 +164,8 @@ class OpenAICompatibleLLM:
             "temperature": 0.2,
             "max_tokens": self._settings.llm_max_output_tokens,
         }
+        if self.effort in supported_efforts(self._settings):
+            payload["reasoning_effort"] = self.effort
         headers = {"Authorization": f"Bearer {self._api_key}", "Content-Type": "application/json"}
         with (
             traced_span(
@@ -165,12 +178,22 @@ class OpenAICompatibleLLM:
             self.called = True
             for retry_index in range(self._settings.model_retry_attempts + 2):
                 yielded = False
+                finish = None
+                visible = False
+                reasoning = False
                 try:
                     with (
                         httpx.Client(timeout=self._timeout) as client,
                         client.stream("POST", self._url, headers=headers, json=payload) as response,
                     ):
                         if response.status_code in (400, 422) and "stream_options" in payload:
+                            if (
+                                "reasoning_effort" in payload
+                                and b"reasoning_effort" in response.read()
+                            ):
+                                raise ModelUnavailableError(
+                                    message="网关不支持所选思考强度，请改用自动。"
+                                )
                             payload.pop("stream_options")
                             continue
                         response.raise_for_status()
@@ -180,19 +203,46 @@ class OpenAICompatibleLLM:
                             data = line.removeprefix("data:").strip()
                             if data == "[DONE]":
                                 break
-                            if '"usage"' in data:
-                                try:
-                                    chunk = json.loads(data)
-                                    if isinstance(chunk, dict) and chunk.get("usage"):
-                                        self.usage = chunk["usage"]
-                                except json.JSONDecodeError:
-                                    pass
-                            content = self._extract_delta(data)
-                            if content:
+                            try:
+                                chunk = json.loads(data)
+                            except json.JSONDecodeError:
+                                continue
+                            if not isinstance(chunk, dict):
+                                continue
+                            if chunk.get("usage"):
+                                self.usage = chunk["usage"]
+                            choices = chunk.get("choices")
+                            if (
+                                not isinstance(choices, list)
+                                or not choices
+                                or not isinstance(choices[0], dict)
+                            ):
+                                continue
+                            choice = choices[0]
+                            finish = choice.get("finish_reason") or finish
+                            delta = choice.get("delta") or {}
+                            if not isinstance(delta, dict):
+                                continue
+                            reasoning = reasoning or bool(
+                                delta.get("reasoning_content") or delta.get("reasoning")
+                            )
+                            content = delta.get("content")
+                            if isinstance(content, str) and content:
                                 yielded = True
+                                visible = visible or bool(content.strip())
                                 yield content
-                        if not yielded:
-                            raise ModelUnavailableError(message="模型没有返回可用的回答内容。")
+                        if finish == "length":
+                            raise ModelUnavailableError(
+                                message="已达到模型输出上限，请降低思考强度或拆分问题后重试。"
+                            )
+                        if not visible:
+                            if reasoning:
+                                raise ModelUnavailableError(
+                                    message="模型仅返回推理过程，请降低思考强度后重试。"
+                                )
+                            raise ModelUnavailableError(
+                                message="模型未返回正文，请检查网关配置或重试。"
+                            )
                         set_safe_attribute(span, "rag.model.retry_count", retry_index)
                         return
                 except ModelUnavailableError:
@@ -297,14 +347,6 @@ class OpenAICompatibleLLM:
             for item in evidence
         ]
         return "资料证据：\n\n" + "\n\n".join(blocks)
-
-    @staticmethod
-    def _extract_delta(data: str) -> str:
-        try:
-            payload = json.loads(data)
-            return str(payload["choices"][0]["delta"].get("content") or "")
-        except (IndexError, KeyError, TypeError, json.JSONDecodeError):
-            return ""
 
 
 def build_llm_provider(settings: Settings) -> LLMProvider:

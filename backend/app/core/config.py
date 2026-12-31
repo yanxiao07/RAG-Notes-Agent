@@ -73,7 +73,7 @@ class Settings(BaseSettings):
     model_retry_attempts: int = Field(default=2, ge=0, le=5)
     model_retry_base_seconds: float = Field(default=0.5, ge=0.1, le=30.0)
     model_retry_max_seconds: float = Field(default=8.0, ge=0.5, le=120.0)
-    llm_max_output_tokens: int = Field(default=1_024, ge=64, le=16_384)
+    llm_max_output_tokens: int = Field(default=4_096, ge=64, le=16_384)
     # Embedding 密钥独立于聊天模型密钥；生产环境必须选择受控的语义模型。
     embedding_provider: str = "hashing"
     embedding_model: str = "hashing-256"

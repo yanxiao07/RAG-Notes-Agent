@@ -170,3 +170,61 @@ def test_live_plan_followup(client, monkeypatch):
     print(result["modelName"], result["usage"], result["contextInfo"], result["content"][:80])
     assert "170" in result["content"] and "ZK82" in result["content"]
     assert result["contextInfo"] == {"turns": 1, "memoryUsed": True, "tool": None}
+
+
+def test_live_unified(client, monkeypatch):
+    import json
+    import os
+
+    import pytest
+
+    from scripts.course_baseline import ROOT
+
+    if os.environ.get("RAG_PHASE8_LIVE") != "yes":
+        pytest.skip("paid live gateway disabled")
+    configure_live_model(monkeypatch)
+    kb = client.post("/api/v1/knowledge-bases", json={"name": "交互测试"}).json()["id"]
+    samples = []
+    for question, effort in [
+        (
+            "请用交互式图表展示某学生六个月的数学成绩，分别为 65、72、68、85、91、96 分，"
+            "分析变化趋势，再出两道可以直接点击作答的选择题。",
+            "low",
+        ),
+        ("先统计本周的提问量，再给我制定六天复习计划，每天半小时。", "high"),
+    ]:
+        cid = client.post("/api/v1/conversations", json={"knowledgeBaseId": kb}).json()["id"]
+        path = f"/api/v1/conversations/{cid}/messages"
+        r = client.post(
+            path, json={"content": question, "sourceMode": "auto", "reasoningEffort": effort}
+        )
+        row = client.get(path).json()["items"][-1]
+        print(
+            "RESULT",
+            effort,
+            row["state"],
+            row["answerSource"],
+            row["usage"],
+            row["planSteps"],
+            flush=True,
+        )
+        assert "event: completed" in r.text
+        samples.append(
+            {
+                k: row[k]
+                for k in (
+                    "answerSource",
+                    "usage",
+                    "planSteps",
+                    "content",
+                    "modelName",
+                    "reasoningEffort",
+                )
+            }
+            | {"question": question}
+        )
+    (ROOT / "live-unified.json").write_text(
+        json.dumps(samples, ensure_ascii=False, indent=2) + "\n", "utf8"
+    )
+    assert samples[0]["content"].count('"quiz"') == 2
+    assert samples[1]["planSteps"] == ["study_activity", "review_plan"]
