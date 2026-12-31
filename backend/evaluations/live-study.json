@@ -1,0 +1,77 @@
+{
+  "model": "qwen4-max",
+  "results": [
+    {
+      "kind": "chat",
+      "ok": true,
+      "ms": 2666,
+      "usage": {
+        "calls": 1,
+        "reported": 1,
+        "inputTokens": 199,
+        "outputTokens": 146,
+        "totalTokens": 345
+      }
+    },
+    {
+      "kind": "rag",
+      "ok": true,
+      "ms": 2096,
+      "usage": {
+        "calls": 1,
+        "reported": 1,
+        "inputTokens": 130,
+        "outputTokens": 95,
+        "totalTokens": 225
+      }
+    },
+    {
+      "kind": "step_back",
+      "ok": false,
+      "ms": 3099,
+      "usage": {
+        "calls": 1,
+        "reported": 1,
+        "inputTokens": 68,
+        "outputTokens": 128,
+        "totalTokens": 196
+      }
+    },
+    {
+      "kind": "hyde",
+      "ok": false,
+      "ms": 2841,
+      "usage": {
+        "calls": 1,
+        "reported": 1,
+        "inputTokens": 84,
+        "outputTokens": 128,
+        "totalTokens": 212
+      }
+    },
+    {
+      "kind": "step_back",
+      "ok": true,
+      "ms": 5366,
+      "usage": {
+        "calls": 1,
+        "reported": 1,
+        "inputTokens": 68,
+        "outputTokens": 282,
+        "totalTokens": 350
+      }
+    },
+    {
+      "kind": "hyde",
+      "ok": true,
+      "ms": 5388,
+      "usage": {
+        "calls": 1,
+        "reported": 1,
+        "inputTokens": 84,
+        "outputTokens": 392,
+        "totalTokens": 476
+      }
+    }
+  ]
+}

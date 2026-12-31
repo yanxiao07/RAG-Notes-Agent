@@ -1,7 +1,7 @@
 """受证据约束的会话问答用例。"""
 
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from time import perf_counter
 
 from sqlalchemy.orm import Session
@@ -12,6 +12,7 @@ from app.application.configuration_service import ConfigurationService
 from app.application.knowledge_service import KnowledgeService
 from app.application.rag_observability_service import RagObservabilityService
 from app.application.retrieval_service import RetrievalService
+from app.core.chat_usage import Usage, current_usage
 from app.core.errors import ProcessingError, ResourceNotFoundError
 from app.core.logging import get_logger
 from app.core.workspace import ensure_workspace
@@ -46,6 +47,7 @@ class PreparedAnswer:
     explain_retrieval: bool
     answer_started_at: float
     review_detail: str = ""
+    usage: Usage = field(default_factory=Usage)
 
 
 class ConversationService:
@@ -200,6 +202,8 @@ class ConversationService:
         conversation_id: str,
         content: str,
         explain_retrieval: bool = False,
+        chat_mode: bool = False,
+        context_turns: int = 3,
         workspace_id: str | None = None,
     ) -> PreparedAnswer:
         """持久化用户消息和 assistant 占位，再将耗时生成交给 SSE 迭代器。"""
@@ -210,17 +214,56 @@ class ConversationService:
             conversation_id=conversation_id,
             workspace_id=resolved_workspace_id,
         )
-        history = self._history(session, conversation, resolved_workspace_id)
+        history = (
+            self._history(session, conversation, resolved_workspace_id) if context_turns else []
+        )
+        if chat_mode:
+            # 只拼接同会话且完整的问答对；历史超出长度时优先保留最近轮次。
+            recent: list[ChatTurn] = []
+            remaining = 12000
+            for i in range(len(history) - 1, 0, -1):
+                if history[i].role != "assistant" or history[i - 1].role != "user":
+                    continue
+                size = len(history[i].content) + len(history[i - 1].content)
+                if size > remaining or len(recent) >= context_turns * 2:
+                    break
+                recent[:0] = history[i - 1 : i + 1]
+                remaining -= size
+            history = recent
         settings = ConfigurationService().resolve_settings(
             session, workspace_id=resolved_workspace_id
         )
         question = resolve_reply(content, history)
-        route = self.query_router.route(
-            question,
-            settings=settings,
-            workspace_id=resolved_workspace_id,
-            cache=build_cache(settings),
-        )
+        if question.strip().rstrip("。！？!?") in {
+            "你是什么模型",
+            "你用的什么模型",
+            "你用的是什么模型",
+            "你是哪个模型",
+            "你是什么大模型",
+            "你的模型是什么",
+            "你使用的是什么模型",
+        }:
+            name = (
+                settings.llm_model
+                if settings.llm_provider == "openai_compatible"
+                else "本地证据摘要"
+            )
+            route = QueryRoute(
+                mode="direct",
+                reason="configured_model",
+                response_text=f"当前工作区配置的问答模型是 {name}。这条回复由本地读取配置生成。",
+            )
+        elif chat_mode:
+            if settings.llm_provider != "openai_compatible":
+                raise ProcessingError(message="通用对话需要先配置问答模型。")
+            route = QueryRoute(mode="direct", reason="study_chat")
+        else:
+            route = self.query_router.route(
+                question,
+                settings=settings,
+                workspace_id=resolved_workspace_id,
+                cache=build_cache(settings),
+            )
 
         def search(question: str) -> list[Evidence]:
             return self.retrieval_service.search(
@@ -349,6 +392,7 @@ class ConversationService:
             explain_retrieval=explain_retrieval,
             answer_started_at=perf_counter(),
             review_detail=review_detail,
+            usage=current_usage.get() or Usage(),
         )
 
     def explain_trace(self, prepared: PreparedAnswer) -> list[dict[str, str]]:
@@ -528,6 +572,14 @@ class ConversationService:
         message.content = content
         message.state = "completed"
         run.state = "completed"
+        if getattr(prepared.provider, "called", False):
+            prepared.usage.record(getattr(prepared.provider, "usage", None))
+        run.output_json = {
+            **(run.output_json or {}),
+            "messageId": message.id,
+            "usage": prepared.usage.result(),
+            "chatMode": prepared.route.reason == "study_chat",
+        }
         self.rag_observability.complete_answer(
             session,
             run=run,

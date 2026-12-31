@@ -116,6 +116,8 @@ class OpenAICompatibleLLM:
     def __init__(self, settings: Settings) -> None:
         if not settings.llm_api_key or not settings.llm_model:
             raise ModelUnavailableError(message="问答模型尚未完成配置。")
+        self.usage: object = None
+        self.called = False
         self.model_name = settings.llm_model
         self._api_key = settings.llm_api_key
         self._url = f"{settings.llm_base_url.rstrip('/')}/chat/completions"
@@ -147,22 +149,30 @@ class OpenAICompatibleLLM:
             "model": self.model_name,
             "messages": messages,
             "stream": True,
+            "stream_options": {"include_usage": True},
             "temperature": 0.2,
             "max_tokens": self._settings.llm_max_output_tokens,
         }
         headers = {"Authorization": f"Bearer {self._api_key}", "Content-Type": "application/json"}
-        with traced_span(
-            "rag.model.call",
-            enabled=self._settings.telemetry_enabled,
-            attributes={"rag.model.operation": "chat_completion"},
-        ) as span, model_call_slot(self._settings, operation="chat_completion"):
-            for retry_index in range(self._settings.model_retry_attempts + 1):
+        with (
+            traced_span(
+                "rag.model.call",
+                enabled=self._settings.telemetry_enabled,
+                attributes={"rag.model.operation": "chat_completion"},
+            ) as span,
+            model_call_slot(self._settings, operation="chat_completion"),
+        ):
+            self.called = True
+            for retry_index in range(self._settings.model_retry_attempts + 2):
                 yielded = False
                 try:
                     with (
                         httpx.Client(timeout=self._timeout) as client,
                         client.stream("POST", self._url, headers=headers, json=payload) as response,
                     ):
+                        if response.status_code in (400, 422) and "stream_options" in payload:
+                            payload.pop("stream_options")
+                            continue
                         response.raise_for_status()
                         for line in response.iter_lines():
                             if not line or not line.startswith("data:"):
@@ -170,6 +180,13 @@ class OpenAICompatibleLLM:
                             data = line.removeprefix("data:").strip()
                             if data == "[DONE]":
                                 break
+                            if '"usage"' in data:
+                                try:
+                                    chunk = json.loads(data)
+                                    if isinstance(chunk, dict) and chunk.get("usage"):
+                                        self.usage = chunk["usage"]
+                                except json.JSONDecodeError:
+                                    pass
                             content = self._extract_delta(data)
                             if content:
                                 yielded = True
@@ -199,6 +216,27 @@ class OpenAICompatibleLLM:
 
     @staticmethod
     def _system_prompt(response_mode: str, route_reason: str = "knowledge_request") -> str:
+        if route_reason == "study_chat":
+            return (
+                "你是 RAG Notes 学习助手，当前仅使用会话和通用知识，不声称查阅知识库。"
+                "按问题自主选择文字、Markdown 表格、图解或交互界面，简单问题直接回答。"
+                "可在段落间插入多个独立围栏代码块。禁止 HTML、脚本、外部资源，禁止编造数据。"
+                "流程、关系、状态图用 graph-json 围栏，格式为"
+                '{"start":"A","edges":[["A","条件","B"]]}，最多20节点40条边。'
+                "适合交互时用 ui-json 围栏，格式为"
+                '{"title":"标题","blocks":[...]}，依需求自由组合1至6个组件。'
+                "组件示例（按实际数据替换，严格 JSON）："
+                '{"type":"chart","kind":"bar","columns":["月份","人数"],"rows":[["五月",3]]}，'
+                "kind 可选 bar、line、pie、scatter，第一列为横轴或分类，后续列为数值系列，"
+                "饼图限一个系列，散点图首列为数字。"
+                '{"type":"table","columns":["项目","描述"],"rows":[["甲","说明"]]}，'
+                "图表最多8列80行。"
+                '{"type":"compare","items":[{"title":"方案","text":"优缺点"}]}，'
+                '分步讲解用 {"type":"steps","items":[{"title":"步骤","text":"细节"}]}，'
+                '自测用 {"type":"quiz","question":"题干","options":["甲","乙"],'
+                '"answer":0,"explanation":"解析"}，正确选项从0编号。'
+                "不要在正文剧透自测答案，不重复列出图中数据。"
+            )
         if response_mode == "direct":
             if route_reason == "unsupported_realtime_request":
                 return (

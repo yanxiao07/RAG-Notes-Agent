@@ -1,0 +1,26 @@
+[
+  {
+    "query": "本题编号为 PX47。请用表格和状态图演示 DFA 的转移 I0 经 S 到 I1，经 T 到 I2，经 a 到 I3，I1 经分号到 I4，I4 经 T 到 I5，经 a 到 I3。仅输出表格和图。",
+    "content": "| 起点 | 输入符号 | 终点 |\n| --- | --- | --- |\n| I0 | S | I1 |\n| I0 | T | I2 |\n| I0 | a | I3 |\n| I1 | ; | I4 |\n| I4 | T | I5 |\n| I4 | a | I3 |\n\n```graph-json\n{\"start\":\"I0\",\"edges\":[[\"I0\",\"S\",\"I1\"],[\"I0\",\"T\",\"I2\"],[\"I0\",\"a\",\"I3\"],[\"I1\",\";\",\"I4\"],[\"I4\",\"T\",\"I5\"],[\"I4\",\"a\",\"I3\"]]}\n```",
+    "usage": {
+      "calls": 1,
+      "reported": 1,
+      "inputTokens": 234,
+      "outputTokens": 211,
+      "totalTokens": 445
+    },
+    "model": "qwen4-max"
+  },
+  {
+    "query": "上一题的编号是什么？仅输出编号。",
+    "content": "PX47",
+    "usage": {
+      "calls": 1,
+      "reported": 1,
+      "inputTokens": 400,
+      "outputTokens": 14,
+      "totalTokens": 414
+    },
+    "model": "qwen4-max"
+  }
+]

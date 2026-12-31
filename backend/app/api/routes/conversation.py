@@ -19,6 +19,7 @@ from app.api.idempotency import (
 )
 from app.api.schemas.conversation import (
     AnswerFeedbackResponse,
+    ChatUsage,
     CitationResponse,
     ConversationListResponse,
     ConversationMessageListResponse,
@@ -45,6 +46,7 @@ from app.api.schemas.conversation import (
 from app.application.conversation_service import ConversationService, PreparedAnswer
 from app.application.feedback_learning_service import FeedbackLearningService
 from app.application.feedback_service import FeedbackService
+from app.core.chat_usage import Usage, current_usage
 from app.core.database import get_session
 from app.core.errors import AppError, AuthorizationError
 from app.core.logging import get_logger
@@ -70,13 +72,17 @@ def to_conversation_response(conversation: Conversation) -> ConversationResponse
 
 
 def to_message_response(
-    message: ConversationMessage, coverage: object = None
+    message: ConversationMessage, report: dict[str, object] | None = None
 ) -> ConversationMessageResponse:
     result = ConversationMessageResponse.model_validate(message, from_attributes=True)
     if result.state != "completed" or result.role != "assistant":
         return result
-    if coverage:
-        result.coverage = EvidenceCoverage.model_validate(coverage)
+    if report:
+        if report.get("coverage"):
+            result.coverage = EvidenceCoverage.model_validate(report["coverage"])
+        if report.get("usage"):
+            result.usage = ChatUsage.model_validate(report["usage"])
+        result.chat_mode = bool(report.get("chatMode"))
     by_number = {item.citation_index: item for item in result.citations}
     # 仅用当时的引用快照定位逐字原句，不回查可能已更新的正文。
     for line in result.content.splitlines():
@@ -216,9 +222,7 @@ def list_messages(
         )
     )
     reports = {
-        row["messageId"]: row["coverage"]
-        for row in records
-        if row and "coverage" in row and isinstance(row.get("messageId"), str)
+        row["messageId"]: row for row in records if row and isinstance(row.get("messageId"), str)
     }
     return ConversationMessageListResponse(
         items=[to_message_response(item, reports.get(item.id)) for item in messages]
@@ -502,13 +506,19 @@ def create_message(
     workspace: WorkspaceDependency,
 ) -> StreamingResponse:
     service = ConversationService()
-    prepared = service.prepare_answer(
-        session,
-        conversation_id=conversation_id,
-        content=payload.content,
-        explain_retrieval=payload.explain_retrieval,
-        workspace_id=workspace.workspace_id,
-    )
+    token = current_usage.set(Usage())
+    try:
+        prepared = service.prepare_answer(
+            session,
+            conversation_id=conversation_id,
+            content=payload.content,
+            chat_mode=payload.chat_mode,
+            context_turns=payload.context_turns,
+            explain_retrieval=payload.explain_retrieval,
+            workspace_id=workspace.workspace_id,
+        )
+    finally:
+        current_usage.reset(token)
     return StreamingResponse(
         _answer_events(service, session, prepared),
         media_type="text/event-stream",
@@ -558,9 +568,9 @@ def _answer_events(
         completed = service.complete_answer(session, prepared=prepared, content="".join(fragments))
         yield _sse_event(
             "completed",
-            to_message_response(
-                completed, (prepared.agent_run.output_json or {}).get("coverage")
-            ).model_dump(mode="json", by_alias=True),
+            to_message_response(completed, prepared.agent_run.output_json).model_dump(
+                mode="json", by_alias=True
+            ),
         )
     except AppError as exc:
         service.fail_answer(

@@ -9,6 +9,7 @@ from typing import Any
 
 import httpx
 
+from app.core.chat_usage import record_response
 from app.core.config import Settings
 from app.core.errors import ModelUnavailableError
 from app.core.logging import get_logger
@@ -100,13 +101,16 @@ class OpenAICompatibleQueryRewriter:
                     {"role": "user", "content": query},
                 ],
                 "temperature": 0,
-                "max_tokens": 128,
+                "max_tokens": 512 if instruction else 128,
                 "stream": False,
             },
             timeout=self._timeout,
         )
         response.raise_for_status()
         payload = response.json()
+        record_response(payload)
+        if payload["choices"][0].get("finish_reason") == "length":
+            raise ValueError("truncated rewrite")
         content = payload["choices"][0]["message"]["content"]
         if not isinstance(content, str):
             raise ValueError("invalid model output")
@@ -158,6 +162,7 @@ class OpenAICompatibleQueryPlanner(OpenAICompatibleQueryRewriter):
         )
         response.raise_for_status()
         payload = response.json()
+        record_response(payload)
         content = str(payload["choices"][0]["message"]["content"]).strip()
         try:
             parsed = json.loads(_strip_json_fence(content))

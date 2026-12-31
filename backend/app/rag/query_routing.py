@@ -12,6 +12,7 @@ from typing import Protocol
 
 import httpx
 
+from app.core.chat_usage import record_response
 from app.core.config import Settings
 from app.core.logging import get_logger
 from app.rag.cache import CacheBackend, stable_cache_key
@@ -222,6 +223,7 @@ class OpenAICompatibleIntentClassifier:
         )
         response.raise_for_status()
         payload = response.json()
+        record_response(payload)
         content = str(payload["choices"][0]["message"]["content"]).strip()
         parsed = json.loads(_strip_json_fence(content))
         mode = parsed.get("route")

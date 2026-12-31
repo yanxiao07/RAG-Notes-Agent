@@ -20,6 +20,8 @@ class UpdateConversationRequest(ApiModel):
 class CreateConversationMessageRequest(ApiModel):
     content: str = Field(min_length=1, max_length=20_000)
     explain_retrieval: bool = False
+    chat_mode: bool = False
+    context_turns: int = Field(default=3, ge=0, le=3)
 
 
 class CitationResponse(ApiModel):
@@ -67,7 +69,17 @@ class EvidenceCoverage(ApiModel):
     stop: str
 
 
+class ChatUsage(ApiModel):
+    calls: int
+    reported: int
+    input_tokens: int
+    output_tokens: int
+    total_tokens: int
+
+
 class ConversationMessageResponse(ApiModel):
+    usage: ChatUsage | None = None
+    chat_mode: bool = False
     coverage: EvidenceCoverage | None = None
     id: str
     workspace_id: str
