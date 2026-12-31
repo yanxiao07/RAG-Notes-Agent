@@ -236,6 +236,9 @@ export type ConversationMessage = {
     memoryUsed: boolean;
     tool: "review_plan" | "study_activity" | null;
   } | null;
+  answerSource?: "model" | "local" | "tool" | "library" | null;
+  reasoningEffort?: string | null;
+  planSteps?: string[];
   chatMode?: boolean;
   coverage?: EvidenceCoverage | null;
   id: string;
@@ -587,6 +590,8 @@ async function streamConversationMessage(
   chatMode = false,
   contextTurns = 3,
   studyMemory = "",
+  sourceMode?: string,
+  reasoningEffort = "auto",
 ) {
   const response = await fetch(
     `/api/v1/conversations/${conversationId}/messages`,
@@ -596,7 +601,7 @@ async function streamConversationMessage(
       body: JSON.stringify({
         content,
         explainRetrieval,
-        chatMode,
+        ...(sourceMode ? { sourceMode, reasoningEffort } : { chatMode }),
         contextTurns,
         ...(chatMode &&
         contextTurns &&
@@ -650,6 +655,8 @@ async function streamAgentResearch(
 }
 
 export const api = {
+  assistantOptions: () =>
+    request<{ efforts: string[] }>("/api/v1/assistant-options"),
   listKnowledgeBases: () =>
     request<{ items: KnowledgeBase[] }>("/api/v1/knowledge-bases"),
   createKnowledgeBase: (name: string, description: string) =>

@@ -4,6 +4,11 @@ import { SlidersHorizontal, X, CalendarDays, ChartColumn } from "lucide-react";
 import "./study-assistant.css";
 
 type Props = {
+  turns: string;
+  changeTurns: (value: string) => void;
+  suggestion: string;
+  explain: boolean;
+  changeExplain: (value: boolean) => void;
   libraryId: string;
   enabled: boolean;
   busy: boolean;
@@ -17,7 +22,17 @@ function read(key: string) {
   }
 }
 
-export function StudyAssistant({ libraryId, enabled, busy, insert }: Props) {
+export function StudyAssistant({
+  libraryId,
+  enabled,
+  busy,
+  insert,
+  turns,
+  changeTurns,
+  suggestion,
+  explain,
+  changeExplain,
+}: Props) {
   const key = "rag-notes:preference:v1:" + libraryId;
   const dialog = useRef<HTMLDialogElement>(null);
   const [saved, setSaved] = useState(() => read(key));
@@ -26,6 +41,7 @@ export function StudyAssistant({ libraryId, enabled, busy, insert }: Props) {
   const [paused, pause] = useState(false);
   const [days, setDays] = useState("7");
   const [minutes, setMinutes] = useState("30");
+  const candidate = suggestion && !saved.includes(suggestion) ? suggestion : "";
   const active = enabled && !paused && !!saved;
   useEffect(() => {
     function refresh(e: StorageEvent) {
@@ -66,7 +82,9 @@ export function StudyAssistant({ libraryId, enabled, busy, insert }: Props) {
         }}
       >
         <SlidersHorizontal size={16} />
-        <span>{active ? "偏好已开" : "学习助手"}</span>
+        <span>
+          {candidate ? "待确认偏好" : active ? "偏好已开" : "学习助手"}
+        </span>
         {active && <i />}
       </button>
       {createPortal(
@@ -86,10 +104,53 @@ export function StudyAssistant({ libraryId, enabled, busy, insert }: Props) {
               <X size={18} />
             </button>
           </header>
+          <div className="context-controls">
+            <label>
+              对话上下文
+              <select
+                aria-label="对话上下文"
+                value={turns}
+                onChange={(e) => changeTurns(e.target.value)}
+              >
+                <option value="0">仅本次</option>
+                <option value="1">最近 1 轮</option>
+                <option value="3">最近 3 轮</option>
+              </select>
+            </label>
+            <label>
+              <input
+                type="checkbox"
+                checked={explain}
+                onChange={(e) => changeExplain(e.target.checked)}
+              />
+              显示检索过程
+            </label>
+          </div>
+          <p>
+            选择带入模型的历史轮数。历史可能包含资料原文，选「仅本次」会同时暂停偏好。
+          </p>
+          <hr />
           <label htmlFor="study-pref">学习偏好</label>
           <p>
-            仅保存在本浏览器的当前资料库中。启用后随通用对话发给模型，请勿填写隐私信息。
+            保存在当前浏览器和资料库。直接回答时会发给模型，请勿填写隐私信息。
           </p>
+          {candidate && (
+            <div className="pref-proposal">
+              建议记住「{candidate}」
+              <button
+                type="button"
+                disabled={
+                  draft.includes(candidate) ||
+                  draft.length + candidate.length + 1 > 320
+                }
+                onClick={() =>
+                  setDraft([draft, candidate].filter(Boolean).join("。"))
+                }
+              >
+                加入草稿
+              </button>
+            </div>
+          )}
           <textarea
             id="study-pref"
             maxLength={320}
@@ -116,7 +177,7 @@ export function StudyAssistant({ libraryId, enabled, busy, insert }: Props) {
           </div>
           {error && <p role="alert">{error}</p>}
           {!enabled ? (
-            <p>当前为「仅本次」，历史和偏好均暂停使用。</p>
+            <p>当前设置不使用学习偏好。</p>
           ) : (
             saved && (
               <label className="pref-check">

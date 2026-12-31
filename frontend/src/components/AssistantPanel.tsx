@@ -1,3 +1,4 @@
+import { api } from "../api";
 import { StudyAssistant } from "./StudyAssistant";
 import { CoverageReport } from "./CoverageReport";
 import { useState, useRef, useEffect } from "react";
@@ -5,7 +6,8 @@ import type { FormEvent } from "react";
 import {
   ArrowUp,
   Paperclip,
-  Route,
+  Brain,
+  Layers,
   LibraryBig,
   Copy,
   ThumbsDown,
@@ -74,7 +76,27 @@ export function AssistantPanel({
   const follow = useRef(true);
   const empty = !messages.length;
   const [turns, setTurns] = useState("3");
-  const [chat, setChat] = useState(false);
+  const [source, setSource] = useState("auto");
+  const chat = source !== "library";
+  const [efforts, setEfforts] = useState<string[]>([]);
+  useEffect(() => {
+    let live = true;
+    api
+      .assistantOptions()
+      .then((r) => {
+        if (live && Array.isArray(r.efforts)) setEfforts(r.efforts);
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, []);
+  const lastUser = messages.findLast((m) => m.role === "user")?.content ?? "";
+  const suggestion =
+    lastUser.match(
+      /(?:^|[。！？\n])((?:请记住|以后请|今后请|我喜欢|我更喜欢|我希望你)[^。！？\n]{3,160})(?:[。！？\n]|$)/,
+    )?.[1] ?? "";
+
   const total = messages.reduce(
     (sum, m) => sum + (m.usage?.totalTokens ?? 0),
     0,
@@ -87,9 +109,12 @@ export function AssistantPanel({
     const el = thread.current;
     if (el && follow.current) el.scrollTop = el.scrollHeight;
   }, [messages]);
-  const prompts = chat
-    ? ["生成交互图表", "对比两种方案", "分步讲解并出一道自测题"]
-    : ["梳理核心概念", "对比不同资料的说法", "列出需要核实的细节"];
+  const prompts =
+    source === "auto"
+      ? ["根据课件梳理重点", "生成交互图表", "制定复习计划"]
+      : chat
+        ? ["生成交互图表", "对比两种方案", "分步讲解并出一道自测题"]
+        : ["梳理核心概念", "对比不同资料的说法", "列出需要核实的细节"];
   return (
     <section
       className={"dialogue " + (empty ? "welcome" : "")}
@@ -102,7 +127,7 @@ export function AssistantPanel({
             {disabled
               ? "创建你的第一个知识库"
               : chat
-                ? "今天想聊什么？"
+                ? "今天想学什么？"
                 : sourceCount
                   ? "想从资料里了解什么？"
                   : "从一份资料开始"}
@@ -111,7 +136,9 @@ export function AssistantPanel({
             {disabled
               ? "把课程文档和笔记放在一起，提问时就能回查原文。"
               : chat
-                ? "通用对话不检索当前资料，会向配置的模型发送近期对话。"
+                ? source === "auto"
+                  ? "提到讲义、笔记或课程要求时查询资料，其他问题直接回答。"
+                  : "不检索资料。模型可使用当前对话历史与已启用的偏好。"
                 : sourceCount
                   ? "当前库有 " +
                     sourceCount +
@@ -154,13 +181,19 @@ export function AssistantPanel({
                 )}
                 {message.role === "assistant" && message.providerName && (
                   <span>
-                    {message.coverage
-                      ? "原文核对"
-                      : message.providerName === "policy_response"
-                        ? "本地规则"
-                        : message.providerName === "openai_compatible"
-                          ? message.modelName
-                          : message.providerName}
+                    {message.answerSource === "library"
+                      ? "资料库"
+                      : message.planSteps?.length
+                        ? "模型规划 · 本地执行"
+                        : message.answerSource === "tool"
+                          ? "本地工具"
+                          : message.coverage
+                            ? "原文核对"
+                            : message.providerName === "policy_response"
+                              ? "本地规则"
+                              : message.providerName === "openai_compatible"
+                                ? message.modelName
+                                : message.providerName}
                   </span>
                 )}
               </div>
@@ -236,6 +269,25 @@ export function AssistantPanel({
                     </ol>
                   </details>
                 )}
+              {message.citations.some((c) => c.quotes?.length) && (
+                <details className="inline-evidence">
+                  <summary>逐条核对原文</summary>
+                  {message.citations.map((c) =>
+                    c.quotes?.map((q, i) => (
+                      <button
+                        type="button"
+                        key={c.citationIndex + "-" + i}
+                        onClick={() => onSelectCitation({ ...c, quotes: [q] })}
+                      >
+                        <strong>
+                          [{c.citationIndex}] {c.title}
+                        </strong>
+                        <span>{q}</span>
+                      </button>
+                    )),
+                  )}
+                </details>
+              )}
               {message.role === "assistant" && message.citations.length > 0 && (
                 <div
                   className={
@@ -303,7 +355,17 @@ export function AssistantPanel({
                     onFeedback={onFeedback}
                   />
                 )}
-              {message.contextInfo && (
+              {message.planSteps?.length ? (
+                <div className="plan-result">
+                  已执行 {message.planSteps.length} 步 ·{" "}
+                  {message.planSteps
+                    .map((step) =>
+                      step === "review_plan" ? "复习计划" : "提问统计",
+                    )
+                    .join(" → ")}
+                </div>
+              ) : null}
+              {message.contextInfo && !message.planSteps?.length && (
                 <div className="context-info">
                   {message.contextInfo.tool
                     ? "本地工具 · " +
@@ -324,9 +386,9 @@ export function AssistantPanel({
                         className="study-follow"
                         type="button"
                         disabled={isAnswering}
-                        title="切换到通用对话并带入最近一轮，确认后发送"
+                        title="切换到不检索并带入最近一轮，确认后发送"
                         onClick={() => {
-                          setChat(true);
+                          setSource("off");
                           setTurns("1");
                           if (!input.current) return;
                           if (!input.current.value.trim())
@@ -347,7 +409,11 @@ export function AssistantPanel({
               {message.usage && (
                 <details className="token-info">
                   <summary>
-                    {message.chatMode ? "通用对话 · " : ""}
+                    {message.reasoningEffort === "low"
+                      ? "轻量思考 · "
+                      : message.reasoningEffort === "high"
+                        ? "深入思考 · "
+                        : ""}
                     {message.usage.reported < message.usage.calls
                       ? message.usage.reported
                         ? "已知 " +
@@ -361,10 +427,24 @@ export function AssistantPanel({
                   /{message.usage.calls} 次 · 本会话已知合计{" "}
                   {total.toLocaleString()} Token
                   <br />
-                  仅统计路由、改写和回答的聊天接口回包，不含向量、精排或未报告的调用。
+                  仅统计路由、规划、改写和回答的聊天接口回包，不含向量、精排或未报告的调用。
                 </details>
               )}
               {message.state === "failed" && <small>生成失败</small>}
+              {message.state === "failed" && message === messages.at(-1) && (
+                <button
+                  type="button"
+                  className="retry-question"
+                  onClick={() => {
+                    if (input.current) {
+                      if (!input.current.value) input.current.value = lastUser;
+                      input.current.focus();
+                    }
+                  }}
+                >
+                  重新编辑问题
+                </button>
+              )}
             </article>
           ))}
         </div>
@@ -380,7 +460,9 @@ export function AssistantPanel({
               rows={2}
               placeholder={
                 chat
-                  ? "通用对话 · 不检索资料，可生成交互图表、图解和自测题…"
+                  ? source === "auto"
+                    ? "提问、查资料，或让助手生成图表和自测题…"
+                    : "直接提问，不检索当前资料库…"
                   : "向当前知识库提问…"
               }
               disabled={isAnswering}
@@ -397,57 +479,71 @@ export function AssistantPanel({
                 }
               }}
             />
-            <div>
-              <select
-                name="mode"
-                aria-label="回答模式"
-                value={chat ? "chat" : "rag"}
-                onChange={(e) => setChat(e.target.value === "chat")}
+            <input type="hidden" name="contextTurns" value={turns} />
+            <div className="ask-controls">
+              <button
+                type="button"
+                className="import-source"
+                title="导入资料"
+                aria-label="导入资料"
+                onClick={onUpload}
               >
-                <option value="rag">知识库问答</option>
-                <option value="chat">通用对话</option>
-              </select>
-              {!chat && (
-                <button type="button" className="ask-upload" onClick={onUpload}>
-                  <Paperclip size={16} />
-                  导入资料
-                </button>
-              )}
-              {chat ? (
+                <Paperclip size={17} />
+              </button>
+              <label
+                className="choice"
+                title="选择资料来源，自动模式会根据问题决定是否检索"
+              >
+                <Layers size={15} />
                 <select
-                  aria-label="对话上下文"
-                  name="contextTurns"
-                  value={turns}
-                  onChange={(e) => setTurns(e.target.value)}
+                  aria-label="资料来源"
+                  name="sourceMode"
+                  value={source}
+                  onChange={(e) => setSource(e.target.value)}
                 >
-                  <option value="0">仅本次</option>
-                  <option value="1">最近 1 轮</option>
-                  <option value="3">最近 3 轮</option>
+                  <option value="auto">自动检索</option>
+                  <option value="library">仅资料库</option>
+                  <option value="off">不检索</option>
                 </select>
-              ) : (
-                <button
-                  type="button"
-                  aria-pressed={explainRetrieval}
-                  disabled={isAnswering}
-                  onClick={() => onExplainRetrievalChange(!explainRetrieval)}
+              </label>
+              {efforts.length > 0 && (
+                <label
+                  className="choice"
+                  title="调节模型的推理投入，不改变带入的对话轮数"
                 >
-                  <Route size={16} />
-                  检索过程
-                </button>
+                  <Brain size={15} />
+                  <select
+                    aria-label="思考强度"
+                    name="effort"
+                    defaultValue="auto"
+                  >
+                    <option value="auto">自动思考</option>
+                    {efforts.includes("low") && (
+                      <option value="low">轻量思考</option>
+                    )}
+                    {efforts.includes("high") && (
+                      <option value="high">深入思考</option>
+                    )}
+                  </select>
+                </label>
               )}
-              {chat && (
-                <StudyAssistant
-                  libraryId={libraryId}
-                  enabled={turns !== "0"}
-                  busy={isAnswering}
-                  insert={(command) => {
-                    if (input.current) {
-                      input.current.value = command;
-                      input.current.focus();
-                    }
-                  }}
-                />
-              )}
+              <StudyAssistant
+                libraryId={libraryId}
+                enabled={chat && turns !== "0"}
+                busy={isAnswering}
+                turns={turns}
+                changeTurns={setTurns}
+                suggestion={suggestion}
+                explain={explainRetrieval}
+                changeExplain={onExplainRetrievalChange}
+                insert={(command) => {
+                  setSource("auto");
+                  if (input.current) {
+                    input.current.value = command;
+                    input.current.focus();
+                  }
+                }}
+              />
               <button
                 aria-label="发送问题"
                 title="发送问题"

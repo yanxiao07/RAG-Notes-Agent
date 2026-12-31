@@ -46,6 +46,8 @@ try {
   });
   await page.route("**/api/**", async (route) => {
     const url = new URL(route.request().url()).pathname;
+    if (url.endsWith("/assistant-options"))
+      return route.fulfill({ json: { efforts: ["low", "high"] } });
     if (url.includes("c1/messages")) await delay;
     if (url.endsWith("/notes/n0/sources"))
       return route.fulfill({
@@ -120,6 +122,14 @@ try {
         path: process.env.PREVIEW + "/" + name + ".png",
       });
   };
+  await page.getByText("逐条核对原文").first().click();
+  await page.locator(".inline-evidence button").last().click();
+  await page
+    .locator("#review-panel mark")
+    .getByText(citations[1].content)
+    .waitFor();
+  await page.keyboard.press("Escape");
+  await page.getByText("逐条核对原文").first().click();
   await btn("期末成绩 引用 4").click();
   await page
     .locator("#review-panel mark")
@@ -197,7 +207,10 @@ try {
   assert.equal(await draft.inputValue(), "第一行\n");
   await btn("新建问答").click();
   assert.equal(await draft.inputValue(), "");
-  await page.getByLabel("回答模式").selectOption("chat");
+
+  assert.equal(await page.getByLabel("资料来源").inputValue(), "auto");
+  await page.getByLabel("思考强度").selectOption("low");
+  await shot("unified");
   await btn("学习助手").click();
   await page.getByLabel("学习偏好").fill("先给例子，再解释公式");
   await btn("保存偏好").click();
@@ -216,13 +229,13 @@ try {
     if (width === 1440) await shot("study-assistant");
     await page.keyboard.press("Escape");
   }
+  await btn("学习助手").click();
   await page.getByLabel("对话上下文").selectOption("0");
   assert.equal(
     await page.locator('input[name="studyMemory"]').inputValue(),
     "",
   );
   await page.getByLabel("对话上下文").selectOption("1");
-  await btn("学习助手").click();
   await btn("近七天提问量").click();
   assert.equal(await draft.inputValue(), "/学情");
   await draft.fill("画一个 DFA");
@@ -242,7 +255,6 @@ try {
     ["I4", "a", "I3"],
   ]);
   await draft.fill(live.query);
-  await page.getByLabel("对话上下文").selectOption("1");
   const message = {
     role: "assistant",
     id: "model",
@@ -265,7 +277,8 @@ try {
     if (!req.url().endsWith("/messages")) return route.fallback();
     if (req.method() === "GET")
       return route.fulfill({ json: { items: [message] } });
-    assert.equal(req.postDataJSON().chatMode, true);
+    assert.equal(req.postDataJSON().sourceMode, "auto");
+    assert.equal(req.postDataJSON().reasoningEffort, "low");
     assert.equal(req.postDataJSON().contextTurns, 1);
     assert.equal(req.postDataJSON().studyMemory, "先给例子，再解释公式");
     return route.fulfill({
@@ -320,7 +333,7 @@ try {
   });
   await page.reload();
   await page.locator(".visual-chart canvas").waitFor({ timeout: 15000 });
-  await page.getByLabel("回答模式").selectOption("chat");
+
   await btn("学习助手").click();
   assert.equal(
     await page.getByLabel("学习偏好").inputValue(),
@@ -376,6 +389,52 @@ try {
     .first()
     .waitFor();
   assert.equal(await page.locator(".visual-answer").count(), 0);
+  const [scores, plan] = JSON.parse(
+    readFileSync("../backend/evaluations/live-unified.json", "utf8"),
+  );
+  Object.assign(message, scores);
+  await page.reload();
+  await page.locator(".visual-chart canvas").waitFor({ timeout: 15000 });
+  await page.setViewportSize({ width: 1440, height: 1500 });
+  await page.getByRole("button", { name: "79.5 分", exact: true }).click();
+  await page
+    .getByText(/回答正确/)
+    .first()
+    .waitFor();
+  await shot("scores");
+  Object.assign(message, plan);
+  await page.reload();
+  await page.locator(".visual-chart canvas").nth(1).waitFor({ timeout: 15000 });
+  await page
+    .getByText(/提问统计 → 复习计划/)
+    .first()
+    .waitFor();
+  await shot("agent-plan");
+  const preference = "我更喜欢用日常例子解释";
+  Object.assign(message, { role: "user", content: preference });
+  await page.reload();
+  await page.getByText("待确认偏好").first().waitFor();
+  await btn("学习助手").click();
+  await btn("加入草稿").click();
+  assert.equal(await page.getByLabel("学习偏好").inputValue(), preference);
+  await page.keyboard.press("Escape");
+  assert.equal(
+    await page.locator('input[name="studyMemory"]').inputValue(),
+    "",
+  );
+  await btn("学习助手").click();
+  await btn("加入草稿").click();
+  await btn("保存偏好").click();
+  assert.equal(
+    await page.locator('input[name="studyMemory"]').inputValue(),
+    preference,
+  );
+  await page.getByLabel("资料来源").selectOption("library");
+  assert.equal(
+    await page.locator('input[name="studyMemory"]').inputValue(),
+    "",
+  );
+
   await btn("检索实验室").click();
   await page.getByText("检索消融实验").click();
   await page.getByText("本地交叉编码器").first().waitFor();

@@ -159,3 +159,101 @@
 .context-info .study-follow:hover {
   background: #def1e7;
 }
+
+.ask .ask-controls {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+.ask .choice,
+.ask .import-source {
+  display: inline-flex;
+  align-items: center;
+  color: #34564d;
+  background: #f6f9f8;
+  border: 1px solid #dfe8e4;
+  border-radius: 18px;
+  padding: 0 9px;
+  min-height: 33px;
+  gap: 5px;
+}
+.ask .choice select {
+  border: 0;
+  background: transparent;
+  padding: 5px 0;
+  cursor: pointer;
+  color: inherit;
+  font-size: 13px;
+}
+.ask .choice:focus-within {
+  outline: 2px solid #24836d;
+}
+.ask .import-source {
+  padding: 0 7px;
+}
+.context-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.context-controls label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+}
+.context-controls select {
+  color: #165c4b;
+  border: 1px solid #d9e7e2;
+  border-radius: 9px;
+  padding: 7px;
+}
+.plan-result,
+.pref-proposal,
+.inline-evidence {
+  background: #f4f9f7;
+  color: #215e4c;
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin: 10px 0;
+  line-height: 1.7;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.inline-evidence summary {
+  cursor: pointer;
+}
+.stream .inline-evidence button,
+.stream .retry-question {
+  display: grid;
+  height: auto;
+  width: auto;
+  text-align: left;
+  background: white;
+  gap: 6px;
+  border: 1px solid #d7e7df;
+  border-radius: 10px;
+  padding: 10px;
+  color: #234d40;
+  font: inherit;
+  cursor: pointer;
+  margin: 8px 0;
+}
+@media (max-width: 520px) {
+  .ask .choice svg {
+    display: none;
+  }
+  .ask .choice {
+    padding: 0 4px;
+  }
+  .ask .choice select {
+    font-size: 12px;
+  }
+  .ask .import-source {
+    padding: 0 4px;
+  }
+  .ask .ask-controls {
+    gap: 3px;
+  }
+}

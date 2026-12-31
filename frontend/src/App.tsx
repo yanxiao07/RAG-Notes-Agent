@@ -1015,7 +1015,13 @@ export function App() {
     if (!selectedId || isAnswering) return;
     const formElement = event.currentTarget;
     const turns = Number(new FormData(formElement).get("contextTurns") ?? 3);
-    const chatMode = new FormData(formElement).get("mode") === "chat";
+    const sourceMode = String(
+      new FormData(formElement).get("sourceMode") ?? "auto",
+    );
+    const reasoningEffort = String(
+      new FormData(formElement).get("effort") ?? "auto",
+    );
+    const chatMode = sourceMode !== "library";
     const memory = String(new FormData(formElement).get("studyMemory") ?? "");
     const content = String(
       new FormData(formElement).get("question") ?? "",
@@ -1130,6 +1136,8 @@ export function App() {
         chatMode,
         turns,
         memory,
+        sourceMode,
+        reasoningEffort,
       );
     } catch (error) {
       interruptedConversation.current = conversationId;
@@ -1138,7 +1146,11 @@ export function App() {
           message.id === assistantMessageId
             ? {
                 ...message,
-                content: message.content || "问答生成失败，请稍后重试。",
+                content:
+                  message.content &&
+                  !/输出上限/.test(getErrorMessage(error, ""))
+                    ? message.content
+                    : getErrorMessage(error, "问答生成失败，请稍后重试。"),
                 state: "failed",
               }
             : message,

@@ -57,6 +57,8 @@ try {
     assert(await page.getByText("生成失败", { exact: true }).isVisible());
     assert(await page.getByLabel("发送问题").isVisible());
   }
+  await page.getByRole("button", { name: "重新编辑问题" }).click();
+  assert.equal(await page.getByLabel("向问答助手提问").inputValue(), "测试");
   assert.deepEqual(errors, []);
   console.log("Interrupted answer retained at all four widths");
 } finally {

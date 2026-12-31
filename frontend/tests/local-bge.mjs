@@ -144,7 +144,8 @@ try {
   await page.getByLabel("证据覆盖").getByText("缺少依据").waitFor();
   console.log("Live coverage + highlights + reload OK");
   await button("新建问答").click();
-  await page.getByLabel("回答模式").selectOption("chat");
+  assert.equal(await page.getByLabel("资料来源").inputValue(), "auto");
+  assert.equal(await page.getByLabel("思考强度").count(), 0);
   await button("学习助手").click();
   await page.getByLabel("计划天数").fill("5");
   await button("填入复习计划").click();
@@ -164,8 +165,10 @@ try {
       path: resolve(process.env.PREVIEW, "review-plan.png"),
     });
   await button("根据计划追问").click();
-  assert.equal(await page.getByLabel("回答模式").inputValue(), "chat");
+  assert.equal(await page.getByLabel("资料来源").inputValue(), "off");
+  await button("学习助手").click();
   assert.equal(await page.getByLabel("对话上下文").inputValue(), "1");
+  await page.keyboard.press("Escape");
   assert.match(
     await page.getByLabel("向问答助手提问").inputValue(),
     /刚才的计划/,
