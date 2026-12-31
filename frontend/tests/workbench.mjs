@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { chromium } from "playwright";
 import { createServer } from "vite";
 import assert from "node:assert/strict";
@@ -196,6 +197,151 @@ try {
   assert.equal(await draft.inputValue(), "第一行\n");
   await btn("新建问答").click();
   assert.equal(await draft.inputValue(), "");
+  await page.getByLabel("回答模式").selectOption("chat");
+  await draft.fill("画一个 DFA");
+  const [live] = JSON.parse(
+    readFileSync("../backend/evaluations/live-dialogue.json", "utf8"),
+  );
+  const example = live.content;
+  const graph = JSON.parse(
+    example.split("\x60\x60\x60graph-json")[1].split("\x60\x60\x60")[0],
+  );
+  assert.deepEqual(graph.edges, [
+    ["I0", "S", "I1"],
+    ["I0", "T", "I2"],
+    ["I0", "a", "I3"],
+    ["I1", ";", "I4"],
+    ["I4", "T", "I5"],
+    ["I4", "a", "I3"],
+  ]);
+  await draft.fill(live.query);
+  await page.getByLabel("对话上下文").selectOption("1");
+  const message = {
+    role: "assistant",
+    id: "model",
+    updatedAt: record.updatedAt,
+    createdAt: record.updatedAt,
+    content: example,
+    state: "completed",
+    providerName: "openai_compatible",
+    modelName: live.model,
+    chatMode: true,
+    citations: [],
+    usage: live.usage,
+  };
+  await page.route("**/api/**", (route) => {
+    const req = route.request();
+    if (req.url().endsWith("/conversations") && req.method() === "POST")
+      return route.fulfill({
+        json: { ...chats[0], id: "new", title: "状态图演示" },
+      });
+    if (!req.url().endsWith("/messages")) return route.fallback();
+    if (req.method() === "GET")
+      return route.fulfill({ json: { items: [message] } });
+    assert.equal(req.postDataJSON().chatMode, true);
+    assert.equal(req.postDataJSON().contextTurns, 1);
+    return route.fulfill({
+      contentType: "text/event-stream",
+      body:
+        'event: started\ndata: {"assistantMessageId":"model"}\n\nevent: completed\ndata: ' +
+        JSON.stringify(message) +
+        "\n\n",
+    });
+  });
+  await btn("发送问题").click();
+  await page
+    .getByRole("img", { name: "状态转移图" })
+    .waitFor({ timeout: 15000 });
+  await page
+    .getByText(live.usage.totalTokens + " Token", { exact: false })
+    .first()
+    .waitFor();
+  await page.setViewportSize({ width: 1440, height: 1350 });
+  await page.locator(".token-info summary").click();
+  await page
+    .getByRole("img", { name: "状态转移图" })
+    .evaluate((el) => el.decode());
+  assert.equal(
+    await page.locator(".markdown-table-scroll tbody tr").count(),
+    6,
+  );
+  await shot("study-chat");
+  for (const width of [320, 390, 768, 1024]) {
+    await page.setViewportSize({ width, height: 850 });
+    assert(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    );
+  }
+  await page.setViewportSize({ width: 1440, height: 1190 });
+  const ui = JSON.parse(
+    readFileSync("../backend/evaluations/live-ui.json", "utf8"),
+  );
+  Object.assign(message, {
+    state: "streaming",
+    content: '~~~ui-json\n{"title":"incomplete',
+  });
+  await page.reload();
+  await page.getByText("正在生成互动内容…").waitFor({ timeout: 5000 });
+  assert.equal(await page.getByText(/incomplete/).count(), 0);
+  Object.assign(message, {
+    state: "completed",
+    content: ui.content,
+    usage: ui.usage,
+  });
+  await page.reload();
+  await page.locator(".visual-chart canvas").waitFor({ timeout: 15000 });
+  await page.getByRole("button", { name: "查看数据" }).click();
+  assert.equal(await page.locator(".visual-answer tbody tr").count(), 3);
+  await page.getByRole("button", { name: "柱状图" }).click();
+  await page.locator(".visual-chart canvas").waitFor();
+  await page.getByRole("button", { name: "增加 3 页" }).click();
+  await page.getByText(/再想一想/).waitFor();
+  await page.getByRole("button", { name: "减少 3 页" }).click();
+  await page.getByText(/回答正确/).waitFor();
+  await shot("dynamic-ui");
+  for (const width of [320, 390, 768]) {
+    await page.setViewportSize({ width, height: 850 });
+    assert(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    );
+  }
+  await page.setViewportSize({ width: 1440, height: 1190 });
+  message.content =
+    "~~~ui-json\n" +
+    JSON.stringify({
+      title: "演示",
+      blocks: [
+        {
+          type: "steps",
+          items: [
+            { title: "准备", text: "准备材料" },
+            { title: "观察", text: "比较实验结果" },
+          ],
+        },
+        { type: "compare", items: [{ title: "方案一", text: "对照组" }] },
+      ],
+    }) +
+    "\n~~~";
+  await page.reload();
+  await page.getByRole("button", { name: "观察" }).click();
+  await page.getByText("比较实验结果").waitFor();
+  await page.getByText("对照组").waitFor();
+  message.content =
+    '~~~ui-json\n{"title":"invalid","blocks":[{"type":"script"}]}\n~~~';
+  await page.reload();
+  await page
+    .getByText(/invalid/)
+    .first()
+    .waitFor();
+  assert.equal(await page.locator(".visual-answer").count(), 0);
+  await btn("检索实验室").click();
+  await page.getByText("检索消融实验").click();
+  await page.getByText("本地交叉编码器").first().waitFor();
+  await shot("ablation");
   assert.deepEqual(errors, []);
   console.log("Workbench passed");
 } finally {

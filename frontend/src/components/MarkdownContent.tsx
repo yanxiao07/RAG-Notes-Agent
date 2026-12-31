@@ -1,8 +1,13 @@
-import { Children, Fragment, type ReactNode } from "react";
+import { StudyGraph } from "./StudyGraph";
+import { lazy, Suspense, Children, Fragment, type ReactNode } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
+const VisualAnswer = lazy(() => import("./VisualAnswer"));
+
 type MarkdownContentProps = {
+  pendingVisuals?: boolean;
+  allowVisuals?: boolean;
   className?: string;
   content: string;
   renderReference?: (n: number, preceding: string) => ReactNode;
@@ -239,6 +244,8 @@ export function MarkdownContent({
   className,
   content,
   renderReference,
+  pendingVisuals,
+  allowVisuals,
 }: MarkdownContentProps) {
   function refs(children: ReactNode) {
     if (!renderReference) return children;
@@ -264,6 +271,32 @@ export function MarkdownContent({
     >
       <ReactMarkdown
         components={{
+          pre: ({ node, children }) => {
+            const code = node?.children[0];
+            if (
+              (allowVisuals || pendingVisuals) &&
+              code?.type === "element" &&
+              code.tagName === "code" &&
+              code.children[0]?.type === "text"
+            ) {
+              const lang = String(code.properties.className);
+              if (
+                pendingVisuals &&
+                ["language-ui-json", "language-graph-json"].includes(lang)
+              )
+                return <p role="status">正在生成互动内容…</p>;
+              const source = code.children[0].value;
+              if (lang === "language-graph-json")
+                return <StudyGraph key={source} source={source} />;
+              if (lang === "language-ui-json")
+                return (
+                  <Suspense fallback={<p>正在加载互动内容…</p>}>
+                    <VisualAnswer key={source} source={source} />
+                  </Suspense>
+                );
+            }
+            return <pre>{children}</pre>;
+          },
           p: ({ children }) => <p>{refs(children)}</p>,
           li: ({ children, className }) => (
             <li className={className}>{refs(children)}</li>

@@ -1,0 +1,189 @@
+.ask select {
+  border: 1px solid #d3e3db;
+  background: #f5faf7;
+  color: #145a49;
+  font: inherit;
+  font-size: 13px;
+  border-radius: 9px;
+  padding: 7px;
+}
+.ask > div > small {
+  margin: 0 8px;
+  font-size: 12px;
+}
+.token-info {
+  color: #597069;
+  font-size: 12px;
+  line-height: 1.8;
+  margin-top: 10px;
+}
+.token-info summary,
+.study-graph summary,
+.ablation summary {
+  cursor: pointer;
+}
+.study-graph,
+.ablation {
+  margin: 16px 0;
+  border: 1px solid #dce6e1;
+  border-radius: 16px;
+  padding: 15px 18px;
+  background: white;
+}
+.study-graph figcaption {
+  display: flex;
+  justify-content: space-between;
+  color: #254b40;
+  font-size: 14px;
+  font-weight: 600;
+}
+.study-graph details,
+.study-graph a {
+  font-size: 12px;
+  color: #526b64;
+}
+.stream .markdown-content .study-graph img {
+  border: 0;
+  display: block;
+  max-width: 100%;
+  max-height: 400px;
+  margin: 20px auto;
+}
+.stream .markdown-table-scroll {
+  border-radius: 14px;
+  border: 1px solid #dfe7e3;
+  margin: 16px 0;
+}
+.stream .markdown-table-scroll table {
+  margin: 0;
+  min-width: 100%;
+}
+.stream .markdown-table-scroll :is(th, td) {
+  border: 0;
+  border-bottom: 1px solid #e7eeeb;
+  text-align: left;
+  padding: 10px 16px;
+}
+.stream .markdown-table-scroll th {
+  color: #166450;
+  background: #f5faf7;
+}
+.ablation summary {
+  color: #1a5748;
+  font-weight: 600;
+}
+.ablation p {
+  color: #567068;
+  line-height: 1.7;
+  font-size: 13px;
+}
+.ablation section {
+  overflow: auto;
+}
+.ablation table {
+  width: 100%;
+  border-collapse: collapse;
+  white-space: nowrap;
+  font-size: 13px;
+  text-align: right;
+}
+.ablation :is(th, td) {
+  padding: 12px 8px;
+  border-bottom: 1px solid #e6ede9;
+}
+.ablation tr > :first-child {
+  text-align: left;
+}
+.ablation td:nth-child(2) {
+  background: linear-gradient(90deg, #dff2e8 var(--v), transparent var(--v));
+  min-width: 105px;
+}
+.ablation select {
+  padding: 6px;
+  border-radius: 6px;
+  max-width: 100%;
+  border: 1px solid #d1ded8;
+  color: #225a49;
+}
+@media (max-width: 500px) {
+  .ask button.ask-upload {
+    display: none;
+  }
+  .ask select {
+    font-size: 12px;
+    padding: 6px 3px;
+  }
+  .ask > div > small {
+    font-size: 11px;
+    margin: 0;
+  }
+  .ablation {
+    padding: 12px;
+  }
+}
+
+.visual-answer {
+  background: white;
+  border: 1px solid #dce6e1;
+  border-radius: 18px;
+  padding: clamp(10px, 3vw, 22px);
+  margin: 18px 0;
+  overflow-wrap: anywhere;
+}
+.stream .visual-answer h3 {
+  margin: 0 0 15px;
+  font-size: 18px;
+}
+.visual-answer > div + div {
+  border-top: 1px solid #e3ebe7;
+  padding-top: 18px;
+  margin-top: 16px;
+}
+.visual-chart {
+  height: 260px;
+  width: 100%;
+  min-width: 0;
+}
+.visual-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.visual-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 10px;
+  margin: 12px 0;
+}
+.stream .visual-answer :is(button, section) {
+  border: 1px solid #dae6e0;
+  color: #21483b;
+  background: #fff;
+  border-radius: 10px;
+  display: block;
+  height: auto;
+  width: auto;
+  font: inherit;
+  font-size: 14px;
+  padding: 10px;
+  text-align: left;
+  white-space: normal;
+}
+.stream .visual-answer .visual-tools button {
+  padding: 6px 11px;
+  border-radius: 22px;
+  font-size: 13px;
+}
+.stream .visual-answer button:is(:hover, [aria-pressed="true"]) {
+  background: #e2f4ec;
+  color: #10604b;
+  border-color: #83bea8;
+}
+.visual-answer [role="status"] {
+  background: #f1f8f5;
+  padding: 12px;
+  color: #155942;
+  border-radius: 10px;
+  font-size: 14px;
+}

@@ -224,6 +224,14 @@ export type EvidenceCoverage = {
   }[];
 };
 export type ConversationMessage = {
+  usage?: {
+    calls: number;
+    reported: number;
+    inputTokens: number;
+    outputTokens: number;
+    totalTokens: number;
+  } | null;
+  chatMode?: boolean;
   coverage?: EvidenceCoverage | null;
   id: string;
   workspaceId: string;
@@ -571,13 +579,20 @@ async function streamConversationMessage(
   content: string,
   explainRetrieval: boolean,
   handlers: StreamHandlers,
+  chatMode = false,
+  contextTurns = 3,
 ) {
   const response = await fetch(
     `/api/v1/conversations/${conversationId}/messages`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ content, explainRetrieval }),
+      body: JSON.stringify({
+        content,
+        explainRetrieval,
+        chatMode,
+        contextTurns,
+      }),
     },
   );
   for await (const { event, payload } of readEvents(response)) {
