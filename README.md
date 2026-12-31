@@ -1,5 +1,7 @@
 # RAG Notes Agent
 
+[第九阶段演示 · Agent 重规划与对话笔记](docs/29-study-agent.md)
+
 > 面向个人与小团队的可追溯 Agentic RAG 知识工作台。
 
 [![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
