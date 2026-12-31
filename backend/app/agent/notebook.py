@@ -8,13 +8,11 @@ import httpx
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
+from app.agent.structured import structured
 from app.api.schemas.knowledge import ApiModel
 from app.application.retrieval_service import RetrievalService
-from app.core.chat_gateway import post_chat
-from app.core.chat_usage import record_response
 from app.core.config import Settings
 from app.core.errors import IndexRebuildRequiredError, ModelUnavailableError, ProcessingError
-from app.core.model_resilience import model_call_slot
 from app.domain.agent.models import Conversation, ConversationMessage
 
 
@@ -137,31 +135,7 @@ def summarize(settings: Settings, pending: dict[int, Turn]) -> Digest:
             ),
         },
     ]
-    with model_call_slot(settings, operation="chat_completion"):
-        response = post_chat(
-            settings.llm_base_url.rstrip("/") + "/chat/completions",
-            headers={"Authorization": f"Bearer {settings.llm_api_key}"},
-            json=dict(
-                model=settings.llm_model,
-                max_tokens=3072,
-                stream=False,
-                response_format={"type": "json_object"},
-                messages=messages,
-            ),
-            timeout=min(40, settings.llm_timeout_seconds),
-        )
-    response.raise_for_status()
-    data = response.json()
-    record_response(data)
-    choice = data["choices"][0]
-    if choice.get("finish_reason") == "length":
-        raise ValueError()
-    return Digest.model_validate_json(
-        choice["message"]["content"]
-        .strip()
-        .removeprefix("\x60\x60\x60json")
-        .removesuffix("\x60\x60\x60")
-    )
+    return structured(settings, messages, Digest)
 
 
 def reflect(

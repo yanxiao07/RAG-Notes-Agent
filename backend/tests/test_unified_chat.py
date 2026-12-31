@@ -213,3 +213,53 @@ def test_notebook_chart_preserves_table_and_question():
         result = notebook(session, Conversation(), messages, NoteOptions(), get_settings())
     assert "| 第1天 | 12 | 12 | 6 |" in result["content"]
     assert "150 分钟" in result["title"] and "ui-json" not in result["content"]
+
+
+def test_tutor_requires_scope_and_verifies_quotes(client, dialog, monkeypatch):
+    from types import SimpleNamespace
+
+    from app.application.retrieval_service import RetrievalService
+
+    kb = client.get("/api/v1/knowledge-bases").json()["items"][0]["id"]
+    url = f"/api/v1/knowledge-bases/{kb}/tutor"
+    args = {"topic": "水", "strategy": "repair", "focus": "单位换算", "useLibrary": True}
+    assert client.post(url.replace(kb, "missing"), json=args).status_code == 404
+    assert client.post(url, json={**args, "history": "private"}).status_code == 422
+    assert client.post(url, json={**args, "strategy": "delete"}).status_code == 422
+    searches = []
+
+    def search(self, session, **kw):
+        searches.append(kw["knowledge_base_id"])
+        return [SimpleNamespace(title="教材", locator="p2", content="水的化学式为 H2O。")]
+
+    monkeypatch.setattr(RetrievalService, "search", search)
+    draft = {
+        "lesson": "注意元素符号",
+        "question": "水的化学式？",
+        "options": ["H2O", "CO2"],
+        "answer": 0,
+        "explanation": "两个氢原子和一个氧原子",
+        "quote": "编造的引文来自假的教材",
+    }
+
+    def generate(url, **kwargs):
+        assert "单位换算" in str(kwargs["json"])
+        return httpx.Response(
+            200,
+            request=httpx.Request("POST", url),
+            json={
+                "choices": [{"message": {"content": json.dumps(draft)}}],
+                "usage": {"prompt_tokens": 13, "completion_tokens": 7},
+            },
+        )
+
+    monkeypatch.setattr(httpx, "post", generate)
+    data = client.post(url, json=args).json()
+    assert data["source"] is None and "编造" not in str(data)
+    draft["quote"] = "水的化学式为 H2O。"
+    data = client.post(url, json=args).json()
+    assert data["source"]["title"] == "教材" and data["usage"]["totalTokens"] == 20
+    assert data["quiz"]["answer"] == 0 and data["quiz"]["type"] == "quiz"
+    draft["answer"] = 3
+    assert client.post(url, json={**args, "useLibrary": False}).status_code >= 400
+    assert searches == [kb, kb]

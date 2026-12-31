@@ -11,6 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.agent.notebook import NoteOptions, notebook
+from app.agent.tutor import LessonRequest, teach
 from app.api.idempotency import (
     IdempotencyKeyHeader,
     begin_idempotent_request,
@@ -49,6 +50,7 @@ from app.application.configuration_service import ConfigurationService
 from app.application.conversation_service import ConversationService, PreparedAnswer
 from app.application.feedback_learning_service import FeedbackLearningService
 from app.application.feedback_service import FeedbackService
+from app.application.knowledge_service import KnowledgeService
 from app.core.chat_gateway import discover, supported_efforts
 from app.core.chat_usage import Usage, current_usage
 from app.core.database import get_session
@@ -647,6 +649,27 @@ def draft_study_note(
     try:
         return {
             **notebook(session, conversation, messages, payload, settings),
+            "usage": usage.result(),
+        }
+    finally:
+        current_usage.reset(token)
+
+
+@router.post("/knowledge-bases/{knowledge_base_id}/tutor")
+def tutor(
+    knowledge_base_id: str,
+    payload: LessonRequest,
+    session: SessionDependency,
+    workspace: WorkspaceDependency,
+):
+    wid = workspace.workspace_id
+    KnowledgeService().get_knowledge_base(session, knowledge_base_id, workspace_id=wid)
+    settings = ConfigurationService().resolve_settings(session, workspace_id=wid)
+    usage = Usage()
+    token = current_usage.set(usage)
+    try:
+        return {
+            **teach(session, wid, knowledge_base_id, payload, settings),
             "usage": usage.result(),
         }
     finally:

@@ -296,3 +296,21 @@ console.log(variantPrompt(apply([],q,1,new Date(),0)[0]))""",
     assert len(blocks) == 2
     for b in blocks:
         assert 0 <= b["answer"] < len(b["options"]) and b["explanation"]
+
+
+def test_live_tutor(client, monkeypatch):
+    import os
+
+    import pytest
+
+    if os.getenv("RAG_PHASE11_LIVE") != "yes":
+        pytest.skip("paid live gateway disabled")
+    configure_live_model(monkeypatch)
+    kb = client.post("/api/v1/knowledge-bases", json={"name": "合成教学测试"}).json()["id"]
+    result = client.post(
+        f"/api/v1/knowledge-bases/{kb}/tutor",
+        json={"topic": "分类器的精确率与召回率", "focus": "混淆分母", "strategy": "repair"},
+    ).json()
+    print(result)
+    assert result["usage"]["calls"] == 1 and result["source"] is None
+    assert result["quiz"]["type"] == "quiz"

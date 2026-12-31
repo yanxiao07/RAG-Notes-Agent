@@ -9,11 +9,9 @@ from sqlalchemy.orm import Session
 
 from app.agent.contracts import ToolContext
 from app.agent.review_plan import PlanInput
+from app.agent.structured import structured
 from app.agent.study_tools import Activity, Schedule, render_result
-from app.core.chat_gateway import post_chat
-from app.core.chat_usage import record_response
 from app.core.config import Settings
-from app.core.model_resilience import model_call_slot
 from app.rag.query_routing import QueryRoute
 
 
@@ -38,46 +36,24 @@ def plan_study(
     schedule = bool(re.search("复习计划|复习安排|安排.{0,10}复习", question))
     if not activity and not (schedule and re.search("分钟|小时|半钟头", question)):
         return None, []
-    request = {
-        "model": settings.llm_model,
-        "max_tokens": 1024,
-        "stream": False,
-        "response_format": {"type": "json_object"},
-        "messages": [
-            {
-                "role": "system",
-                "content": (
-                    "规划只读工具调用。只输出 JSON，按用户意图选择必要步骤，每种最多一次。"
-                    '示例 {"steps":[{"tool":"study_activity"},'
-                    '{"tool":"review_plan","days":7,"minutes":30}]}。'
-                    "study_activity 只统计本库近七天提问量。"
-                    "review_plan 需要明确的天数和每天分钟数，"
-                    "把中文数字和小时换算成整数。参数缺失或无适用工具则返回空 steps，禁止猜测。"
-                ),
-            },
-            {"role": "user", "content": question},
-        ],
-    }
-    if effort != "auto":
-        request["reasoning_effort"] = effort
+    messages = [
+        {
+            "role": "system",
+            "content": (
+                "规划只读工具调用。只输出 JSON，按用户意图选择必要步骤，每种最多一次。"
+                '示例 {"steps":[{"tool":"study_activity"},'
+                '{"tool":"review_plan","days":7,"minutes":30}]}。'
+                "study_activity 只统计本库近七天提问量。"
+                "review_plan 需要明确的天数和每天分钟数，"
+                "把中文数字和小时换算成整数。参数缺失或无适用工具则返回空 steps，禁止猜测。"
+            ),
+        },
+        {"role": "user", "content": question},
+    ]
     try:
-        with model_call_slot(settings, operation="chat_completion"):
-            response = post_chat(
-                settings.llm_base_url.rstrip("/") + "/chat/completions",
-                headers={"Authorization": f"Bearer {settings.llm_api_key}"},
-                json=request,
-                timeout=min(30, settings.llm_timeout_seconds),
-            )
-        response.raise_for_status()
-        data = response.json()
-        record_response(data)
-        choice = data["choices"][0]
-        if choice.get("finish_reason") == "length":
-            raise ValueError()
-        content = choice["message"]["content"].strip()
-        if content.startswith("```") and content.endswith("```"):
-            content = re.sub(r"^```(?:json)?\s*", "", content[:-3], flags=re.IGNORECASE)
-        steps = StudyPlan.model_validate_json(content).steps
+        steps = structured(
+            settings, messages, StudyPlan, max_tokens=1024, timeout=30, effort=effort
+        ).steps
         names = [s.tool for s in steps]
         if (
             len(set(names)) != len(names)
