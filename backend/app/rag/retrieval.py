@@ -1,7 +1,7 @@
 """证据检索接口与本地开发实现。"""
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -71,20 +71,7 @@ def fuse_query_evidence(
         return []
     maximum = max(scores.values())
     return [
-        Evidence(
-            source_type=evidence_by_locator[locator].source_type,
-            source_id=evidence_by_locator[locator].source_id,
-            title=evidence_by_locator[locator].title,
-            content=evidence_by_locator[locator].content,
-            score=score / maximum,
-            locator=locator,
-            source_url=evidence_by_locator[locator].source_url,
-            source_validation_state=evidence_by_locator[locator].source_validation_state,
-            source_is_approved=evidence_by_locator[locator].source_is_approved,
-            source_trust_level=evidence_by_locator[locator].source_trust_level,
-            governance_availability=evidence_by_locator[locator].governance_availability,
-            conflict_state=evidence_by_locator[locator].conflict_state,
-        )
+        replace(evidence_by_locator[locator], score=score / maximum)
         for locator, score in sorted(scores.items(), key=lambda item: (-item[1], item[0]))[:limit]
     ]
 
@@ -210,7 +197,47 @@ class LocalKeywordRetriever:
         return overlap / len(query_tokens)
 
 
-class LocalHybridRetriever:
+class HybridRetrieval:
+    """两种存储共享查询向量缓存与融合，具体召回由各自实现。"""
+
+    embedding_provider: EmbeddingProvider
+    cache: CacheBackend | None
+    cache_ttl_seconds: int
+    embedding_cache_hit: bool
+
+    def _embed_query(
+        self, *, query: str, workspace_id: str, embedding_revision: int
+    ) -> list[float]:
+        """缓存查询向量，避免相同问题重复消耗 Embedding API 配额。"""
+
+        if self.cache is None:
+            self.embedding_cache_hit = False
+            return self.embedding_provider.embed_query(query)
+        cache_key = stable_cache_key(
+            "query_embedding",
+            workspace_id,
+            self.embedding_provider.name,
+            self.embedding_provider.model_name,
+            str(embedding_revision),
+            query.strip().lower(),
+        )
+        cached = self.cache.get_json(cache_key)
+        if isinstance(cached, list) and all(isinstance(value, (float, int)) for value in cached):
+            self.embedding_cache_hit = True
+            return [float(value) for value in cached]
+        vector = self.embedding_provider.embed_query(query)
+        self.embedding_cache_hit = False
+        self.cache.set_json(cache_key, vector, ttl_seconds=self.cache_ttl_seconds)
+        return vector
+
+    @staticmethod
+    def _rrf_fuse(
+        lexical: list[Evidence], semantic: list[Evidence], *, limit: int
+    ) -> list[Evidence]:
+        return fuse_query_evidence([lexical, semantic], limit=limit)
+
+
+class LocalHybridRetriever(HybridRetrieval):
     """本地开发的向量 + 关键词混合召回。
 
     使用 RRF 融合两个独立排序，避免直接相加不同量纲的相似度。生产 PostgreSQL
@@ -368,61 +395,3 @@ class LocalHybridRetriever:
                 )
             )
         return sorted(candidates, key=lambda item: (-item.score, item.locator))[:limit]
-
-    def _embed_query(
-        self, *, query: str, workspace_id: str, embedding_revision: int
-    ) -> list[float]:
-        """缓存查询向量，避免相同问题重复消耗 Embedding API 配额。"""
-
-        if self.cache is None:
-            self.embedding_cache_hit = False
-            return self.embedding_provider.embed_query(query)
-        cache_key = stable_cache_key(
-            "query_embedding",
-            workspace_id,
-            self.embedding_provider.name,
-            self.embedding_provider.model_name,
-            str(embedding_revision),
-            query.strip().lower(),
-        )
-        cached = self.cache.get_json(cache_key)
-        if isinstance(cached, list) and all(isinstance(value, (float, int)) for value in cached):
-            self.embedding_cache_hit = True
-            return [float(value) for value in cached]
-        vector = self.embedding_provider.embed_query(query)
-        self.embedding_cache_hit = False
-        self.cache.set_json(cache_key, vector, ttl_seconds=self.cache_ttl_seconds)
-        return vector
-
-    @staticmethod
-    def _rrf_fuse(
-        lexical: list[Evidence], semantic: list[Evidence], *, limit: int
-    ) -> list[Evidence]:
-        evidence_by_locator: dict[str, Evidence] = {}
-        scores: dict[str, float] = {}
-        for ranking in (lexical, semantic):
-            for rank, evidence in enumerate(ranking, start=1):
-                evidence_by_locator.setdefault(evidence.locator, evidence)
-                scores[evidence.locator] = scores.get(evidence.locator, 0.0) + 1 / (60 + rank)
-        if not scores:
-            return []
-        maximum = max(scores.values())
-        return [
-            Evidence(
-                source_type=evidence_by_locator[locator].source_type,
-                source_id=evidence_by_locator[locator].source_id,
-                title=evidence_by_locator[locator].title,
-                content=evidence_by_locator[locator].content,
-                score=score / maximum,
-                locator=locator,
-                source_url=evidence_by_locator[locator].source_url,
-                source_validation_state=evidence_by_locator[locator].source_validation_state,
-                source_is_approved=evidence_by_locator[locator].source_is_approved,
-                source_trust_level=evidence_by_locator[locator].source_trust_level,
-                governance_availability=evidence_by_locator[locator].governance_availability,
-                conflict_state=evidence_by_locator[locator].conflict_state,
-            )
-            for locator, score in sorted(scores.items(), key=lambda item: (-item[1], item[0]))[
-                :limit
-            ]
-        ]

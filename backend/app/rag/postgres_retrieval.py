@@ -15,12 +15,12 @@ from sqlalchemy.orm import Session
 
 from app.core.config import Settings
 from app.extensions.contracts import EmbeddingProvider
-from app.rag.cache import CacheBackend, stable_cache_key
+from app.rag.cache import CacheBackend
 from app.rag.metadata_boost import MetadataBoostPolicy
-from app.rag.retrieval import Evidence, RetrievalStageStats, tokenize
+from app.rag.retrieval import Evidence, HybridRetrieval, RetrievalStageStats, tokenize
 
 
-class PostgresHybridRetriever:
+class PostgresHybridRetriever(HybridRetrieval):
     """使用 PostgreSQL FTS、pgvector HNSW 和 RRF 的生产检索器。"""
 
     name = "postgres_pgvector_fts_rrf"
@@ -325,61 +325,6 @@ class PostgresHybridRetriever:
                 )
             )
         return evidences
-
-    def _embed_query(
-        self, *, query: str, workspace_id: str, embedding_revision: int
-    ) -> list[float]:
-        """共享查询向量缓存语义，缓存异常不能阻断真实检索。"""
-
-        if self.cache is None:
-            self.embedding_cache_hit = False
-            return self.embedding_provider.embed_query(query)
-        cache_key = stable_cache_key(
-            "query_embedding",
-            workspace_id,
-            self.embedding_provider.name,
-            self.embedding_provider.model_name,
-            str(embedding_revision),
-            query.strip().lower(),
-        )
-        cached = self.cache.get_json(cache_key)
-        if isinstance(cached, list) and all(isinstance(value, (float, int)) for value in cached):
-            self.embedding_cache_hit = True
-            return [float(value) for value in cached]
-        vector = self.embedding_provider.embed_query(query)
-        self.embedding_cache_hit = False
-        self.cache.set_json(cache_key, vector, ttl_seconds=self.cache_ttl_seconds)
-        return vector
-
-    @staticmethod
-    def _rrf_fuse(
-        lexical: list[Evidence], semantic: list[Evidence], *, limit: int
-    ) -> list[Evidence]:
-        evidence_by_locator: dict[str, Evidence] = {}
-        scores: dict[str, float] = {}
-        for ranking in (lexical, semantic):
-            for rank, evidence in enumerate(ranking, start=1):
-                evidence_by_locator.setdefault(evidence.locator, evidence)
-                scores[evidence.locator] = scores.get(evidence.locator, 0.0) + 1 / (60 + rank)
-        if not scores:
-            return []
-        maximum = max(scores.values())
-        return [
-            Evidence(
-                source_type=evidence_by_locator[locator].source_type,
-                source_id=evidence_by_locator[locator].source_id,
-                title=evidence_by_locator[locator].title,
-                content=evidence_by_locator[locator].content,
-                score=score / maximum,
-                locator=locator,
-                source_url=evidence_by_locator[locator].source_url,
-                source_validation_state=evidence_by_locator[locator].source_validation_state,
-                source_is_approved=evidence_by_locator[locator].source_is_approved,
-            )
-            for locator, score in sorted(scores.items(), key=lambda item: (-item[1], item[0]))[
-                :limit
-            ]
-        ]
 
 
 def _normalize_fts_score(value: Any) -> float:

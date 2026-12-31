@@ -46,3 +46,24 @@ def test_retriever_reuses_cached_query_embedding() -> None:
     )
     assert retriever.embedding_cache_hit is True
     assert second == first
+
+
+def test_hybrid_fusion_preserves_governance_for_both_stores():
+    from dataclasses import replace
+
+    from app.rag.postgres_retrieval import PostgresHybridRetriever
+    from app.rag.retrieval import Evidence, LocalHybridRetriever
+
+    item = Evidence(
+        "note",
+        "n",
+        "t",
+        "c",
+        0.2,
+        "loc",
+        source_trust_level="high",
+        conflict_state="conflicting",
+        governance_availability="limited",
+    )
+    for cls in (LocalHybridRetriever, PostgresHybridRetriever):
+        assert cls._rrf_fuse([item], [item], limit=1) == [replace(item, score=1)]
