@@ -105,18 +105,7 @@ export function StudyAssistant({
             </button>
           </header>
           <div className="context-controls">
-            <label>
-              对话上下文
-              <select
-                aria-label="对话上下文"
-                value={turns}
-                onChange={(e) => changeTurns(e.target.value)}
-              >
-                <option value="0">仅本次</option>
-                <option value="1">最近 1 轮</option>
-                <option value="3">最近 3 轮</option>
-              </select>
-            </label>
+            <span>对话上下文</span>
             <label>
               <input
                 type="checkbox"
@@ -125,6 +114,19 @@ export function StudyAssistant({
               />
               显示检索过程
             </label>
+          </div>
+          <div className="turn-options" role="group" aria-label="对话上下文">
+            {["0", "1", "3"].map((n) => (
+              <label key={n}>
+                <input
+                  type="radio"
+                  name="historyDepth"
+                  checked={turns === n}
+                  onChange={() => changeTurns(n)}
+                />
+                <span>{n === "0" ? "仅本次" : "最近 " + n + " 轮"}</span>
+              </label>
+            ))}
           </div>
           <p>
             选择带入模型的历史轮数。历史可能包含资料原文，选「仅本次」会同时暂停偏好。

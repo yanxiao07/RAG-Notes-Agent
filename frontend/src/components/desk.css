@@ -164,11 +164,64 @@
   background: transparent;
   font-size: 13px;
 }
-.history {
+.history-pane {
   flex: 1;
-  overflow: auto;
-  min-height: 80px;
+  min-height: 75px;
+  overflow: hidden;
+  margin: 0 -9px 0 0;
 }
+.history-viewport {
+  height: 100%;
+  width: 100%;
+  overscroll-behavior: contain;
+}
+.history-viewport > div {
+  display: block !important;
+}
+.history {
+  padding-right: 9px;
+}
+.history-track {
+  width: 8px;
+  padding: 1px 2px;
+  display: flex;
+  touch-action: none;
+  user-select: none;
+}
+.history-thumb {
+  background: #bac9c3;
+  border-radius: 10px;
+  flex: 1;
+  position: relative;
+}
+.history-thumb:hover {
+  background: #829b91;
+}
+.history-thumb:before {
+  content: "";
+  position: absolute;
+  inset: 0 -4px;
+}
+.side
+  .history
+  > div:not(:hover, :focus-within)
+  button:not(:first-child):not(:focus-visible) {
+  width: 0;
+  flex-basis: 0;
+  padding: 0;
+  overflow: hidden;
+}
+@media (hover: none) {
+  .side
+    .history
+    > div:not(:hover, :focus-within)
+    button:not(:first-child):not(:focus-visible) {
+    width: auto;
+    flex-basis: 26px;
+    padding: 4px;
+  }
+}
+
 .side .history > div {
   border-radius: 9px;
   gap: 0;

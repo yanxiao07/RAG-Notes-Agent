@@ -1,3 +1,4 @@
+import * as ScrollArea from "@radix-ui/react-scroll-area";
 import { useDeferredValue, useMemo, useState } from "react";
 import {
   Archive,
@@ -206,47 +207,62 @@ export function Sidebar(props: SideProps) {
           onChange={(e) => setFilter(e.target.value)}
         />
       </label>
-      <div className="history">
-        {rows.map((c) => (
-          <div
-            key={c.id}
-            className={
-              props.activeTab === "assistant" &&
-              props.selectedConversationId === c.id
-                ? "chosen"
-                : ""
-            }
-          >
-            <button
-              title={c.title + " · " + formatConversationDate(c.updatedAt)}
-              disabled={props.busy}
-              onClick={() => {
-                props.onSelectConversation(c.id);
-                props.onNavigate("assistant");
-              }}
-            >
-              <span>{c.title}</span>
-            </button>
-            <button
-              aria-label={"重命名 " + c.title}
-              disabled={props.busy}
-              onClick={() => props.onRenameConversation(c)}
-            >
-              <Pencil />
-            </button>
-            <button
-              aria-label={"归档 " + c.title}
-              disabled={props.busy}
-              onClick={() => props.onArchiveConversation(c)}
-            >
-              <Archive />
-            </button>
+      <ScrollArea.Root
+        className="history-pane"
+        type="hover"
+        scrollHideDelay={550}
+      >
+        <ScrollArea.Viewport
+          className="history-viewport"
+          aria-label="问答历史"
+          tabIndex={0}
+        >
+          <div className="history">
+            {rows.map((c) => (
+              <div
+                key={c.id}
+                className={
+                  props.activeTab === "assistant" &&
+                  props.selectedConversationId === c.id
+                    ? "chosen"
+                    : ""
+                }
+              >
+                <button
+                  title={c.title + " · " + formatConversationDate(c.updatedAt)}
+                  disabled={props.busy}
+                  onClick={() => {
+                    props.onSelectConversation(c.id);
+                    props.onNavigate("assistant");
+                  }}
+                >
+                  <span>{c.title}</span>
+                </button>
+                <button
+                  aria-label={"重命名 " + c.title}
+                  disabled={props.busy}
+                  onClick={() => props.onRenameConversation(c)}
+                >
+                  <Pencil />
+                </button>
+                <button
+                  aria-label={"归档 " + c.title}
+                  disabled={props.busy}
+                  onClick={() => props.onArchiveConversation(c)}
+                >
+                  <Archive />
+                </button>
+              </div>
+            ))}
+            {!rows.length && (
+              <small>{filter ? "没有匹配的问答" : "暂无历史问答"}</small>
+            )}
           </div>
-        ))}
-        {!rows.length && (
-          <small>{filter ? "没有匹配的问答" : "暂无历史问答"}</small>
-        )}
-      </div>
+        </ScrollArea.Viewport>
+        <ScrollArea.Scrollbar className="history-track" orientation="vertical">
+          <ScrollArea.Thumb className="history-thumb" />
+        </ScrollArea.Scrollbar>
+      </ScrollArea.Root>
       {nav[4]}
       {manage && (
         <Modal title="管理知识库" onClose={() => setManage(false)}>

@@ -656,7 +656,7 @@ async function streamAgentResearch(
 
 export const api = {
   assistantOptions: () =>
-    request<{ efforts: string[] }>("/api/v1/assistant-options"),
+    request<{ model: string; efforts: string[] }>("/api/v1/assistant-options"),
   listKnowledgeBases: () =>
     request<{ items: KnowledgeBase[] }>("/api/v1/knowledge-bases"),
   createKnowledgeBase: (name: string, description: string) =>

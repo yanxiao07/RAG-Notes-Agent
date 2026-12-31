@@ -1,3 +1,4 @@
+import { ChatPicker } from "./ChatPicker";
 import { api } from "../api";
 import { StudyAssistant } from "./StudyAssistant";
 import { CoverageReport } from "./CoverageReport";
@@ -6,8 +7,6 @@ import type { FormEvent } from "react";
 import {
   ArrowUp,
   Paperclip,
-  Brain,
-  Layers,
   LibraryBig,
   Copy,
   ThumbsDown,
@@ -78,19 +77,40 @@ export function AssistantPanel({
   const [turns, setTurns] = useState("3");
   const [source, setSource] = useState("auto");
   const chat = source !== "library";
-  const [efforts, setEfforts] = useState<string[]>([]);
+  const [capabilities, setCapabilities] = useState({
+    model: "",
+    efforts: [] as string[],
+    effort: "auto",
+  });
   useEffect(() => {
-    let live = true;
-    api
-      .assistantOptions()
-      .then((r) => {
-        if (live && Array.isArray(r.efforts)) setEfforts(r.efforts);
-      })
-      .catch(() => {});
+    let version = 0;
+    function refresh() {
+      const current = ++version;
+      api
+        .assistantOptions()
+        .then((r) => {
+          if (version !== current || !Array.isArray(r.efforts)) return;
+          setCapabilities((old) => ({
+            model: r.model,
+            efforts: r.efforts,
+            effort:
+              old.model === r.model && r.efforts.includes(old.effort)
+                ? old.effort
+                : "auto",
+          }));
+        })
+        .catch(() => {
+          if (version === current)
+            setCapabilities({ model: "", efforts: [], effort: "auto" });
+        });
+    }
+    refresh();
+    window.addEventListener("focus", refresh);
     return () => {
-      live = false;
+      version++;
+      window.removeEventListener("focus", refresh);
     };
-  }, []);
+  }, [isAnswering]);
   const lastUser = messages.findLast((m) => m.role === "user")?.content ?? "";
   const suggestion =
     lastUser.match(
@@ -490,42 +510,16 @@ export function AssistantPanel({
               >
                 <Paperclip size={17} />
               </button>
-              <label
-                className="choice"
-                title="选择资料来源，自动模式会根据问题决定是否检索"
-              >
-                <Layers size={15} />
-                <select
-                  aria-label="资料来源"
-                  name="sourceMode"
-                  value={source}
-                  onChange={(e) => setSource(e.target.value)}
-                >
-                  <option value="auto">自动检索</option>
-                  <option value="library">仅资料库</option>
-                  <option value="off">不检索</option>
-                </select>
-              </label>
-              {efforts.length > 0 && (
-                <label
-                  className="choice"
-                  title="调节模型的推理投入，不改变带入的对话轮数"
-                >
-                  <Brain size={15} />
-                  <select
-                    aria-label="思考强度"
-                    name="effort"
-                    defaultValue="auto"
-                  >
-                    <option value="auto">自动思考</option>
-                    {efforts.includes("low") && (
-                      <option value="low">轻量思考</option>
-                    )}
-                    {efforts.includes("high") && (
-                      <option value="high">深入思考</option>
-                    )}
-                  </select>
-                </label>
+              <ChatPicker value={source} onChange={setSource} />
+              {capabilities.efforts.length > 0 && (
+                <ChatPicker
+                  value={capabilities.effort}
+                  efforts={capabilities.efforts}
+                  model={capabilities.model}
+                  onChange={(effort) =>
+                    setCapabilities((old) => ({ ...old, effort }))
+                  }
+                />
               )}
               <StudyAssistant
                 libraryId={libraryId}

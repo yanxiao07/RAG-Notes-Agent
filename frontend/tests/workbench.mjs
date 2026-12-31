@@ -23,9 +23,17 @@ try {
     graphStatus: "ready",
   };
   page.setDefaultTimeout(4000);
-  const chats = ["课程考核与评分", "实验报告要求", "机器学习复习提纲"].map(
-    (title, i) => ({ ...record, id: "c" + i, title, knowledgeBaseId: "kb" }),
-  );
+  const chats = [
+    "课程考核与评分",
+    "实验报告要求",
+    "机器学习复习提纲",
+    ...Array.from({ length: 18 }, (_, i) => "学习记录 " + (i + 1)),
+  ].map((title, i) => ({
+    ...record,
+    id: "c" + i,
+    title,
+    knowledgeBaseId: "kb",
+  }));
   const citations = [2, 4].map((citationIndex, i) => ({
     citationIndex,
     quotes: [
@@ -44,10 +52,11 @@ try {
   const delay = new Promise((r) => {
     release = r;
   });
+  let modelOptions = { model: "reasoner-a", efforts: ["low", "high"] };
   await page.route("**/api/**", async (route) => {
     const url = new URL(route.request().url()).pathname;
     if (url.endsWith("/assistant-options"))
-      return route.fulfill({ json: { efforts: ["low", "high"] } });
+      return route.fulfill({ json: modelOptions });
     if (url.includes("c1/messages")) await delay;
     if (url.endsWith("/notes/n0/sources"))
       return route.fulfill({
@@ -120,6 +129,7 @@ try {
     if (process.env.PREVIEW)
       await page.screenshot({
         path: process.env.PREVIEW + "/" + name + ".png",
+        animations: "disabled",
       });
   };
   await page.getByText("逐条核对原文").first().click();
@@ -208,8 +218,57 @@ try {
   await btn("新建问答").click();
   assert.equal(await draft.inputValue(), "");
 
-  assert.equal(await page.getByLabel("资料来源").inputValue(), "auto");
-  await page.getByLabel("思考强度").selectOption("low");
+  assert.equal(await page.locator("[name=sourceMode]").inputValue(), "auto");
+  const choose = async (label, option) => {
+    await btn(label).click();
+    await page
+      .getByRole("menuitemradio", { name: option, exact: true })
+      .click();
+  };
+  await page.locator(".history").hover();
+  await page.mouse.wheel(0, 150);
+  await page.locator(".history-thumb").waitFor();
+  await btn("资料来源").click();
+  await page
+    .getByRole("menuitemradio", { name: "自动检索", checked: true })
+    .waitFor();
+  await shot("source-menu");
+  await page.keyboard.press("Escape");
+  await btn("思考强度").focus();
+  await page.keyboard.press("Enter");
+  await page.getByRole("menuitemradio", { name: "深入思考" }).waitFor();
+  await page
+    .locator(".picker-model")
+    .filter({ hasText: "reasoner-a" })
+    .waitFor();
+  await shot("effort-menu");
+  await page.keyboard.press("Escape");
+  for (const width of [320, 390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 820 });
+    await btn("资料来源").click();
+    const menu = page.getByRole("menu", { name: "资料来源" });
+    await menu.waitFor();
+    const box = await menu.boundingBox();
+    assert(
+      box.x >= 0 &&
+        box.x + box.width <= width &&
+        box.y >= 0 &&
+        box.y + box.height <= 820,
+    );
+    if (width === 390) await shot("menu-mobile");
+    await page.keyboard.press("Escape");
+  }
+  await btn("思考强度").click();
+  await page.keyboard.press("Escape");
+  await choose("思考强度", "轻量思考");
+  modelOptions = { model: "plain", efforts: [] };
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await btn("思考强度").waitFor({ state: "detached" });
+  modelOptions = { model: "reasoner-b", efforts: ["low", "high"] };
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await btn("思考强度").waitFor();
+  assert.equal(await page.locator("[name=effort]").inputValue(), "auto");
+  await choose("思考强度", "轻量思考");
   await shot("unified");
   await btn("学习助手").click();
   await page.getByLabel("学习偏好").fill("先给例子，再解释公式");
@@ -230,12 +289,12 @@ try {
     await page.keyboard.press("Escape");
   }
   await btn("学习助手").click();
-  await page.getByLabel("对话上下文").selectOption("0");
+  await page.getByText("仅本次", { exact: true }).click();
   assert.equal(
     await page.locator('input[name="studyMemory"]').inputValue(),
     "",
   );
-  await page.getByLabel("对话上下文").selectOption("1");
+  await page.getByText("最近 1 轮", { exact: true }).click();
   await btn("近七天提问量").click();
   assert.equal(await draft.inputValue(), "/学情");
   await draft.fill("画一个 DFA");
@@ -429,7 +488,7 @@ try {
     await page.locator('input[name="studyMemory"]').inputValue(),
     preference,
   );
-  await page.getByLabel("资料来源").selectOption("library");
+  await choose("资料来源", "仅资料库");
   assert.equal(
     await page.locator('input[name="studyMemory"]').inputValue(),
     "",
