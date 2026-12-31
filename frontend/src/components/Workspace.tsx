@@ -6,6 +6,7 @@ import {
   FolderPlus,
   LibraryBig,
   Network,
+  GraduationCap,
   NotebookPen,
   Pencil,
   Plus,
@@ -24,7 +25,7 @@ import { Modal } from "./Modal";
 import { formatConversationDate } from "./dates";
 
 export type WorkspaceTab =
-  "assistant" | "research" | "notes" | "mindMap" | "settings";
+  "assistant" | "research" | "notes" | "mindMap" | "learning" | "settings";
 
 type LibraryPanelProps = {
   knowledgeBases: KnowledgeBase[];
@@ -135,6 +136,7 @@ function useStateWithDeferredValue(initialValue: string) {
 const tabs = [
   ["assistant", "问答助手", MessagesSquare],
   ["notes", "资料与笔记", NotebookPen],
+  ["learning", "学习中心", GraduationCap],
   ["research", "检索实验室", ScanSearch],
   ["mindMap", "思维导图", Network],
   ["settings", "运行设置", Settings],
@@ -196,7 +198,7 @@ export function Sidebar(props: SideProps) {
         新建问答
         <Plus />
       </button>
-      <nav>{nav.slice(0, 4)}</nav>
+      <nav>{nav.slice(0, -1)}</nav>
       <label className="filter">
         <Search />
         <input
@@ -263,7 +265,7 @@ export function Sidebar(props: SideProps) {
           <ScrollArea.Thumb className="history-thumb" />
         </ScrollArea.Scrollbar>
       </ScrollArea.Root>
-      {nav[4]}
+      {nav.at(-1)}
       {manage && (
         <Modal title="管理知识库" onClose={() => setManage(false)}>
           <LibraryPanel

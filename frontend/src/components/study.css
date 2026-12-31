@@ -90,3 +90,9 @@ dialog .modal.study {
   background: #edf3ef;
   color: #146654;
 }
+
+.study > small[role="status"] {
+  padding: 6px 22px;
+  color: #536b60;
+  font-size: 12px;
+}

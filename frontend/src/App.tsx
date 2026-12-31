@@ -1,6 +1,7 @@
 import { Inspector } from "./components/Inspector";
 import { NotesPanel } from "./components/NotesPanel";
 import { ResearchPanel } from "./components/ResearchPanel";
+import { LearningCenter } from "./components/LearningCenter";
 import { AssistantPanel } from "./components/AssistantPanel";
 import { SettingsPanel } from "./components/SettingsPanel";
 import {
@@ -128,6 +129,7 @@ export function App() {
     null,
   );
   const [proposal, setProposal] = useState<ChangeProposal | null>(null);
+  const practice = useRef("");
   const [activeTab, setActiveTab] = useState<WorkspaceTab>("assistant");
   const [modalView, setModalView] = useState<ModalView>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -1196,6 +1198,7 @@ export function App() {
   }
 
   function handleNewConversation() {
+    practice.current = "";
     if (isAnswering) return;
     setSelectedConversationId(null);
     setMessages([]);
@@ -1689,6 +1692,10 @@ export function App() {
           <div className="workspace-canvas">
             {activeTab === "assistant" ? (
               <AssistantPanel
+                practice={practice.current}
+                consumePractice={() => {
+                  practice.current = "";
+                }}
                 onNotesChanged={() => void loadNotes(selectedId!)}
                 libraryId={selectedId ?? ""}
                 key={selectedId + "-" + draftKey}
@@ -1709,6 +1716,19 @@ export function App() {
                 onSelectCitation={handleSelectCitation}
                 selectedConversationId={selectedConversationId}
                 submittingFeedbackId={submittingFeedbackId}
+              />
+            ) : activeTab === "learning" ? (
+              <LearningCenter
+                key={selectedId}
+                library={selectedId}
+                notes={notes}
+                busy={isAnswering}
+                onPractice={(text) => {
+                  handleNewConversation();
+                  practice.current = text;
+                  handleNavigate("assistant");
+                }}
+                onNotes={() => handleNavigate("notes")}
               />
             ) : activeTab === "research" ? (
               <ResearchPanel
@@ -1731,6 +1751,8 @@ export function App() {
               />
             ) : activeTab === "notes" ? (
               <NotesPanel
+                key={selectedId}
+                library={selectedId ?? ""}
                 documents={documents}
                 notes={notes}
                 revalidatingDocumentId={revalidatingDocumentId}

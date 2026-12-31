@@ -1,3 +1,4 @@
+import { makeQuiz, record } from "../learning";
 import { lazy, Suspense, useMemo, useState } from "react";
 import { z } from "zod";
 const Plot = lazy(() => import("./Plot"));
@@ -59,7 +60,19 @@ const names = {
   table: "查看数据",
 };
 
-function Panel({ b }: { b: Block }) {
+function Panel({
+  b,
+  library,
+  topic,
+  context,
+}: {
+  b: Block;
+  library?: string;
+  topic: string;
+  context: string;
+}) {
+  const [failed, fail] = useState(false);
+
   const [choice, select] = useState<number>();
   const [kind, setKind] = useState<Chart["kind"] | "table">(
     b.type === "chart" ? b.kind : "table",
@@ -103,12 +116,35 @@ function Panel({ b }: { b: Block }) {
               type="button"
               key={i}
               aria-pressed={choice === i}
-              onClick={() => select(i)}
+              onClick={() => {
+                select(i);
+                if (library && choice === undefined)
+                  void record(
+                    library,
+                    makeQuiz(
+                      topic,
+                      b.question,
+                      b.options,
+                      b.answer,
+                      b.explanation,
+                      context,
+                    ),
+                    i === b.answer ? 3 : 1,
+                    i,
+                  ).catch(() => fail(true));
+              }}
             >
               {option}
             </button>
           ))}
         </div>
+        {library && (
+          <small>
+            {failed
+              ? "本机存储不可用，未记录本题。"
+              : "仅首次作答计入本机学习画像，错题自动加入复习。"}
+          </small>
+        )}
         {choice !== undefined && (
           <div role="status">
             {choice === b.answer ? "回答正确" : "再想一想"} · {b.explanation}
@@ -168,7 +204,13 @@ function Panel({ b }: { b: Block }) {
     </div>
   );
 }
-export default function VisualAnswer({ source }: { source: string }) {
+export default function VisualAnswer({
+  source,
+  library,
+}: {
+  source: string;
+  library?: string;
+}) {
   const data = useMemo(() => {
     try {
       if (source.length <= 16000) return spec.parse(JSON.parse(source));
@@ -187,7 +229,19 @@ export default function VisualAnswer({ source }: { source: string }) {
     <section className="visual-answer">
       <h3>{data.title}</h3>
       {data.blocks.map((b, i) => (
-        <Panel b={b} key={i} />
+        <Panel
+          b={b}
+          library={library}
+          topic={data.title}
+          context={data.blocks
+            .flatMap((x) =>
+              x.type === "chart" || x.type === "table"
+                ? [x.columns, ...x.rows].map((row) => row.join(" · "))
+                : [],
+            )
+            .join("\n")}
+          key={i}
+        />
       ))}
     </section>
   );

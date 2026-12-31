@@ -31,6 +31,8 @@ function focusQuote(citation: Citation, claim: string) {
 }
 
 type AssistantPanelProps = {
+  practice: string;
+  consumePractice: () => void;
   onNotesChanged: () => void;
   libraryId: string;
   answerTraces: Record<string, AnswerTrace[]>;
@@ -55,6 +57,8 @@ type AssistantPanelProps = {
 };
 
 export function AssistantPanel({
+  practice,
+  consumePractice,
   onNotesChanged,
   libraryId,
   answerTraces,
@@ -80,6 +84,12 @@ export function AssistantPanel({
   const [turns, setTurns] = useState("3");
   const [source, setSource] = useState("auto");
   const chat = source !== "library";
+  useEffect(() => {
+    if (practice) {
+      input.current?.focus();
+      consumePractice();
+    }
+  }, [practice]);
   const [capabilities, setCapabilities] = useState({
     model: "",
     efforts: [] as string[],
@@ -226,6 +236,7 @@ export function AssistantPanel({
                   <div className="dispute">来源说法不一致</div>
                 )}
               <MarkdownContent
+                library={libraryId}
                 pendingVisuals={
                   message.chatMode && message.state === "streaming"
                 }
@@ -491,6 +502,7 @@ export function AssistantPanel({
             <textarea
               ref={input}
               key={selectedConversationId}
+              defaultValue={practice}
               name="question"
               aria-label="向问答助手提问"
               rows={2}

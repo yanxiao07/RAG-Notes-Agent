@@ -411,6 +411,46 @@ try {
   await page.getByRole("button", { name: "减少 3 页" }).click();
   await page.getByText(/回答正确/).waitFor();
   await shot("dynamic-ui");
+  await page.reload();
+  await btn("学习中心").click({ timeout: 3000 });
+  await page.getByText("首次答对 0 / 1").waitFor({ timeout: 5000 });
+  await shot("learning");
+  await btn("错题本").click();
+  await btn("查看解析").click();
+  await page.getByText("上次错选 · 增加 3 页").waitFor();
+  await page.getByText(/两个选项的变化方向相反/).waitFor();
+  await btn("审题遗漏").click();
+  await page.getByRole("button", { name: "审题遗漏", pressed: true }).waitFor();
+  await shot("errors");
+  await btn("立即重练").click();
+  await page
+    .getByRole("dialog")
+    .getByText(/第二周.*18/)
+    .first()
+    .waitFor();
+  await btn("减少 3 页").click();
+  await btn("记得").click();
+  await page.getByText("本轮已完成").waitFor();
+  await btn("结束复习").click();
+  await btn("学习画像").click();
+  for (const width of [320, 390, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 850 });
+    assert(
+      await page
+        .locator(".learning-center")
+        .evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+    );
+    if (width === 390) await shot("learning-mobile");
+  }
+  await btn("错题本").click();
+  await btn("出变式题").click();
+  assert.match(
+    await page.getByLabel("向问答助手提问").inputValue(),
+    /审题遗漏/,
+  );
+  await page.reload();
+  await page.locator(".visual-chart canvas").waitFor({ timeout: 15000 });
+
   for (const width of [320, 390, 768]) {
     await page.setViewportSize({ width, height: 850 });
     assert(

@@ -250,3 +250,49 @@ def test_live_notebook(client, monkeypatch):
     assert len(draft["cards"]) == 2 and draft["usage"]["calls"] >= 1
     assert "0 轮模型提炼" not in draft["content"]
     assert result["planSteps"] == ["study_activity", "review_plan"]
+
+
+def test_live_variant_quiz(client, monkeypatch):
+    """校验前端合成错题生成的提示词在真实网关上返回可交互的变式。"""
+    import json
+    import os
+    import re
+    import subprocess
+    from pathlib import Path
+
+    import pytest
+
+    if os.getenv("RAG_PHASE10_LIVE") != "yes":
+        pytest.skip("paid live gateway disabled")
+    configure_live_model(monkeypatch)
+    prompt = subprocess.check_output(
+        [
+            "node",
+            "--experimental-strip-types",
+            "--input-type=module",
+            "-e",
+            """import {makeQuiz,apply,variantPrompt} from './src/learning.ts'
+const q=makeQuiz("三周阅读","第二周到第三周变化了多少？",
+ ["增加3页","减少3页","没有变化"],1,"18-15=3","第1周12页，第2周18页，第3周15页")
+console.log(variantPrompt(apply([],q,1,new Date(),0)[0]))""",
+        ],
+        cwd=Path(__file__).resolve().parents[2] / "frontend",
+        encoding="utf-8",
+    )
+    kb = client.post("/api/v1/knowledge-bases", json={"name": "变式题验证"}).json()["id"]
+    cid = client.post("/api/v1/conversations", json={"knowledgeBaseId": kb}).json()["id"]
+    path = f"/api/v1/conversations/{cid}/messages"
+    client.post(path, json={"content": prompt, "sourceMode": "auto"})
+    result = client.get(path).json()["items"][-1]
+    blocks = [
+        item
+        for match in re.findall(
+            r"(?:~~~|\x60{3})ui-json\s*(.*?)(?:~~~|\x60{3})", result["content"], re.S
+        )
+        for item in json.loads(match)["blocks"]
+        if item["type"] == "quiz"
+    ]
+    print(result["modelName"], result["usage"], [b["question"] for b in blocks])
+    assert len(blocks) == 2
+    for b in blocks:
+        assert 0 <= b["answer"] < len(b["options"]) and b["explanation"]

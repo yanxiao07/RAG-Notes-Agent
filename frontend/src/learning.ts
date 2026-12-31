@@ -148,3 +148,42 @@ export function record(
     apply(rows, item, grade, new Date(), picked, expected),
   );
 }
+
+// 可复核的选项差异只用于提示。错因标签由学习者确认。
+export function hint(q: Extract<Entry, { kind: "quiz" }>) {
+  const picked = q.options[q.picked!] ?? "";
+  const key = q.options[q.answer];
+  if (/不正确|不属于|不符合|错误的是|除外|不可能/.test(q.question))
+    return "先圈出题干的否定条件，再逐项判断是否符合。";
+  const up = /上升|增加|增长|提升|上调/;
+  const down = /下降|减少|降低|下调|下跌/;
+  if (
+    (up.test(picked) && down.test(key)) ||
+    (up.test(key) && down.test(picked))
+  )
+    return "两个选项的变化方向相反。先标出起点和终点，再用终值减去初值。";
+  const units =
+    /^([-+]?\d+(?:\.\d+)?)\s*(毫米|厘米|千米|米|秒|分钟|小时|克|千克|%|页|分|元|天|次)?$/;
+  const a = picked.trim().match(units),
+    b = key.trim().match(units);
+  if (a && b) {
+    if (a[2] !== b[2]) return "两个选项的单位不同，先统一单位再比较数值。";
+    return "选项数值不同。检查计算顺序、分母和四舍五入规则。";
+  }
+  return "写出两个选项的关键区别，再举一个只符合其中一项的例子。";
+}
+export function variantPrompt(q: Extract<Entry, { kind: "quiz" }>) {
+  return [
+    "请根据以下错题训练我。题面仅供参考，请先独立核对答案。",
+    "针对" +
+      (q.reason || "我上次的错误") +
+      "解释我可能混淆的地方，再出两道考查相同知识点、情境和数字不同的交互式单选题。不要在题前透露答案。",
+    "复盘提示：" + hint(q),
+    "主题：" + q.topic,
+    q.context,
+    q.question,
+    "选项：" + q.options.join(" / "),
+    "上次错选：" + q.options[q.picked!],
+    "参考答案：" + q.options[q.answer],
+  ].join("\n");
+}

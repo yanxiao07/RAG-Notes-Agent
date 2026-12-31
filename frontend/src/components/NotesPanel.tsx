@@ -11,6 +11,7 @@ import {
 import type { KnowledgeDocument, Note } from "../api";
 import { formatCompactDate } from "./dates";
 type NotesPanelProps = {
+  library: string;
   documents: KnowledgeDocument[];
   notes: Note[];
   retryingDocumentId: string | null;
@@ -23,6 +24,7 @@ type NotesPanelProps = {
 };
 
 export function NotesPanel({
+  library,
   documents: allDocs,
   notes: allNotes,
   retryingDocumentId,
@@ -217,7 +219,11 @@ export function NotesPanel({
             开始复习
           </button>
           {deck.length > 0 && (
-            <StudySession notes={deck} onClose={() => setDeck([])} />
+            <StudySession
+              library={library}
+              notes={deck}
+              onClose={() => setDeck([])}
+            />
           )}
           <span>{notes.length}</span>
         </div>

@@ -123,6 +123,24 @@ try {
   await button("完成").click();
   await page.setViewportSize({ width: 1440, height: 900 });
   console.log("Study approval, reload and mobile recall OK");
+  await page.reload();
+  await page.clock.setFixedTime(new Date(Date.now() + 86400000));
+  await button("学习中心").click();
+  await button("开始到期复习").click({ timeout: 7000 });
+  await button("显示笔记").click();
+  await page
+    .getByRole("dialog")
+    .getByText(/六月十日/)
+    .first()
+    .waitFor();
+  await button("轻松").click();
+  await button("结束复习").click();
+  await button("复习队列").click();
+  await page.getByText("当前到期 0 / 1").waitFor({ timeout: 5000 });
+  await page.getByText(/笔记 · 2 次练习/).waitFor();
+  await page.clock.setFixedTime(new Date());
+  await button("问答助手").click();
+  console.log("Due note, recall, FSRS rescheduling OK");
   const grading = await page.request.post(
     apiRoot + "/knowledge-bases/" + id + "/notes",
     {

@@ -1,3 +1,4 @@
+import { makeNote, record } from "../learning";
 import { useEffect, useState } from "react";
 import { api, type Note, type StudySource } from "../api";
 import { Modal } from "./Modal";
@@ -42,9 +43,11 @@ function SourceList({ id }: { id: string }) {
 }
 
 export function StudySession({
+  library,
   notes,
   onClose,
 }: {
+  library: string;
   notes: Note[];
   onClose: () => void;
 }) {
@@ -52,7 +55,18 @@ export function StudySession({
   const [shown, reveal] = useState(false);
   const [repeat, count] = useState(0);
   const current = queue[0];
-  function advance(retry: boolean) {
+  const [saving, save] = useState(false);
+  const [failed, fail] = useState(false);
+  async function advance(retry: boolean) {
+    save(true);
+    try {
+      await record(library, makeNote(current), retry ? 1 : 3);
+    } catch {
+      fail(true);
+    } finally {
+      save(false);
+    }
+
     reveal(false);
     if (retry) count((v) => v + 1);
     setQueue(retry ? [...queue.slice(1), current] : queue.slice(1));
@@ -92,20 +106,26 @@ export function StudySession({
         ) : (
           <>
             <h3>本轮复习完成</h3>
-            <p>
-              本轮共复习 {notes.length}{" "}
-              条笔记。掌握情况由你自行判断，关闭后不保存。
-            </p>
+            <p>本轮共复习 {notes.length} 条笔记。自评与自测正确率分开统计。</p>
           </>
         )}
       </div>
+      <small role="status">
+        {failed
+          ? "本机存储不可用，部分进度未保存。"
+          : "自评将保存在本机学习中心，手写回忆不保存。"}
+      </small>
       <footer>
         {!current ? (
           <button onClick={onClose}>完成</button>
         ) : shown ? (
           <>
-            <button onClick={() => advance(true)}>再练一次</button>
-            <button onClick={() => advance(false)}>已掌握</button>
+            <button disabled={saving} onClick={() => advance(true)}>
+              再练一次
+            </button>
+            <button disabled={saving} onClick={() => advance(false)}>
+              已掌握
+            </button>
           </>
         ) : (
           <button onClick={() => reveal(true)}>查看答案与来源</button>

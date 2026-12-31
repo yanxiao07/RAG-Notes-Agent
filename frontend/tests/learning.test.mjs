@@ -53,3 +53,14 @@ test("two identical questions about different charts stay separate", () => {
     makeQuiz("图表", "上升了吗", ["是", "否"], 0, "趋势", data);
   assert.notEqual(make("3 5").id, make("2 3").id);
 });
+
+test("diagnostic hints explain observable differences without assigning a cause", async () => {
+  const { hint } = await import("../src/learning.ts");
+  const check = (a, b, q = "变化了多少？") =>
+    hint(apply([], makeQuiz("题", q, [a, b], 1, ""), 1, time, 0)[0]);
+  assert.match(check("增长 3 页", "减少 3 页"), /方向/);
+  assert.match(check("3 米", "3 厘米"), /单位/);
+  assert.match(check("3", "4"), /计算/);
+  assert.match(check("甲", "乙", "以下不正确的是"), /否定/);
+  assert.match(check("甲", "乙"), /区别/);
+});

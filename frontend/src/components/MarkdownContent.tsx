@@ -6,6 +6,7 @@ import remarkGfm from "remark-gfm";
 const VisualAnswer = lazy(() => import("./VisualAnswer"));
 
 type MarkdownContentProps = {
+  library?: string;
   pendingVisuals?: boolean;
   allowVisuals?: boolean;
   className?: string;
@@ -241,6 +242,7 @@ function collectNumberedCode(lines: string[], start: number) {
  * 因此知识库内容或模型回复不能通过 HTML 注入页面。
  */
 export function MarkdownContent({
+  library,
   className,
   content,
   renderReference,
@@ -291,7 +293,11 @@ export function MarkdownContent({
               if (lang === "language-ui-json")
                 return (
                   <Suspense fallback={<p>正在加载互动内容…</p>}>
-                    <VisualAnswer key={source} source={source} />
+                    <VisualAnswer
+                      library={library}
+                      key={source}
+                      source={source}
+                    />
                   </Suspense>
                 );
             }
