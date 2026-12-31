@@ -76,6 +76,15 @@ def fuse_query_evidence(
     ]
 
 
+def fuse_supplement(
+    primary: list[Evidence], extra: list[Evidence], *, limit: int
+) -> list[Evidence]:
+    """空扩展不改变已有分数，避免影响下游阈值。"""
+    if not extra:
+        return primary[:limit]
+    return fuse_query_evidence([primary, extra], limit=limit)
+
+
 class LocalKeywordRetriever:
     """无外部依赖的开发检索器。
 

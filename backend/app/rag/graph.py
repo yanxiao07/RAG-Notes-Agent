@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 import unicodedata
 from collections.abc import Iterable
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 import httpx
@@ -642,23 +642,3 @@ class GraphRetriever:
             covered_documents=len({document.id for _, _, document in selected}),
         )
         return evidences[:limit]
-
-
-def fuse_graph_evidence(
-    primary: list[Evidence], graph: list[Evidence], *, limit: int
-) -> list[Evidence]:
-    """以 RRF 融合普通 Hybrid 与图谱候选，避免不同评分量纲直接相加。"""
-
-    ranked: dict[str, tuple[Evidence, float]] = {}
-    for rank, evidence in enumerate(primary, start=1):
-        ranked[evidence.locator] = (evidence, 1.0 / (60 + rank))
-    for rank, evidence in enumerate(graph, start=1):
-        current = ranked.get(evidence.locator)
-        contribution = 1.0 / (60 + rank)
-        if current is None:
-            ranked[evidence.locator] = (evidence, contribution)
-        else:
-            ranked[evidence.locator] = (current[0], current[1] + contribution)
-    ordered = sorted(ranked.values(), key=lambda item: (-item[1], item[0].locator))[:limit]
-    maximum = max((score for _, score in ordered), default=1.0)
-    return [replace(evidence, score=score / maximum) for evidence, score in ordered]

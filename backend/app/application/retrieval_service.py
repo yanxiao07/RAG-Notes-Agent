@@ -22,7 +22,6 @@ from app.rag.graph import (
     GraphRetrievalStats,
     GraphRetriever,
     classify_graph_mode,
-    fuse_graph_evidence,
 )
 from app.rag.metadata_boost import MetadataBoostPolicy
 from app.rag.parent_child import ParentChildContextExpander
@@ -34,6 +33,7 @@ from app.rag.retrieval import (
     LocalHybridRetriever,
     RetrievalStageStats,
     fuse_query_evidence,
+    fuse_supplement,
 )
 from app.rag.tag_retrieval import TagRetrievalStats, TagRetriever
 
@@ -306,89 +306,71 @@ class RetrievalService:
                 item.metadata_boosted_candidates for item in variant_stats
             ),
         )
+
         # 实体路径不替代通用召回：它只补充已入库实体精确命中的原始切块。
         # 使用原问题和主改写分别召回，避免改写遗漏专有名词后损失定向命中。
-        entity_candidates: list[Evidence] = []
+        def retrieve_variants(
+            retriever: EntityRetriever | TagRetriever,
+        ) -> tuple[list[Evidence], tuple[str, ...]]:
+            queries = [query]
+            if rewrite_plan.main_query.strip() != query.strip():
+                queries.append(rewrite_plan.main_query)
+            rankings: list[list[Evidence]] = []
+            matched: set[str] = set()
+            for variant in queries:
+                rankings.append(
+                    retriever.retrieve(
+                        session,
+                        knowledge_base_id=knowledge_base_id,
+                        workspace_id=resolved_workspace_id,
+                        query=variant,
+                        limit=candidate_limit,
+                    )
+                )
+                stats = retriever.last_stats
+                matched.update(
+                    stats.matched_entity_ids
+                    if isinstance(stats, EntityRetrievalStats)
+                    else stats.matched_tag_ids
+                )
+            return fuse_query_evidence(rankings, limit=candidate_limit), tuple(sorted(matched))
+
         if resolved_settings.entity_retrieval_enabled:
             entity_retriever = EntityRetriever(
                 max_entities=resolved_settings.entity_retrieval_max_entities,
                 max_candidates=resolved_settings.entity_retrieval_candidate_limit,
             )
-            entity_rankings: list[list[Evidence]] = []
-            entity_stats_by_query: list[EntityRetrievalStats] = []
-            entity_queries = (query,)
-            if rewrite_plan.main_query.strip() != query.strip():
-                entity_queries = (query, rewrite_plan.main_query)
-            for entity_query in entity_queries:
-                entity_rankings.append(
-                    entity_retriever.retrieve(
-                        session,
-                        knowledge_base_id=knowledge_base_id,
-                        workspace_id=resolved_workspace_id,
-                        query=entity_query,
-                        limit=candidate_limit,
-                    )
-                )
-                entity_stats_by_query.append(entity_retriever.last_stats)
-            entity_candidates = fuse_query_evidence(entity_rankings, limit=candidate_limit)
-            matched_entity_ids = {
-                entity_id
-                for stats in entity_stats_by_query
-                for entity_id in stats.matched_entity_ids
-            }
+            entity_candidates, matched_entity_ids = retrieve_variants(entity_retriever)
             covered_documents = {
                 item.locator.split(":")[1]
                 for item in entity_candidates
                 if item.source_type == "document_chunk" and len(item.locator.split(":")) >= 2
             }
             self.entity_stats = EntityRetrievalStats(
-                matched_entity_ids=tuple(sorted(matched_entity_ids)),
+                matched_entity_ids=matched_entity_ids,
                 matched_entities=len(matched_entity_ids),
                 candidates=len(entity_candidates),
                 covered_documents=len(covered_documents),
             )
             # 两路先独立排序，再按 locator 去重进行 RRF；实体空命中时通用候选原样保留。
-            evidences = fuse_query_evidence(
-                [evidences, entity_candidates],
-                limit=candidate_limit,
-            )
+            evidences = fuse_supplement(evidences, entity_candidates, limit=candidate_limit)
         else:
             self.entity_stats = EntityRetrievalStats()
         dual_route_fused_candidates = len(evidences)
         # 受控标签路径只读取审批通过的关联；它不能当作过滤条件，始终与已有候选做 RRF 融合。
-        tag_candidates: list[Evidence] = []
         if resolved_settings.tag_retrieval_enabled:
             tag_retriever = TagRetriever(
                 max_tags=resolved_settings.tag_retrieval_max_tags,
                 max_candidates=resolved_settings.tag_retrieval_candidate_limit,
             )
-            tag_rankings: list[list[Evidence]] = []
-            tag_stats_by_query: list[TagRetrievalStats] = []
-            tag_queries = (query,)
-            if rewrite_plan.main_query.strip() != query.strip():
-                tag_queries = (query, rewrite_plan.main_query)
-            for tag_query in tag_queries:
-                tag_rankings.append(
-                    tag_retriever.retrieve(
-                        session,
-                        knowledge_base_id=knowledge_base_id,
-                        workspace_id=resolved_workspace_id,
-                        query=tag_query,
-                        limit=candidate_limit,
-                    )
-                )
-                tag_stats_by_query.append(tag_retriever.last_stats)
-            tag_candidates = fuse_query_evidence(tag_rankings, limit=candidate_limit)
-            matched_tag_ids = {
-                tag_id for stats in tag_stats_by_query for tag_id in stats.matched_tag_ids
-            }
+            tag_candidates, matched_tag_ids = retrieve_variants(tag_retriever)
             self.tag_stats = TagRetrievalStats(
-                matched_tag_ids=tuple(sorted(matched_tag_ids)),
+                matched_tag_ids=matched_tag_ids,
                 matched_tags=len(matched_tag_ids),
                 candidates=len(tag_candidates),
                 covered_assets=len({item.locator.split(":")[1] for item in tag_candidates}),
             )
-            evidences = fuse_query_evidence([evidences, tag_candidates], limit=candidate_limit)
+            evidences = fuse_supplement(evidences, tag_candidates, limit=candidate_limit)
         else:
             self.tag_stats = TagRetrievalStats()
         tag_route_fused_candidates = len(evidences)
@@ -407,7 +389,7 @@ class RetrievalService:
                 limit=candidate_limit,
                 mode=graph_mode,
             )
-            evidences = fuse_graph_evidence(
+            evidences = fuse_supplement(
                 evidences,
                 graph_candidates,
                 limit=candidate_limit,
@@ -422,7 +404,7 @@ class RetrievalService:
                     limit=candidate_limit,
                     mode=graph_mode,
                 )
-                evidences = fuse_graph_evidence(
+                evidences = fuse_supplement(
                     evidences,
                     community_candidates,
                     limit=candidate_limit,
