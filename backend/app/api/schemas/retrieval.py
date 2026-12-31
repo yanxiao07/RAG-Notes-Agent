@@ -60,6 +60,8 @@ class RetrievalDiagnosticsResponse(ApiModel):
     governance_conflicted_candidates: int
     governance_trust_adjusted_candidates: int
     query_rewrite_ms: float
+    query_strategy: str = "disabled"
+    expansion_fallback: bool = False
     query_variant_count: int
     query_subquery_count: int
     query_synonym_count: int

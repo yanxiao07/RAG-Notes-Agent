@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import json
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 import httpx
 
 from app.core.config import Settings
+from app.core.errors import ModelUnavailableError
 from app.core.logging import get_logger
 from app.core.model_resilience import call_with_model_resilience
 from app.rag.cache import CacheBackend, stable_cache_key
@@ -42,9 +43,12 @@ class QueryRewritePlan:
     cache_hit: bool
     fallback: bool
 
+    strategy: str = "standard"
+    hypothesis: str = field(default="", repr=False)
+
     @property
     def variant_count(self) -> int:
-        return len(self.queries)
+        return len(self.queries) + int(bool(self.hypothesis))
 
 
 class RuleQueryRewriter:
@@ -78,7 +82,7 @@ class OpenAICompatibleQueryRewriter:
             operation="query_rewrite",
         )
 
-    def rewrite(self, query: str) -> str:
+    def rewrite(self, query: str, *, instruction: str = "") -> str:
         response = self._post(
             self._url,
             headers={"Authorization": f"Bearer {self._api_key}"},
@@ -87,10 +91,10 @@ class OpenAICompatibleQueryRewriter:
                 "messages": [
                     {
                         "role": "system",
-                        "content": (
-                            "将用户问题改写成用于知识库检索的简短关键词短语。"
-                            "保留实体、时间、约束和专业术语；不回答问题、不编造事实、"
-                            "不输出解释、编号或 Markdown。"
+                        "content": instruction
+                        or (
+                            "将用户问题改写成用于知识库检索的简短关键词短语。保留实体、时间、约束和专业术语；"
+                            "不回答问题、不编造事实、不输出解释、编号或 Markdown。"
                         ),
                     },
                     {"role": "user", "content": query},
@@ -103,7 +107,10 @@ class OpenAICompatibleQueryRewriter:
         )
         response.raise_for_status()
         payload = response.json()
-        rewritten = str(payload["choices"][0]["message"]["content"]).strip()
+        content = payload["choices"][0]["message"]["content"]
+        if not isinstance(content, str):
+            raise ValueError("invalid model output")
+        rewritten = content.strip()
         rewritten = re.sub(r"\s+", " ", rewritten)
         if not rewritten or len(rewritten) > self._max_length:
             raise ValueError("invalid rewritten query")
@@ -189,6 +196,33 @@ class OpenAICompatibleQueryPlanner(OpenAICompatibleQueryRewriter):
         return cleaned
 
 
+_PROMPTS = {
+    "step_back": "把具体问题抽象为一个检索基础原理的上位问题。"
+    "保留学科和核心概念，去除个例细节。只返回一个问句，不要回答。",
+    "hyde": "为向量检索写一段假设性的教材正文，用专业术语概括用户描述的现象和可能机制。"
+    "限100字，不要给具体数值、引用、链接或建议。只输出正文。",
+}
+
+
+def choose_strategy(query: str) -> str:
+    """先保护明确事实和比较任务，再区分口语现象与原理问题。"""
+    if re.search(
+        r"截止|日期|时间安排|几号|哪天|什么时候|何时|占比|成绩权重|比例|占.{0,8}多少|百分之|多少分|公式|编号|地点|第几周|几点|提交时间|考试时间|学分|评分标准",
+        query,
+    ):
+        return "direct"
+    if re.search(r"比较|对比|区别|异同|分别|优缺点", query):
+        return "standard"
+    if re.search(
+        r"怎么回事|叫什么|什么现象|换.{0,6}数据.{0,10}(差|不行|出错)|一换.{0,6}就|总是.{0,8}(失败|出错|不准)",
+        query,
+    ):
+        return "hyde"
+    if re.search(r"为什么|为何|背后.{0,4}原理|如何解释|根本原因|底层机制", query):
+        return "step_back"
+    return "standard"
+
+
 class QueryRewriter:
     """统一 Rewrite、缓存和回退策略，调用方始终获得可用于检索的文本。"""
 
@@ -209,15 +243,14 @@ class QueryRewriter:
     def plan(self, *, query: str, workspace_id: str) -> QueryRewritePlan:
         original = self._rule.rewrite(query)
         if not self._settings.query_rewrite_enabled:
-            return self._build_plan(
-                original,
-                main_query=original,
-                sub_queries=(),
-                synonyms=(),
-                provider="rule",
-                cache_hit=False,
-                fallback=False,
-            )
+            return self._original(original, "disabled")
+        if self._settings.query_rewrite_max_variants == 1:
+            return self._original(original, "direct")
+        strategy = choose_strategy(original)
+        if strategy == "direct":
+            return self._original(original, strategy)
+        if strategy in _PROMPTS and self._settings.query_rewrite_multi_query_enabled:
+            return self._expand(original, strategy)
         try:
             provider: OpenAICompatibleQueryRewriter
             if self._settings.query_rewrite_multi_query_enabled:
@@ -265,7 +298,14 @@ class QueryRewriter:
             else:
                 main_query = provider.rewrite(original)
                 sub_queries, synonyms = [], []
-        except (httpx.HTTPError, KeyError, TypeError, ValueError, json.JSONDecodeError) as exc:
+        except (
+            httpx.HTTPError,
+            KeyError,
+            IndexError,
+            TypeError,
+            ValueError,
+            ModelUnavailableError,
+        ) as exc:
             logger.warning("query_rewrite_fallback", error_type=type(exc).__name__)
             return self._build_plan(
                 original,
@@ -294,6 +334,49 @@ class QueryRewriter:
             provider=provider.name,
             cache_hit=False,
             fallback=False,
+        )
+
+    @staticmethod
+    def _original(query: str, strategy: str, *, fallback: bool = False) -> QueryRewritePlan:
+        return QueryRewritePlan(query, query, (), (), (query,), "rule", False, fallback, strategy)
+
+    def _expand(self, query: str, strategy: str) -> QueryRewritePlan:
+        # 假设正文仅存在于本次调用，不进入改写缓存或主查询。
+        try:
+            provider = OpenAICompatibleQueryRewriter(self._settings)
+            text = provider.rewrite(query, instruction=_PROMPTS[strategy])
+            if (
+                text == query
+                or len(text) < 4
+                or (strategy == "step_back" and not text.endswith(("？", "?")))
+                or text.startswith(("{", "[", "```"))
+                or "http://" in text
+                or "https://" in text
+            ):
+                raise ValueError("invalid expansion")
+        except (
+            httpx.HTTPError,
+            ModelUnavailableError,
+            KeyError,
+            IndexError,
+            TypeError,
+            ValueError,
+        ) as exc:
+            logger.warning(
+                "adaptive_rewrite_fallback", strategy=strategy, error_type=type(exc).__name__
+            )
+            return self._original(query, strategy, fallback=True)
+        return QueryRewritePlan(
+            original_query=query,
+            main_query=query,
+            sub_queries=(),
+            synonyms=(),
+            queries=(query, text) if strategy == "step_back" else (query,),
+            provider=provider.name,
+            cache_hit=False,
+            fallback=False,
+            strategy=strategy,
+            hypothesis=text if strategy == "hyde" else "",
         )
 
     def _build_plan(

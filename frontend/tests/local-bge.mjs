@@ -35,7 +35,7 @@ uvicorn.Server(uvicorn.Config(app, log_level="error")).run(sockets=[s])
   ],
   {
     cwd,
-    env: { ...env, PYTHONPATH: backend },
+    env: { ...env, PYTHONPATH: backend, APP_QUERY_REWRITE_ENABLED: "true" },
     windowsHide: true,
     stdio: ["ignore", "pipe", "inherit"],
   },
@@ -85,6 +85,20 @@ try {
   await button("检索实验室").click();
   await page.getByLabel("检索知识库", { exact: true }).fill("实验报告提交日期");
   await button("检索证据").click();
+  await page.getByText("原句检索 · 1 路").waitFor();
+  await page
+    .getByLabel("检索知识库", { exact: true })
+    .fill("为什么模型会过拟合？");
+  await button("检索证据").click();
+  await page.getByText("Step-back · 已回退原句").waitFor();
+  await page
+    .getByLabel("检索知识库", { exact: true })
+    .fill("一换数据就不准，怎么回事？");
+  await button("检索证据").click();
+  await page.getByText("HyDE · 已回退原句").waitFor();
+  await page.getByLabel("检索知识库", { exact: true }).fill("实验报告提交日期");
+  await button("检索证据").click();
+  await page.getByText("原句检索 · 1 路").waitFor();
   await button("提议保存为学习笔记").click();
   await button("批准").click();
   await page.getByText("提议已批准，笔记已写入知识库。").waitFor();

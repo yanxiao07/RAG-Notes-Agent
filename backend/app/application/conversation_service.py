@@ -371,7 +371,12 @@ class ConversationService:
         if not route.requires_rag:
             return trace
         retrieval = self.retrieval_service
-        rewrite_detail = f"使用 {retrieval.query_rewriter} 改写"
+        rewrite_detail = {
+            "direct": "精确问题，保留原句",
+            "disabled": "未启用改写，使用原句",
+            "step_back": "Step-back · 原理问题扩展",
+            "hyde": "HyDE · 假设文本仅用于向量检索",
+        }.get(retrieval.query_plan.strategy, f"使用 {retrieval.query_rewriter} 改写")
         if retrieval.query_plan.variant_count > 1:
             rewrite_detail += (
                 f"，生成 {retrieval.query_plan.variant_count} 路查询"

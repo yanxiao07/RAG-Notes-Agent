@@ -285,12 +285,17 @@ class LocalHybridRetriever:
         query: str,
         limit: int,
         embedding_revision: int,
+        document_vector: list[float] | None = None,
     ) -> list[Evidence]:
         self._last_semantic_boosted_count = 0
-        query_vector = self._embed_query(
-            query=query,
-            workspace_id=workspace_id,
-            embedding_revision=embedding_revision,
+        query_vector = (
+            document_vector
+            if document_vector is not None
+            else self._embed_query(
+                query=query,
+                workspace_id=workspace_id,
+                embedding_revision=embedding_revision,
+            )
         )
         query_tokens = tokenize(query)
         candidates: list[Evidence] = []

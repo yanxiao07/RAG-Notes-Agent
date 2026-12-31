@@ -48,6 +48,14 @@ export function ResearchPanel({
   onSelectEvidence,
   onRunAgent,
 }: ResearchPanelProps) {
+  const strategy = retrievalDiagnostics?.queryStrategy;
+  const strategyName = {
+    disabled: "改写关闭",
+    direct: "原句检索",
+    standard: "常规改写",
+    step_back: "Step-back",
+    hyde: "HyDE",
+  };
   function handleResearchSubmit(event: FormEvent<HTMLFormElement>) {
     const form = new FormData(event.currentTarget);
     const submitter = (event.nativeEvent as SubmitEvent).submitter;
@@ -118,6 +126,27 @@ export function ResearchPanel({
           {isRuntimeRunning ? "Agent 运行中" : "运行 Agent"}
         </button>
       </form>
+      {strategy && retrievalDiagnostics && (
+        <div className="strategy-note" role="status">
+          <strong>
+            {strategyName[strategy]} ·{" "}
+            {retrievalDiagnostics.expansionFallback
+              ? "已回退原句"
+              : retrievalDiagnostics.queryVariantCount + " 路"}
+          </strong>
+          <span>
+            {retrievalDiagnostics.expansionFallback
+              ? "扩展未成功，仅使用原问题。请检查模型配置。"
+              : {
+                  disabled: "可在运行设置中启用自适应查询。",
+                  direct: "保留原有约束，跳过模型改写。",
+                  standard: "合并检索结果，按来源去重。",
+                  step_back: "同时检索具体问题和背后的原理。",
+                  hyde: "假设段落仅用于向量召回，引用来自库内原文。",
+                }[strategy]}
+          </span>
+        </div>
+      )}
       <details className="diagnostics">
         <summary>
           检索链路与诊断{" "}

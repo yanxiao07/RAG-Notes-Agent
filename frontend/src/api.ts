@@ -162,6 +162,8 @@ export type RetrievalDiagnostics = {
   governanceConflictedCandidates: number;
   governanceTrustAdjustedCandidates: number;
   queryRewriteMs: number;
+  queryStrategy?: "disabled" | "direct" | "standard" | "step_back" | "hyde";
+  expansionFallback?: boolean;
   queryVariantCount: number;
   querySubqueryCount: number;
   querySynonymCount: number;

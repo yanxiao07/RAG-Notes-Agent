@@ -1,6 +1,6 @@
 """检索用例。知识库存在性检查在这里完成，不下沉到检索器。"""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from time import perf_counter
 
 from sqlalchemy.orm import Session
@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from app.application.configuration_service import ConfigurationService
 from app.application.knowledge_service import KnowledgeService
 from app.core.config import Settings, get_settings
-from app.core.errors import IndexRebuildRequiredError
+from app.core.errors import IndexRebuildRequiredError, ModelUnavailableError
 from app.core.telemetry import set_safe_attribute, traced_span
 from app.core.workspace import ensure_workspace
 from app.rag.answerability import RetrievalAnswerabilityGate
@@ -79,6 +79,8 @@ class RetrievalDiagnostics:
     governance_conflicted_candidates: int = 0
     governance_trust_adjusted_candidates: int = 0
     query_rewrite_ms: float = 0.0
+    query_strategy: str = "disabled"
+    expansion_fallback: bool = False
     query_variant_count: int = 1
     query_subquery_count: int = 0
     query_synonym_count: int = 0
@@ -264,10 +266,36 @@ class RetrievalService:
                 )
             )
             variant_stats.append(getattr(retriever, "last_stage_stats", RetrievalStageStats()))
+        weights = [1.0 if index < 2 else 0.85 for index in range(len(variant_results))]
+        if rewrite_plan.strategy == "step_back" and len(weights) > 1:
+            weights[1] = 0.75
+        if rewrite_plan.hypothesis:
+            # 只用文档编码器构造探针，元数据匹配和精排仍使用用户原句。
+            try:
+                vectors = retriever.embedding_provider.embed_documents([rewrite_plan.hypothesis])
+                if len(vectors) != 1 or not vectors[0]:
+                    raise ValueError("invalid hypothesis embedding")
+            except (ModelUnavailableError, ValueError, TimeoutError):
+                rewrite_plan = replace(rewrite_plan, hypothesis="", fallback=True)
+                self.query_plan = rewrite_plan
+                self.query_rewrite_fallback = True
+            else:
+                extra = retriever._semantic_retrieve(
+                    session,
+                    knowledge_base_id=knowledge_base_id,
+                    workspace_id=resolved_workspace_id,
+                    query=query,
+                    limit=candidate_limit,
+                    embedding_revision=embedding_revision,
+                    document_vector=vectors[0],
+                )
+                variant_results.append(extra)
+                variant_stats.append(RetrievalStageStats(semantic_candidates=len(extra)))
+                weights.append(0.65)
         evidences = fuse_query_evidence(
             variant_results,
             limit=candidate_limit,
-            variant_weights=[1.0 if index < 2 else 0.85 for index in range(len(variant_results))],
+            variant_weights=weights,
         )
         retrieval_ms = (perf_counter() - retrieval_started_at) * 1000
         stage_stats = RetrievalStageStats(
@@ -488,6 +516,8 @@ class RetrievalService:
             governance_conflicted_candidates=self.governance_stats.conflicted_candidates,
             governance_trust_adjusted_candidates=self.governance_stats.trust_adjusted_candidates,
             query_rewrite_ms=round(rewrite_ms, 2),
+            query_strategy=rewrite_plan.strategy,
+            expansion_fallback=rewrite_plan.fallback,
             query_variant_count=rewrite_plan.variant_count,
             query_subquery_count=len(rewrite_plan.sub_queries),
             query_synonym_count=len(rewrite_plan.synonyms),

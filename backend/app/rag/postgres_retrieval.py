@@ -205,14 +205,19 @@ class PostgresHybridRetriever:
         query: str,
         limit: int,
         embedding_revision: int,
+        document_vector: list[float] | None = None,
     ) -> list[Evidence]:
         """通过 pgvector 余弦距离召回，向量列由迁移和 Embedding 双写维护。"""
 
         self._last_semantic_boosted_count = 0
-        query_vector = self._embed_query(
-            query=query,
-            workspace_id=workspace_id,
-            embedding_revision=embedding_revision,
+        query_vector = (
+            document_vector
+            if document_vector is not None
+            else self._embed_query(
+                query=query,
+                workspace_id=workspace_id,
+                embedding_revision=embedding_revision,
+            )
         )
         vector_dimension = len(query_vector)
         # 维度来自当前 Embedding Provider 的实际输出，仅允许内部整数进入 SQL 模板。

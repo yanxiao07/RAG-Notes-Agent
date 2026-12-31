@@ -596,3 +596,20 @@ dialog .modal {
     margin: 0;
   }
 }
+
+.strategy-note {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: #f1f7f3;
+  margin-top: 14px;
+  color: #455e53;
+  font-size: 13px;
+  line-height: 1.65;
+}
+.strategy-note strong {
+  color: #146654;
+}

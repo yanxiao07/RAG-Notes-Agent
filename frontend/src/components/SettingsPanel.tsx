@@ -211,7 +211,7 @@ export function SettingsPanel({
                 name="useQueryRewrite"
                 type="checkbox"
               />
-              启用 Query Rewrite
+              启用自适应查询改写（Step-back / HyDE）
             </label>
             <label className="model-secret-control">
               <input
