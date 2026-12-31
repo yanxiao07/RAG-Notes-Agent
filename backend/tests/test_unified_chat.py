@@ -111,3 +111,25 @@ def test_auto_keeps_local_identity_and_previous_source(dialog):
     assert row["state"] == "failed" and "仅返回推理" in row["content"]
     chunks[:] = [{"delta": {"content": ""}, "finish_reason": "stop"}]
     assert "未返回正文" in ask("绘图", "off")["content"]
+
+
+def test_replan_missing_activity_and_repair_budget(dialog, monkeypatch):
+    ask, _, _ = dialog
+    steps = [dict(tool="review_plan", days=2, minutes=60)]
+
+    def plan(url, **kwargs):
+        return httpx.Response(
+            200,
+            request=httpx.Request("POST", url),
+            json={"choices": [{"message": {"content": json.dumps({"steps": steps})}}]},
+        )
+
+    monkeypatch.setattr(httpx, "post", plan)
+    question = "统计提问量，并制定3天复习计划，每天20分钟"
+    row = ask(question)
+    assert row["planSteps"] == ["study_activity", "review_plan"]
+    assert "60 分钟" in row["content"] and "先做摸底" in row["content"]
+    assert "重新规划" in row["content"]
+    steps[:] = [dict(tool="study_activity")]
+    row = ask(question)
+    assert "60 分钟" in row["content"] and "回看旧问题" in row["content"]

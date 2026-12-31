@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.agent.contracts import ToolContext
 from app.agent.review_plan import PlanInput
-from app.agent.study_tools import run_study_tool
+from app.agent.study_tools import Activity, Schedule, render_result
 from app.core.chat_gateway import post_chat
 from app.core.chat_usage import record_response
 from app.core.config import Settings
@@ -92,12 +92,56 @@ def plan_study(
             "未能确认可执行的学习计划。可用 /学情 查看统计，"
             "或输入 /复习计划 7 30 指定天数和每天分钟数。",
         ), []
-    parts = []
-    for i, step in enumerate(steps, 1):
-        command = f"/复习计划 {step.days} {step.minutes}" if isinstance(step, PlanStep) else "/学情"
-        route = run_study_tool(session, context, command)
-        if route is None or not route.response_text:
-            raise RuntimeError("unregistered study action")
-        label = "提问统计" if step.tool == "study_activity" else "复习计划"
-        parts.append(f"**{i}. {label}**\n\n{route.response_text}")
-    return QueryRoute("direct", "study_plan", "\n\n".join(parts)), names
+    # 模型只提出候选计划。显式时间约束优先，先获取依赖，再根据观察分配任务。
+    plan = next((s for s in steps if isinstance(s, PlanStep)), None)
+    parts: list[str] = []
+    executed: list[str] = []
+    changes = []
+    days = re.search(r"(\d+)\s*天", question)
+    minutes = re.search(r"每天\s*(\d+)\s*分钟", question)
+    if schedule and days and minutes:
+        try:
+            explicit = PlanStep(tool="review_plan", days=int(days[1]), minutes=int(minutes[1]))
+        except ValueError:
+            return QueryRoute("direct", "plan_failed", "天数需在 1–30 之间，每天 10–240 分钟。"), []
+        if explicit != plan:
+            changes.append("按明确给出的天数和分钟数修正排期")
+            plan = explicit
+    history = None
+    if activity:
+        if names[0] != "study_activity":
+            changes.append("先补做提问统计")
+        result = Activity(session).execute(context, {})
+        executed.append("study_activity")
+        parts.append(f"**1. 提问统计**\n\n{render_result('study_activity', result).response_text}")
+        if isinstance(result.data, dict):
+            history = sum(row[1] for row in result.data["blocks"][0]["rows"])
+    if schedule and not plan:
+        parts.append("尚未确认复习时长，请补充天数和每天可用的分钟数。")
+    if plan:
+        result = Schedule().execute(context, plan.model_dump(exclude={"tool"}))
+        executed.append("review_plan")
+        assert isinstance(result.data, dict)
+        chart, tasks = result.data["blocks"]
+        rows = chart["rows"]
+        if history is not None:
+            # 无历史时将首日一半时间用于诊断，保留纠错预算。
+            if history == 0:
+                changes.append("暂无历史提问，首日先做摸底")
+                rows[0][2] = plan.minutes // 2
+                tasks["items"][1]["text"] = "首日闭卷做一组基础题，标注不确定的知识点。"
+            else:
+                changes.append("已有提问记录，首日增加主动回忆")
+                rows[0][2] = plan.minutes * 6 // 10
+                tasks["items"][1]["text"] = "首日回看旧问题，遮住回答重做，再对照原解。"
+            rows[0][1] = plan.minutes - rows[0][2] - rows[0][3]
+        if len(rows) != plan.days or any(sum(row[1:]) != plan.minutes for row in rows):
+            parts.append("排期未通过时间校验，已撤回该表。请重新指定时长。")
+        else:
+            parts.append(
+                f"**{len(executed)}. 复习计划**\n\n"
+                f"{render_result('review_plan', result).response_text}"
+            )
+    if changes:
+        parts.insert(0, "> **重新规划** · " + "，".join(changes) + "。")
+    return QueryRoute("direct", "study_plan", "\n\n".join(parts)), executed

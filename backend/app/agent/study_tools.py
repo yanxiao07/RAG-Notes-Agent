@@ -108,5 +108,9 @@ def run_study_tool(session: Session, context: ToolContext, query: str) -> QueryR
             "direct", name, "请输入 /复习计划 天数 每天分钟数。天数 1–30，每天 10–240 分钟。"
         )
     result = tool.handler.execute(context, params)
+    return render_result(name, result)
+
+
+def render_result(name: str, result: ToolResult) -> QueryRoute:
     data = json.dumps(result.data, ensure_ascii=False, separators=(",", ":"))
     return QueryRoute("direct", name, f"{result.content}\n\n~~~ui-json\n{data}\n~~~")
