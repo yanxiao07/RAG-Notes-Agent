@@ -64,3 +64,54 @@ test("diagnostic hints explain observable differences without assigning a cause"
   assert.match(check("甲", "乙", "以下不正确的是"), /否定/);
   assert.match(check("甲", "乙"), /区别/);
 });
+
+test("mastery distinguishes untested, self-rated and objective evidence; follows confirmed prerequisites", async () => {
+  const { mapTopics, planLesson, setParent } =
+    await import("../src/mastery.ts");
+  const note = makeNote({ id: "n", title: "水循环", version: 1 });
+  const graph = {
+    nodes: [
+      { id: "r", label: "课程", kind: "root" },
+      { id: "a", label: "蒸发" },
+      { id: "b", label: "水循环" },
+    ],
+    edges: [{ source: "a", target: "b" }],
+  };
+  const rows = apply([], note, 4, time);
+  const topics = mapTopics(rows, graph, time);
+  assert.equal(topics.get("蒸发").state, "未测");
+  assert.equal(topics.get("水循环").state, "仅自评");
+  assert.equal(planLesson(topics, "水循环", []).topic, "水循环");
+  const links = setParent([], "水循环", "蒸发");
+  assert.throws(() => setParent(links, "蒸发", "水循环"));
+  assert.equal(planLesson(topics, "水循环", links).topic, "蒸发");
+  let work = rows;
+  for (const question of ["A", "B"])
+    work = apply(
+      work,
+      makeQuiz("蒸发", question, ["甲", "乙"], 0, ""),
+      3,
+      time,
+      0,
+    );
+  assert.equal(
+    planLesson(mapTopics(work, graph, time), "水循环", links).topic,
+    "水循环",
+  );
+  assert.equal(
+    planLesson(
+      mapTopics(work, graph, new Date(+time + 86400000)),
+      "水循环",
+      links,
+    ).strategy,
+    "review",
+  );
+});
+test("incorrect response triggers targeted repair without affecting unrelated topics", async () => {
+  const { mapTopics, planLesson } = await import("../src/mastery.ts");
+  const topics = mapTopics(apply([], quiz, 1, time, 0), undefined, time);
+  const plan = planLesson(topics, "植物", []);
+  assert.equal(plan.strategy, "repair");
+  assert.equal(topics.get("植物").state, "待巩固");
+  assert.equal(planLesson(topics, "植物", [["植物", "缺失"]]).topic, "植物");
+});

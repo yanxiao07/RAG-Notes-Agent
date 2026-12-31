@@ -1,5 +1,5 @@
 import { createEmptyCard, fsrs, Rating, type Card, type Grade } from "ts-fsrs";
-import { createStore, get, update, del } from "idb-keyval";
+import { createStore, get, update, delMany } from "idb-keyval";
 import type { Note } from "./api";
 
 const engine = fsrs({ enable_fuzz: false });
@@ -89,7 +89,16 @@ export function apply(
   };
   return [row, ...rows.filter((r) => r.id !== item.id)];
 }
-export function profile(rows: Entry[], now: Date) {
+export function groupTopics(rows: Entry[]) {
+  const groups = new Map<string, Entry[]>();
+  for (const item of rows) {
+    const topic = (item.kind === "note" ? item.question : item.topic).trim();
+    if (!groups.has(topic)) groups.set(topic, []);
+    groups.get(topic)!.push(item);
+  }
+  return groups;
+}
+export function progress(rows: Entry[], now: Date) {
   const quizzes = rows.filter((r) => r.kind === "quiz");
   const mistakes = quizzes.filter((r) => r.wrong > 0);
   const pending = mistakes
@@ -98,14 +107,13 @@ export function profile(rows: Entry[], now: Date) {
   const sorted = [...rows].sort((a, b) => +a.card.due - +b.card.due);
   const due = sorted.filter((r) => r.card.due <= now);
   const firstRight = quizzes.filter((r) => r.firstRight).length;
-  const topics = Array.from(new Set(quizzes.map((q) => q.topic)), (topic) => {
-    const group = quizzes.filter((q) => q.topic === topic);
-    return {
-      topic,
-      n: group.length,
-      right: group.filter((q) => q.firstRight).length,
-      weak: group.filter((q) => q.wrong && q.streak < 2).length,
-    };
+  return { quizzes, mistakes, pending, sorted, due, firstRight };
+}
+export function profile(rows: Entry[], now: Date) {
+  const stats = progress(rows, now);
+  const topics = Array.from(groupTopics(stats.quizzes), ([topic, group]) => {
+    const { firstRight, pending } = progress(group, now);
+    return { topic, n: group.length, right: firstRight, weak: pending.length };
   }).sort((a, b) => b.weak - a.weak || a.right / a.n - b.right / b.n);
   const week = Array.from({ length: 7 }, (_, i) => {
     const day = new Date(now);
@@ -120,7 +128,7 @@ export function profile(rows: Entry[], now: Date) {
       ).length,
     };
   });
-  return { quizzes, mistakes, pending, sorted, due, firstRight, topics, week };
+  return { ...stats, topics, week };
 }
 
 let store: ReturnType<typeof createStore> | undefined;
@@ -131,7 +139,14 @@ export async function readStudy(library: string) {
   return (await get<Entry[]>(library, db())) ?? [];
 }
 export function clearStudy(library: string) {
-  return del(library, db());
+  return delMany([library, ["prereqs", library]], db());
+}
+export type Link = [string, string];
+export async function readLinks(library: string) {
+  return (await get<Link[]>(["prereqs", library], db())) ?? [];
+}
+export function changeLinks(library: string, fn: (links: Link[]) => Link[]) {
+  return update<Link[]>(["prereqs", library], (rows) => fn(rows ?? []), db());
 }
 export function changeStudy(library: string, fn: (rows: Entry[]) => Entry[]) {
   if (!library) throw Error("未选资料库");
@@ -144,9 +159,12 @@ export function record(
   picked?: number,
   expected?: number,
 ) {
-  return changeStudy(library, (rows) =>
-    apply(rows, item, grade, new Date(), picked, expected),
-  );
+  let changed = false;
+  return changeStudy(library, (rows) => {
+    const next = apply(rows, item, grade, new Date(), picked, expected);
+    changed = next !== rows;
+    return next;
+  }).then(() => changed);
 }
 
 // 可复核的选项差异只用于提示。错因标签由学习者确认。

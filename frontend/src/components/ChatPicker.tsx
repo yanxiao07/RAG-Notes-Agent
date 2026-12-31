@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import "./chat-picker.css";
 
-type Item = { value: string; label: string; hint: string; icon: LucideIcon };
+type Item = { value: string; label: string; hint?: string; icon: LucideIcon };
 const sources: Item[] = [
   {
     value: "auto",
@@ -64,16 +64,38 @@ export function ChatPicker({ value, onChange, efforts, model }: Props) {
   const options = efforts
     ? reasoning.filter((o) => o.value === "auto" || efforts.includes(o.value))
     : sources;
+  return (
+    <Picker
+      label={label}
+      value={value}
+      onChange={onChange}
+      options={options}
+      model={model}
+      field={efforts ? "effort" : "sourceMode"}
+    />
+  );
+}
+export function Picker({
+  label,
+  value,
+  onChange,
+  options,
+  model,
+  field,
+  disabled,
+}: Omit<Props, "efforts"> & {
+  label: string;
+  options: Item[];
+  field?: string;
+  disabled?: boolean;
+}) {
   const active = options.find((o) => o.value === value) ?? options[0];
   return (
     <>
-      <input
-        type="hidden"
-        name={efforts ? "effort" : "sourceMode"}
-        value={active.value}
-      />
+      {field && <input type="hidden" name={field} value={active.value} />}
       <Menu.Root modal={false}>
         <Menu.Trigger
+          disabled={disabled}
           type="button"
           aria-label={label}
           className="picker-trigger"
@@ -112,7 +134,7 @@ export function ChatPicker({ value, onChange, efforts, model }: Props) {
                   <o.icon size={17} />
                   <span>
                     {o.label}
-                    <small>{o.hint}</small>
+                    {o.hint && <small>{o.hint}</small>}
                   </span>
                   <Menu.ItemIndicator>
                     <Check size={16} strokeWidth={2.4} />

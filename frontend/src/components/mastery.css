@@ -1,0 +1,199 @@
+.mastery {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.map-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(290px, 1fr);
+  gap: 16px;
+}
+.mastery h2,
+.mapbar,
+.mapbar form,
+.tutor-check,
+.tutor-path {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.mapbar {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.mapbar form {
+  flex: 1;
+  justify-content: flex-end;
+  min-width: 0;
+}
+.mastery input:not([type="checkbox"]) {
+  min-width: 0;
+  max-width: 100%;
+  border: 1px solid #d9e5dd;
+  border-radius: 9px;
+  background: #fff;
+  color: #274238;
+  padding: 9px 10px;
+  font-size: 14px;
+}
+.mapbar button.picker-trigger {
+  width: 232px;
+}
+.mastery article {
+  padding: 18px;
+  min-width: 0;
+}
+.mastery h2 svg {
+  color: #17664f;
+  width: 21px;
+  height: 21px;
+}
+.mastery h2 small {
+  font-weight: 400;
+  margin-left: auto;
+}
+.skill-flow {
+  background: #f8faf7;
+  height: 360px;
+  border-radius: 12px;
+  margin: 16px 0 12px;
+}
+.skill-flow .react-flow__node strong {
+  display: block;
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #243c34;
+  margin-bottom: 3px;
+}
+.skill-flow .react-flow__handle {
+  background: #aacabc;
+}
+.skill-flow .react-flow__controls button {
+  padding: 4px;
+  border-radius: 0;
+  min-height: 26px;
+}
+.mastery summary {
+  font-size: 13px;
+  cursor: pointer;
+  color: #17664f;
+  margin-top: 10px;
+}
+.coach-plan {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.coach-plan button.picker-trigger {
+  width: 100%;
+  margin-top: 5px;
+}
+.coach-plan label {
+  font-size: 13px;
+}
+.tutor-path {
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.tutor-path span {
+  background: #f0f4f1;
+  padding: 5px 9px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.tutor-path span + span:before {
+  content: "→ ";
+  color: #657c71;
+}
+.tutor-path [aria-current] {
+  background: #e0f2e9;
+  color: #155844;
+  font-weight: 650;
+}
+.tutor-check input {
+  accent-color: #12624e;
+}
+.coach-plan p {
+  margin-top: 5px;
+}
+.mastery button.teach-next,
+.mastery button.teach-next:hover {
+  background: #12634f;
+  color: white;
+  font-size: 14px;
+  min-height: 40px;
+  margin-top: auto;
+}
+.mastery .tutor-lesson > p {
+  margin: 12px 0;
+  white-space: pre-line;
+  font-size: 15px;
+  color: #263d34;
+  line-height: 1.9;
+}
+.tutor-lesson blockquote {
+  margin: 12px 0;
+  padding: 10px 14px;
+  border-left: 3px solid #70ad96;
+  background: #f5faf6;
+}
+.tutor-lesson .visual-grid button {
+  white-space: normal;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.mastery p[role="alert"] {
+  color: #9e3c19;
+}
+@container (max-width:790px) {
+  .map-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .skill-flow {
+    height: 290px;
+  }
+  .mapbar form,
+  .mapbar button.picker-trigger {
+    width: 100%;
+    flex: auto;
+  }
+  .mapbar input {
+    flex: 1;
+  }
+}
+@container (max-width:400px) {
+  .learning-center nav {
+    gap: 0;
+    justify-content: space-between;
+  }
+  .learning-center nav button {
+    font-size: 13px;
+  }
+  .mastery article {
+    padding: 12px;
+  }
+  .tutor-lesson .visual-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.mastery button.picker-trigger span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: 1;
+  text-align: left;
+}
+.mastery button.picker-trigger {
+  max-width: 100%;
+  min-width: 0;
+}
+.coach-plan > div {
+  min-width: 0;
+  font-size: 13px;
+}
+.picker-item span {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}

@@ -1,4 +1,11 @@
-import { useEffect, useState, useCallback, useRef } from "react";
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useState,
+  useCallback,
+  useRef,
+} from "react";
 import {
   ArrowUpRight,
   BookOpen,
@@ -25,6 +32,7 @@ import {
 import { RecallRound } from "./RecallRound";
 import "./learning.css";
 
+const Mastery = lazy(() => import("./Mastery"));
 type Props = {
   library: string | null;
   notes: Note[];
@@ -123,6 +131,7 @@ export function LearningCenter({
       return;
     try {
       await clearStudy(library!);
+      view("学习画像");
       await refresh();
     } catch {
       warn("清空失败");
@@ -142,14 +151,25 @@ export function LearningCenter({
         </button>
       </div>
       <nav aria-label="学习视图">
-        {["学习画像", "错题本", "复习队列"].map((t) => (
+        {["学习画像", "掌握图谱", "错题本", "复习队列"].map((t) => (
           <button key={t} aria-pressed={tab === t} onClick={() => view(t)}>
             {t}
           </button>
         ))}
       </nav>
       {error && <p role="alert">{error}</p>}
-      {tab === "学习画像" ? (
+      {tab === "掌握图谱" ? (
+        <Suspense fallback={<p>加载图谱…</p>}>
+          <Mastery
+            library={library}
+            items={items}
+            notes={notes}
+            now={now}
+            start={start}
+            refresh={refresh}
+          />
+        </Suspense>
+      ) : tab === "学习画像" ? (
         <>
           <div className="lc-summary">
             <div className="lc-focus">

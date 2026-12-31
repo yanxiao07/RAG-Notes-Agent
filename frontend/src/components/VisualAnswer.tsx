@@ -50,7 +50,7 @@ const block = z
     );
   });
 const spec = z.object({ title: label, blocks: z.array(block).min(1).max(6) });
-type Block = z.infer<typeof block>;
+export type Block = z.infer<typeof block>;
 export type Chart = Extract<Block, { type: "chart" }>;
 const names = {
   line: "折线图",
@@ -60,12 +60,14 @@ const names = {
   table: "查看数据",
 };
 
-function Panel({
+export function AnswerBlock({
+  onRecorded,
   b,
   library,
   topic,
   context,
 }: {
+  onRecorded?: (id: string) => void;
   b: Block;
   library?: string;
   topic: string;
@@ -118,20 +120,21 @@ function Panel({
               aria-pressed={choice === i}
               onClick={() => {
                 select(i);
-                if (library && choice === undefined)
-                  void record(
-                    library,
-                    makeQuiz(
-                      topic,
-                      b.question,
-                      b.options,
-                      b.answer,
-                      b.explanation,
-                      context,
-                    ),
-                    i === b.answer ? 3 : 1,
-                    i,
-                  ).catch(() => fail(true));
+                if (library && choice === undefined) {
+                  const quiz = makeQuiz(
+                    topic,
+                    b.question,
+                    b.options,
+                    b.answer,
+                    b.explanation,
+                    context,
+                  );
+                  void record(library, quiz, i === b.answer ? 3 : 1, i)
+                    .then((added) => {
+                      if (added) onRecorded?.(quiz.id);
+                    })
+                    .catch(() => fail(true));
+                }
               }}
             >
               {option}
@@ -229,7 +232,7 @@ export default function VisualAnswer({
     <section className="visual-answer">
       <h3>{data.title}</h3>
       {data.blocks.map((b, i) => (
-        <Panel
+        <AnswerBlock
           b={b}
           library={library}
           topic={data.title}

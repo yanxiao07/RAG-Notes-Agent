@@ -986,6 +986,30 @@ export const api = {
       method: "PUT",
       body: JSON.stringify(payload),
     }),
+  teach: (
+    library: string,
+    payload: {
+      topic: string;
+      strategy: "repair" | "probe" | "transfer";
+      focus: string;
+      useLibrary: boolean;
+    },
+  ) =>
+    request<{
+      lesson: string;
+      quiz: {
+        type: "quiz";
+        question: string;
+        answer: number;
+        options: string[];
+        explanation: string;
+      };
+      source: null | { title: string; locator: string; quote: string };
+      usage: { totalTokens: number; reported: number };
+    }>("/api/v1/knowledge-bases/" + library + "/tutor", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
   studyNote: (
     id: string,
     lastOnly: boolean,

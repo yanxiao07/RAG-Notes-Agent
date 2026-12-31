@@ -415,6 +415,103 @@ try {
   await btn("学习中心").click({ timeout: 3000 });
   await page.getByText("首次答对 0 / 1").waitFor({ timeout: 5000 });
   await shot("learning");
+  await page.route("**/mind-maps", (route) =>
+    route.fulfill({
+      json: {
+        items: [
+          {
+            id: "m1",
+            title: "数据分析入门",
+            graph: {
+              nodes: ["课程", "阅读统计", "平均数", "三周阅读量趋势与自测"].map(
+                (label, i) => ({
+                  id: String(i),
+                  label,
+                  kind: i === 0 ? "root" : "topic",
+                  position: { x: i ? 240 : 0, y: i ? 90 * (i - 1) : 90 },
+                }),
+              ),
+              edges: [1, 2, 3].map((i) => ({
+                id: "e" + i,
+                source: "0",
+                target: String(i),
+              })),
+            },
+          },
+        ],
+      },
+    }),
+  );
+  let taught;
+  await page.route("**/tutor", (route) => {
+    taught = route.request().postDataJSON();
+    return route.fulfill({
+      json: {
+        lesson: "平均数是总和除以数量。",
+        quiz: {
+          type: "quiz",
+          question: "2 和 4 的平均数是？",
+          options: ["三", "六"],
+          answer: 0,
+          explanation: "六除以二。",
+        },
+        source: null,
+        usage: { reported: 1, totalTokens: 50 },
+      },
+    });
+  });
+  await btn("掌握图谱").click({ timeout: 3000 });
+  await choose("学习目标", "三周阅读量趋势与自测");
+  await choose("直接先修", "平均数");
+  await btn("基础诊断").waitFor();
+  await shot("mastery");
+  await btn("基础诊断").click();
+  await btn("六").click();
+  await btn("针对纠错").waitFor();
+  assert.equal(taught.topic, "平均数");
+  assert.equal(taught.useLibrary, false);
+  const node = page
+    .locator(".skill-flow .react-flow__node")
+    .filter({ hasText: "平均数" });
+  await node.getByText(/待巩固/).waitFor();
+  assert(
+    await node.evaluate((el) => {
+      const n = el.getBoundingClientRect(),
+        p = el.closest(".skill-flow").getBoundingClientRect();
+      return (
+        n.x >= p.x && n.right <= p.right && n.y >= p.y && n.bottom <= p.bottom
+      );
+    }),
+  );
+  await page.locator(".skill-flow .react-flow__edge-path").first().waitFor();
+  await shot("tutor");
+  for (const width of [320, 390, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    assert(
+      await page
+        .locator(".mastery")
+        .evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+    );
+    if (width === 390) {
+      await page.waitForFunction(() => {
+        const p = document.querySelector(".skill-flow").getBoundingClientRect();
+        return [
+          ...document.querySelectorAll(".skill-flow .react-flow__node"),
+        ].every((el) => {
+          const n = el.getBoundingClientRect();
+          return n.left >= p.x && n.right <= p.right && n.width > 0;
+        });
+      });
+      await shot("mastery-mobile");
+    }
+  }
+
+  await btn("撤销本题记录").click();
+  await btn("基础诊断").waitFor();
+  await choose("直接先修", "未指定");
+  await btn("针对纠错").waitFor();
+  await btn("学习画像").click();
+
   await btn("错题本").click();
   await btn("查看解析").click();
   await page.getByText("上次错选 · 增加 3 页").waitFor();

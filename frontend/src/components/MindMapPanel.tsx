@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ChangeEvent } from "react";
 import {
   Background,
+  useStore,
+  useReactFlow,
   Controls,
   MiniMap,
   Position,
@@ -36,6 +38,20 @@ import type {
 
 import "@xyflow/react/dist/style.css";
 
+// 尺寸改变时才调整视野，作答和编辑保持当前缩放。
+export function FitOnResize() {
+  const width = useStore((s) => s.width);
+  const { fitView } = useReactFlow();
+  useEffect(() => {
+    if (!width) return;
+    const frame = requestAnimationFrame(
+      () => void fitView({ padding: 0.14, maxZoom: 1.1 }),
+    );
+    return () => cancelAnimationFrame(frame);
+  }, [width, fitView]);
+  return null;
+}
+
 type FlowNodeData = { label: string; kind: MindMapNode["kind"] };
 type FlowNode = Node<FlowNodeData>;
 
@@ -47,7 +63,7 @@ type MindMapPanelProps = {
 const DEFAULT_NODE_POSITION = { x: 120, y: 120 };
 
 /** 将持久化图结构转换为画布节点；样式由节点类型统一控制。 */
-function toFlowNodes(graph: MindMapGraph): FlowNode[] {
+export function toFlowNodes(graph: MindMapGraph): FlowNode[] {
   return graph.nodes.map((node) => ({
     id: node.id,
     data: { label: node.label, kind: node.kind },
@@ -58,7 +74,7 @@ function toFlowNodes(graph: MindMapGraph): FlowNode[] {
   }));
 }
 
-function toFlowEdges(graph: MindMapGraph): Edge[] {
+export function toFlowEdges(graph: MindMapGraph): Edge[] {
   return graph.edges.map((edge) => ({
     ...edge,
     type: "smoothstep",
@@ -446,6 +462,7 @@ export function MindMapPanel({ knowledgeBase, onNotice }: MindMapPanelProps) {
             proOptions={{ hideAttribution: true }}
           >
             <Background color="#d8e4dc" gap={18} size={1} />
+            <FitOnResize />
             <Controls showInteractive={false} />
             <MiniMap
               nodeColor={(node) =>
