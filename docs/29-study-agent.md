@@ -30,3 +30,4 @@
 
 在 backend 运行 `python -m pytest tests/test_unified_chat.py -q -o addopts=`。其中模拟缺失工具、预算冲突、伪造引用和首次检索无结果。在 frontend 运行 `npm run test:bge` 验证真实 API、四种视口和审批。真实模型验证需显式设置环境变量 RAG_PHASE9_LIVE=yes 后运行 `python -m pytest tests/test_chat_usage.py -k live_notebook -s -o addopts=`，使用合成对话，会产生模型费用。
 
+交互参考了 [Open WebUI Notes](https://docs.openwebui.com/features/notes/) 和 [Open Canvas](https://github.com/langchain-ai/open-canvas) 的编辑工作区，界面使用项目现有 React 组件实现。
