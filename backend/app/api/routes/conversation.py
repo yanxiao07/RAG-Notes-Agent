@@ -39,6 +39,7 @@ from app.api.schemas.conversation import (
     ReviewFeedbackEvaluationCaseRequest,
     ReviewFeedbackKnowledgeDraftRequest,
     ReviewFeedbackTriageRequest,
+    StudyContext,
     SubmitAnswerFeedbackRequest,
     SubmitAnswerFeedbackResponse,
     UpdateConversationRequest,
@@ -82,6 +83,8 @@ def to_message_response(
             result.coverage = EvidenceCoverage.model_validate(report["coverage"])
         if report.get("usage"):
             result.usage = ChatUsage.model_validate(report["usage"])
+        if report.get("contextInfo"):
+            result.context_info = StudyContext.model_validate(report["contextInfo"])
         result.chat_mode = bool(report.get("chatMode"))
     by_number = {item.citation_index: item for item in result.citations}
     # 仅用当时的引用快照定位逐字原句，不回查可能已更新的正文。
@@ -514,6 +517,7 @@ def create_message(
             content=payload.content,
             chat_mode=payload.chat_mode,
             context_turns=payload.context_turns,
+            study_memory=payload.study_memory,
             explain_retrieval=payload.explain_retrieval,
             workspace_id=workspace.workspace_id,
         )

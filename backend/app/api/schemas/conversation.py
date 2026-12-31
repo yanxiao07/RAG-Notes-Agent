@@ -3,7 +3,7 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from app.api.schemas.knowledge import ApiModel
 
@@ -22,6 +22,19 @@ class CreateConversationMessageRequest(ApiModel):
     explain_retrieval: bool = False
     chat_mode: bool = False
     context_turns: int = Field(default=3, ge=0, le=3)
+    study_memory: str = Field(default="", max_length=320)
+
+    @model_validator(mode="after")
+    def check_memory(self):
+        if self.study_memory and not self.chat_mode:
+            raise ValueError("仅通用对话可使用学习记忆")
+        return self
+
+
+class StudyContext(ApiModel):
+    turns: int
+    memory_used: bool
+    tool: Literal["study_activity", "review_plan"] | None = None
 
 
 class CitationResponse(ApiModel):
@@ -78,6 +91,7 @@ class ChatUsage(ApiModel):
 
 
 class ConversationMessageResponse(ApiModel):
+    context_info: StudyContext | None = None
     usage: ChatUsage | None = None
     chat_mode: bool = False
     coverage: EvidenceCoverage | None = None

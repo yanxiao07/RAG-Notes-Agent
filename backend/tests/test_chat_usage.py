@@ -48,18 +48,34 @@ def test_chat_usage_and_identity(client, monkeypatch):
     client.post(path, json={"content": "不要带历史", "chatMode": True, "contextTurns": 0})
     assert [m["content"] for m in calls[-1]["messages"] if m["role"] == "user"] == ["不要带历史"]
 
+    def send(turns):
+        pref = "先举例，再讲公式"
+        out = client.post(
+            path,
+            json={
+                "content": "新的问题",
+                "chatMode": True,
+                "contextTurns": turns,
+                "studyMemory": pref,
+            },
+        )
+        assert "event: completed" in out.text
+        data = client.get(path).json()["items"]
+        assert pref not in str(data)
+        assert data[-1]["contextInfo"]["memoryUsed"] == bool(turns)
+        assert data[-1]["contextInfo"]["turns"] == turns
+        supplied = [m for m in calls[-1]["messages"] if pref in m["content"]]
+        assert len(supplied) == int(bool(turns))
+        if supplied:
+            assert supplied[0]["role"] == "user"
 
-def test_live_synthetic_chat(client, monkeypatch):
-    import json
-    import os
+    send(1)
+    send(0)
 
-    import pytest
 
-    if os.environ.get("RAG_PHASE6_LIVE") != "yes":
-        pytest.skip("paid live gateway disabled")
+def configure_live_model(monkeypatch):
     from app.core.config import get_settings
     from app.core.database import SessionLocal, set_workspace_scope
-    from scripts.course_baseline import ROOT
 
     wid = get_settings().default_workspace_id
     with SessionLocal() as session:
@@ -77,6 +93,19 @@ def test_live_synthetic_chat(client, monkeypatch):
         )
 
     monkeypatch.setattr(ConfigurationService, "resolve_settings", synthetic)
+
+
+def test_live_synthetic_chat(client, monkeypatch):
+    import json
+    import os
+
+    import pytest
+
+    if os.environ.get("RAG_PHASE6_LIVE") != "yes":
+        pytest.skip("paid live gateway disabled")
+    from scripts.course_baseline import ROOT
+
+    configure_live_model(monkeypatch)
     kb = client.post("/api/v1/knowledge-bases", json={"name": "课堂演示"}).json()["id"]
     cid = client.post("/api/v1/conversations", json={"knowledgeBaseId": kb, "title": "DFA"}).json()[
         "id"
@@ -105,3 +134,39 @@ def test_live_synthetic_chat(client, monkeypatch):
     )
     assert "graph-json" in records[0]["content"]
     assert "PX47" in records[1]["content"]
+
+
+def test_live_plan_followup(client, monkeypatch):
+    import os
+
+    import pytest
+
+    if os.environ.get("RAG_PHASE7_LIVE") != "yes":
+        pytest.skip("paid live gateway disabled")
+
+    configure_live_model(monkeypatch)
+    kb = client.post("/api/v1/knowledge-bases", json={"name": "计划验证"}).json()["id"]
+    cid = client.post(
+        "/api/v1/conversations", json={"knowledgeBaseId": kb, "title": "计划测试"}
+    ).json()["id"]
+    path = f"/api/v1/conversations/{cid}/messages"
+    for question in [
+        "/复习计划 5 34",
+        "根据刚才的计划，按我的偏好回复总时长（阿拉伯数字加分钟），不用解释。",
+    ]:
+        response = client.post(
+            path,
+            json={
+                "content": question,
+                "chatMode": True,
+                "contextTurns": 1,
+                "studyMemory": "请始终以小组代号 ZK82 开头。",
+            },
+        )
+        assert "event: completed" in response.text
+    rows = client.get(path).json()["items"]
+    assert rows[1]["usage"]["calls"] == 0
+    result = rows[-1]
+    print(result["modelName"], result["usage"], result["contextInfo"], result["content"][:80])
+    assert "170" in result["content"] and "ZK82" in result["content"]
+    assert result["contextInfo"] == {"turns": 1, "memoryUsed": True, "tool": None}

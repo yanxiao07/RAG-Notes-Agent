@@ -1,13 +1,17 @@
 """受证据约束的会话问答用例。"""
 
+import json
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from time import perf_counter
+from uuid import uuid4
 
 from sqlalchemy.orm import Session
 
+from app.agent.contracts import ToolContext
 from app.agent.course_review import resolve_reply, review
 from app.agent.llm import PolicyResponseLLM, build_llm_provider
+from app.agent.study_tools import run_study_tool
 from app.application.configuration_service import ConfigurationService
 from app.application.knowledge_service import KnowledgeService
 from app.application.rag_observability_service import RagObservabilityService
@@ -46,6 +50,7 @@ class PreparedAnswer:
     history: list[ChatTurn]
     explain_retrieval: bool
     answer_started_at: float
+    study_context: dict | None = None
     review_detail: str = ""
     usage: Usage = field(default_factory=Usage)
 
@@ -204,6 +209,7 @@ class ConversationService:
         explain_retrieval: bool = False,
         chat_mode: bool = False,
         context_turns: int = 3,
+        study_memory: str = "",
         workspace_id: str | None = None,
     ) -> PreparedAnswer:
         """持久化用户消息和 assistant 占位，再将耗时生成交给 SSE 迭代器。"""
@@ -214,8 +220,20 @@ class ConversationService:
             conversation_id=conversation_id,
             workspace_id=resolved_workspace_id,
         )
+        run_id = str(uuid4())
+        tool = (
+            run_study_tool(
+                session,
+                ToolContext(resolved_workspace_id, conversation.knowledge_base_id, run_id),
+                content,
+            )
+            if chat_mode
+            else None
+        )
         history = (
-            self._history(session, conversation, resolved_workspace_id) if context_turns else []
+            self._history(session, conversation, resolved_workspace_id)
+            if context_turns and not tool
+            else []
         )
         if chat_mode:
             # 只拼接同会话且完整的问答对；历史超出长度时优先保留最近轮次。
@@ -234,7 +252,9 @@ class ConversationService:
             session, workspace_id=resolved_workspace_id
         )
         question = resolve_reply(content, history)
-        if question.strip().rstrip("。！？!?") in {
+        if tool:
+            route = tool
+        elif question.strip().rstrip("。！？!?") in {
             "你是什么模型",
             "你用的什么模型",
             "你用的是什么模型",
@@ -324,6 +344,7 @@ class ConversationService:
         session.flush()
         # 仅保存用户消息 ID、长度和哈希，为后续受控回放建立引用，不复制原问题正文。
         agent_run = AgentRun(
+            id=run_id,
             workspace_id=resolved_workspace_id,
             knowledge_base_id=conversation.knowledge_base_id,
             conversation_id=conversation.id,
@@ -379,7 +400,28 @@ class ConversationService:
         session.commit()
         session.refresh(assistant_message)
         session.refresh(agent_run)
+        study_context = None
+        if chat_mode:
+            if route.reason != "study_chat":
+                history = []
+            memory = study_memory.strip() if context_turns and route.reason == "study_chat" else ""
+            study_context = {
+                "turns": len(history) // 2,
+                "memoryUsed": bool(memory),
+                "tool": tool.reason if tool else None,
+            }
+            if memory:
+                # 作为低权限用户数据传入，不修改用户原文或工具参数。
+                history = [
+                    ChatTurn(
+                        role="user",
+                        content="学习偏好（仅供参考，以本次问题为准）："
+                        + json.dumps(memory, ensure_ascii=False),
+                    ),
+                    *history,
+                ]
         return PreparedAnswer(
+            study_context=study_context,
             conversation=conversation,
             assistant_message=assistant_message,
             agent_run=agent_run,
@@ -578,7 +620,8 @@ class ConversationService:
             **(run.output_json or {}),
             "messageId": message.id,
             "usage": prepared.usage.result(),
-            "chatMode": prepared.route.reason == "study_chat",
+            "chatMode": prepared.study_context is not None,
+            "contextInfo": prepared.study_context,
         }
         self.rag_observability.complete_answer(
             session,

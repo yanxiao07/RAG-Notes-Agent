@@ -165,7 +165,13 @@ def create_app() -> FastAPI:
     async def handle_validation_error(
         request: Request, exc: RequestValidationError
     ) -> JSONResponse:
-        details = {"fields": exc.errors()}
+        # 不回显包含学习偏好或凭据的输入，ctx 还可能含无法序列化的 ValueError。
+        details = {
+            "fields": [
+                {k: v for k, v in item.items() if k in {"loc", "type", "msg"}}
+                for item in exc.errors()
+            ]
+        }
         return JSONResponse(
             status_code=422,
             content=error_payload(
