@@ -260,6 +260,15 @@ def test_tutor_requires_scope_and_verifies_quotes(client, dialog, monkeypatch):
     data = client.post(url, json=args).json()
     assert data["source"]["title"] == "教材" and data["usage"]["totalTokens"] == 20
     assert data["quiz"]["answer"] == 0 and data["quiz"]["type"] == "quiz"
+    for invalid in (
+        {"lesson": "  "},
+        {"options": ["é", "e\u0301"]},
+        {"explanation": "TN = 100 - 60 = 50。"},
+    ):
+        original = draft.copy()
+        draft.update(invalid)
+        assert client.post(url, json={**args, "useLibrary": False}).status_code >= 400
+        draft.update(original)
     draft["answer"] = 3
     assert client.post(url, json={**args, "useLibrary": False}).status_code >= 400
     assert searches == [kb, kb]

@@ -1,6 +1,9 @@
 """按本机选定的目标和策略生成一次微课，不接收整份学习记录。"""
 
 import json
+import operator
+import re
+import unicodedata
 from typing import Annotated, Literal
 
 import httpx
@@ -25,8 +28,23 @@ class LessonRequest(ApiModel):
 Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=800)]
 
 
+# 仅核对解析中独立写出的整数等式，不推断题意、不计算选项中的干扰项。
+_INTEGER_EQUALITY = re.compile(
+    r"(?:^|[=：:，。；;])\s*([0-9]{1,16})\s*([+×*−-])\s*([0-9]{1,16})"
+    r"\s*=\s*(-?[0-9]{1,32})\s*(?=$|[，。；;])",
+    re.MULTILINE,
+)
+_OPERATIONS = {
+    "+": operator.add,
+    "-": operator.sub,
+    "−": operator.sub,
+    "*": operator.mul,
+    "×": operator.mul,
+}
+
+
 class Lesson(BaseModel):
-    model_config = ConfigDict(strict=True)
+    model_config = ConfigDict(strict=True, str_strip_whitespace=True)
     lesson: str = Field(min_length=1, max_length=1600)
     question: Text
     options: list[Text] = Field(min_length=2, max_length=6)
@@ -36,8 +54,13 @@ class Lesson(BaseModel):
 
     @model_validator(mode="after")
     def check_quiz(self):
-        if self.answer >= len(self.options) or len(set(self.options)) != len(self.options):
+        if self.answer >= len(self.options) or len(
+            {unicodedata.normalize("NFC", item) for item in self.options}
+        ) != len(self.options):
             raise ValueError("invalid options")
+        for left, op, right, result in _INTEGER_EQUALITY.findall(self.explanation):
+            if _OPERATIONS[op](int(left), int(right)) != int(result):
+                raise ValueError("inconsistent arithmetic")
         return self
 
 
@@ -71,6 +94,7 @@ def teach(session: Session, wid: str, kb: str, request: LessonRequest, settings:
                 '"options":["选项一","选项二","选项三"],"answer":0,'
                 '"explanation":"解法和易错点","quote":"相关资料中的连续原句，没有就留空"}。'
                 "仅一个正确选项，answer 是从 0 开始的整数下标。不要虚构来源。"
+                "计算题请在解析中逐步列等式，并核对答案。"
             ),
         },
         {
