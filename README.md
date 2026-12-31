@@ -1,5 +1,7 @@
 # RAG Notes Agent
 
+[第十阶段演示 · 学习画像、错题和间隔复习](docs/30-learning-center.md)
+
 [第九阶段演示 · Agent 重规划与对话笔记](docs/29-study-agent.md)
 
 > 面向个人与小团队的可追溯 Agentic RAG 知识工作台。
