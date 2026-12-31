@@ -231,6 +231,11 @@ export type ConversationMessage = {
     outputTokens: number;
     totalTokens: number;
   } | null;
+  contextInfo?: {
+    turns: number;
+    memoryUsed: boolean;
+    tool: "review_plan" | "study_activity" | null;
+  } | null;
   chatMode?: boolean;
   coverage?: EvidenceCoverage | null;
   id: string;
@@ -581,6 +586,7 @@ async function streamConversationMessage(
   handlers: StreamHandlers,
   chatMode = false,
   contextTurns = 3,
+  studyMemory = "",
 ) {
   const response = await fetch(
     `/api/v1/conversations/${conversationId}/messages`,
@@ -592,6 +598,12 @@ async function streamConversationMessage(
         explainRetrieval,
         chatMode,
         contextTurns,
+        ...(chatMode &&
+        contextTurns &&
+        !content.trimStart().startsWith("/") &&
+        studyMemory
+          ? { studyMemory }
+          : {}),
       }),
     },
   );

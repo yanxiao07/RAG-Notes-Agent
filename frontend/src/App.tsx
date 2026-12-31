@@ -1016,6 +1016,7 @@ export function App() {
     const formElement = event.currentTarget;
     const turns = Number(new FormData(formElement).get("contextTurns") ?? 3);
     const chatMode = new FormData(formElement).get("mode") === "chat";
+    const memory = String(new FormData(formElement).get("studyMemory") ?? "");
     const content = String(
       new FormData(formElement).get("question") ?? "",
     ).trim();
@@ -1128,6 +1129,7 @@ export function App() {
         },
         chatMode,
         turns,
+        memory,
       );
     } catch (error) {
       interruptedConversation.current = conversationId;
@@ -1675,6 +1677,7 @@ export function App() {
           <div className="workspace-canvas">
             {activeTab === "assistant" ? (
               <AssistantPanel
+                libraryId={selectedId ?? ""}
                 key={selectedId + "-" + draftKey}
                 onUpload={handleUpload}
                 onCreate={() => setModalView("knowledge-base")}

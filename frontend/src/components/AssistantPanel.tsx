@@ -1,3 +1,4 @@
+import { StudyAssistant } from "./StudyAssistant";
 import { CoverageReport } from "./CoverageReport";
 import { useState, useRef, useEffect } from "react";
 import type { FormEvent } from "react";
@@ -28,6 +29,7 @@ function focusQuote(citation: Citation, claim: string) {
 }
 
 type AssistantPanelProps = {
+  libraryId: string;
   answerTraces: Record<string, AnswerTrace[]>;
   feedbackByMessage: Record<string, AnswerFeedback>;
   onUpload: () => void;
@@ -50,6 +52,7 @@ type AssistantPanelProps = {
 };
 
 export function AssistantPanel({
+  libraryId,
   answerTraces,
   feedbackByMessage,
   onUpload,
@@ -300,6 +303,47 @@ export function AssistantPanel({
                     onFeedback={onFeedback}
                   />
                 )}
+              {message.contextInfo && (
+                <div className="context-info">
+                  {message.contextInfo.tool
+                    ? "本地工具 · " +
+                      (message.contextInfo.tool === "review_plan"
+                        ? "复习计划"
+                        : "近七天提问量") +
+                      " · 未调用模型"
+                    : "已带入 " +
+                      message.contextInfo.turns +
+                      " 轮历史" +
+                      (message.contextInfo.memoryUsed
+                        ? " · 已使用学习偏好"
+                        : "")}
+                  {message.contextInfo.tool &&
+                    message === messages.at(-1) &&
+                    message.content.includes("~~~ui-json") && (
+                      <button
+                        className="study-follow"
+                        type="button"
+                        disabled={isAnswering}
+                        title="切换到通用对话并带入最近一轮，确认后发送"
+                        onClick={() => {
+                          setChat(true);
+                          setTurns("1");
+                          if (!input.current) return;
+                          if (!input.current.value.trim())
+                            input.current.value =
+                              message.contextInfo?.tool === "review_plan"
+                                ? "根据刚才的计划，帮我细化第一天的任务。我要复习的主题是："
+                                : "根据刚才的提问统计，分析我的学习节奏，给出两条建议。";
+                          input.current.focus();
+                        }}
+                      >
+                        {message.contextInfo.tool === "review_plan"
+                          ? "根据计划追问"
+                          : "根据统计追问"}
+                      </button>
+                    )}
+                </div>
+              )}
               {message.usage && (
                 <details className="token-info">
                   <summary>
@@ -390,6 +434,19 @@ export function AssistantPanel({
                   <Route size={16} />
                   检索过程
                 </button>
+              )}
+              {chat && (
+                <StudyAssistant
+                  libraryId={libraryId}
+                  enabled={turns !== "0"}
+                  busy={isAnswering}
+                  insert={(command) => {
+                    if (input.current) {
+                      input.current.value = command;
+                      input.current.focus();
+                    }
+                  }}
+                />
               )}
               <button
                 aria-label="发送问题"

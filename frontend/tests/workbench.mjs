@@ -198,6 +198,33 @@ try {
   await btn("新建问答").click();
   assert.equal(await draft.inputValue(), "");
   await page.getByLabel("回答模式").selectOption("chat");
+  await btn("学习助手").click();
+  await page.getByLabel("学习偏好").fill("先给例子，再解释公式");
+  await btn("保存偏好").click();
+  for (const width of [320, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 850 });
+    await btn("学习助手").click();
+    assert.equal(
+      await page.getByLabel("学习偏好").inputValue(),
+      "先给例子，再解释公式",
+    );
+    assert(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    );
+    if (width === 1440) await shot("study-assistant");
+    await page.keyboard.press("Escape");
+  }
+  await page.getByLabel("对话上下文").selectOption("0");
+  assert.equal(
+    await page.locator('input[name="studyMemory"]').inputValue(),
+    "",
+  );
+  await page.getByLabel("对话上下文").selectOption("1");
+  await btn("学习助手").click();
+  await btn("近七天提问量").click();
+  assert.equal(await draft.inputValue(), "/学情");
   await draft.fill("画一个 DFA");
   const [live] = JSON.parse(
     readFileSync("../backend/evaluations/live-dialogue.json", "utf8"),
@@ -240,6 +267,7 @@ try {
       return route.fulfill({ json: { items: [message] } });
     assert.equal(req.postDataJSON().chatMode, true);
     assert.equal(req.postDataJSON().contextTurns, 1);
+    assert.equal(req.postDataJSON().studyMemory, "先给例子，再解释公式");
     return route.fulfill({
       contentType: "text/event-stream",
       body:
@@ -292,6 +320,16 @@ try {
   });
   await page.reload();
   await page.locator(".visual-chart canvas").waitFor({ timeout: 15000 });
+  await page.getByLabel("回答模式").selectOption("chat");
+  await btn("学习助手").click();
+  assert.equal(
+    await page.getByLabel("学习偏好").inputValue(),
+    "先给例子，再解释公式",
+  );
+  await btn("删除偏好").click();
+  await btn("学习助手").click();
+  assert.equal(await page.getByLabel("学习偏好").inputValue(), "");
+  await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "查看数据" }).click();
   assert.equal(await page.locator(".visual-answer tbody tr").count(), 3);
   await page.getByRole("button", { name: "柱状图" }).click();

@@ -143,6 +143,34 @@ try {
   await button("平时成绩 引用 1").waitFor();
   await page.getByLabel("证据覆盖").getByText("缺少依据").waitFor();
   console.log("Live coverage + highlights + reload OK");
+  await button("新建问答").click();
+  await page.getByLabel("回答模式").selectOption("chat");
+  await button("学习助手").click();
+  await page.getByLabel("计划天数").fill("5");
+  await button("填入复习计划").click();
+  await button("发送问题").click();
+  await page
+    .getByText("5 天复习计划 · 共 150 分钟")
+    .waitFor({ timeout: 15000 });
+  await page.locator(".visual-chart canvas").waitFor({ timeout: 15000 });
+  await page.getByRole("button", { name: "查看数据" }).click();
+  assert.equal(await page.locator(".visual-answer tbody tr").count(), 5);
+  await page.reload();
+  await page.setViewportSize({ width: 1440, height: 1280 });
+  await page.getByText(/本地工具 · 复习计划/).waitFor();
+  await page.locator(".visual-chart canvas").waitFor({ timeout: 15000 });
+  if (process.env.PREVIEW)
+    await page.screenshot({
+      path: resolve(process.env.PREVIEW, "review-plan.png"),
+    });
+  await button("根据计划追问").click();
+  assert.equal(await page.getByLabel("回答模式").inputValue(), "chat");
+  assert.equal(await page.getByLabel("对话上下文").inputValue(), "1");
+  assert.match(
+    await page.getByLabel("向问答助手提问").inputValue(),
+    /刚才的计划/,
+  );
+  console.log("Live study tools + replay OK");
   for (const [title, content] of [
     ["近邻分类", "KNN的原理是根据最近的邻居投票确定类别。KNN适合小规模数据。"],
     ["支持向量机", "SVM的原理是寻找最大间隔的分类超平面。"],
