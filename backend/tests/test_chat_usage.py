@@ -228,3 +228,25 @@ def test_live_unified(client, monkeypatch):
     )
     assert samples[0]["content"].count('"quiz"') == 2
     assert samples[1]["planSteps"] == ["study_activity", "review_plan"]
+
+
+def test_live_notebook(client, monkeypatch):
+    import os
+
+    import pytest
+
+    if os.getenv("RAG_PHASE9_LIVE") != "yes":
+        pytest.skip("paid live gateway disabled")
+    configure_live_model(monkeypatch)
+    kb = client.post("/api/v1/knowledge-bases", json={"name": "合成笔记验证"}).json()["id"]
+    cid = client.post("/api/v1/conversations", json={"knowledgeBaseId": kb}).json()["id"]
+    path = f"/api/v1/conversations/{cid}"
+    for query in ["/复习计划 5 34", "先统计本周提问量，再给我制定3天复习计划，每天20分钟"]:
+        client.post(path + "/messages", json={"sourceMode": "auto", "content": query})
+    result = client.get(path + "/messages").json()["items"][-1]
+    print(result["planSteps"], result["usage"])
+    draft = client.post(path + "/study-note", json={"useModel": True}).json()
+    print(draft["title"], draft["usage"], draft["trace"])
+    assert len(draft["cards"]) == 2 and draft["usage"]["calls"] >= 1
+    assert "0 轮模型提炼" not in draft["content"]
+    assert result["planSteps"] == ["study_activity", "review_plan"]

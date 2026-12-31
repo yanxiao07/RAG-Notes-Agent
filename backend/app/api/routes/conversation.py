@@ -10,6 +10,7 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.agent.notebook import NoteOptions, notebook
 from app.api.idempotency import (
     IdempotencyKeyHeader,
     begin_idempotent_request,
@@ -625,3 +626,28 @@ def _answer_events(
 
 def _sse_event(event: str, payload: Mapping[str, object]) -> str:
     return f"event: {event}\ndata: {json.dumps(payload, ensure_ascii=False)}\n\n"
+
+
+@router.post("/conversations/{conversation_id}/study-note")
+def draft_study_note(
+    conversation_id: str,
+    payload: NoteOptions,
+    session: SessionDependency,
+    workspace: WorkspaceDependency,
+):
+    service = ConversationService()
+    wid = workspace.workspace_id
+    conversation = service.get_conversation(
+        session, conversation_id=conversation_id, workspace_id=wid
+    )
+    messages = service.list_messages(session, conversation_id=conversation_id, workspace_id=wid)
+    settings = ConfigurationService().resolve_settings(session, workspace_id=wid)
+    usage = Usage()
+    token = current_usage.set(usage)
+    try:
+        return {
+            **notebook(session, conversation, messages, payload, settings),
+            "usage": usage.result(),
+        }
+    finally:
+        current_usage.reset(token)

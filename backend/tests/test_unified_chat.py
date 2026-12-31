@@ -125,7 +125,7 @@ def test_replan_missing_activity_and_repair_budget(dialog, monkeypatch):
         )
 
     monkeypatch.setattr(httpx, "post", plan)
-    question = "统计提问量，并制定3天复习计划，每天20分钟"
+    question = "统计过去7天提问量，并制定3天复习计划，每天20分钟"
     row = ask(question)
     assert row["planSteps"] == ["study_activity", "review_plan"]
     assert "60 分钟" in row["content"] and "先做摸底" in row["content"]
@@ -133,3 +133,83 @@ def test_replan_missing_activity_and_repair_budget(dialog, monkeypatch):
     steps[:] = [dict(tool="study_activity")]
     row = ask(question)
     assert "60 分钟" in row["content"] and "回看旧问题" in row["content"]
+
+
+def test_notebook_replans_partial_draft_and_retrieval(dialog, client, monkeypatch):
+    from types import SimpleNamespace
+
+    from app.application.retrieval_service import RetrievalService
+
+    ask, _, chunks = dialog
+    base = "/api/v1/conversations/"
+    kb = client.get("/api/v1/knowledge-bases").json()["items"][0]["id"]
+    cid = client.get("/api/v1/knowledge-bases/" + kb + "/conversations").json()["items"][0]["id"]
+    url = base + cid + "/study-note"
+    assert client.post(url, json={}).status_code >= 400
+    for q in ["第一问", "第二问"]:
+        chunks[0]["delta"]["content"] = q + "的结论是水的化学式为 H2O。"
+        ask(q, "off")
+    prompts = []
+
+    def draft(url, **kwargs):
+        prompts.append(kwargs["json"]["messages"][-1]["content"])
+        data = {
+            "title": "水的组成",
+            "points": [
+                {"turn": 1, "summary": "水的化学式", "quote": "水的化学式为 H2O。"},
+                {"turn": 2, "summary": "错误", "quote": "捏造的数值"},
+            ],
+        }
+        return httpx.Response(
+            200,
+            request=httpx.Request("POST", url),
+            json={
+                "choices": [{"message": {"content": json.dumps(data)}}],
+                "usage": {"prompt_tokens": 4, "completion_tokens": 5},
+            },
+        )
+
+    monkeypatch.setattr(httpx, "post", draft)
+    queries = []
+
+    def search(self, session, **kw):
+        assert kw["knowledge_base_id"] == kb
+        queries.append(kw["query"])
+        return (
+            []
+            if len(queries) == 1
+            else [SimpleNamespace(title="教材", locator="p1", content="水的化学式为 H2O。")]
+        )
+
+    monkeypatch.setattr(RetrievalService, "search", search)
+    local = client.post(url, json={"lastOnly": True}).json()
+    assert len(local["cards"]) == 1 and not queries and not prompts
+    note = client.post(url, json={"useModel": True, "findSources": True}).json()
+    assert len(prompts) == 2 and "第一问" not in prompts[1]
+    assert len(set(queries)) >= 2 and len(queries) <= 4
+    assert "教材" in note["content"] and "捏造" not in str(note)
+    assert "第二问" in note["content"] and note["usage"]["totalTokens"] == 18
+    assert len(note["cards"]) == 2 and "重新规划" in str(note["trace"])
+    assert client.post(url, json={"workspaceId": "other"}).status_code == 422
+
+
+def test_notebook_chart_preserves_table_and_question():
+    from sqlalchemy.orm import Session
+
+    from app.agent.notebook import NoteOptions, notebook
+    from app.agent.review_plan import review_plan
+    from app.core.config import get_settings
+    from app.domain.agent.models import Conversation, ConversationMessage
+
+    messages = [
+        ConversationMessage(role="user", state="completed", content="/复习计划 5 30"),
+        ConversationMessage(
+            role="assistant",
+            state="completed",
+            content="~~~ui-json\n" + json.dumps(review_plan(5, 30), ensure_ascii=False) + "\n~~~",
+        ),
+    ]
+    with Session() as session:
+        result = notebook(session, Conversation(), messages, NoteOptions(), get_settings())
+    assert "| 第1天 | 12 | 12 | 6 |" in result["content"]
+    assert "150 分钟" in result["title"] and "ui-json" not in result["content"]

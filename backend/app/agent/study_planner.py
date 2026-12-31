@@ -97,8 +97,8 @@ def plan_study(
     parts: list[str] = []
     executed: list[str] = []
     changes = []
-    days = re.search(r"(\d+)\s*天", question)
-    minutes = re.search(r"每天\s*(\d+)\s*分钟", question)
+    days = re.search(r"(\d{1,4})\s*天(?=的?复习|[，, ]*每天)", question)
+    minutes = re.search(r"每天\s*(\d{1,4})\s*分钟", question)
     if schedule and days and minutes:
         try:
             explicit = PlanStep(tool="review_plan", days=int(days[1]), minutes=int(minutes[1]))
