@@ -152,27 +152,31 @@ class ConversationService:
         session: Session,
         *,
         conversation_id: str,
-        title: str,
+        title: str | None,
+        pinned: bool | None = None,
         workspace_id: str | None = None,
     ) -> Conversation:
-        """仅修改会话标题，保留消息、引用和审计历史不变。"""
+        """修改标题或置顶状态。"""
 
         resolved_workspace_id = ensure_workspace(session, workspace_id=workspace_id).id
-        if not title.strip():
+        if title is not None and not title.strip():
             raise ProcessingError(message="会话标题不能为空。")
         conversation = self.get_conversation(
             session,
             conversation_id=conversation_id,
             workspace_id=resolved_workspace_id,
         )
-        conversation.title = title.strip()
+        if title is not None:
+            conversation.title = title.strip()
+        if pinned is not None:
+            conversation.pinned = pinned
         self.audit_repository.create(
             session,
             AuditEvent(
                 workspace_id=resolved_workspace_id,
                 actor_type="user",
                 actor_id=None,
-                action="conversation_renamed",
+                action="conversation_renamed" if title is not None else "conversation_pin_changed",
                 target_type="conversation",
                 target_id=conversation.id,
                 payload={"titleLength": str(len(conversation.title))},
@@ -737,6 +741,7 @@ class ConversationService:
         *,
         prepared: PreparedAnswer,
         content: str,
+        stopped: bool = False,
     ) -> ConversationMessage:
         message = session.get(ConversationMessage, prepared.assistant_message.id)
         run = session.get(AgentRun, prepared.agent_run.id)
@@ -745,8 +750,8 @@ class ConversationService:
         used = references(content)
         message.citations = [row for row in message.citations if row["citation_index"] in used]
         message.content = content
-        message.state = "completed"
-        run.state = "completed"
+        message.state = "stopped" if stopped else "completed"
+        run.state = message.state
         save_report(run, message, prepared)
         self.rag_observability.complete_answer(
             session,
@@ -761,7 +766,9 @@ class ConversationService:
                 workspace_id=message.workspace_id,
                 actor_type="agent",
                 actor_id=run.id,
-                action="conversation_answer_completed",
+                action="conversation_answer_stopped"
+                if stopped
+                else "conversation_answer_completed",
                 target_type="conversation_message",
                 target_id=message.id,
                 payload={"citationCount": str(len(message.citations))},

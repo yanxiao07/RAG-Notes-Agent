@@ -457,6 +457,19 @@ try {
   await page.getByRole("button", { name: "减少 3 页" }).click();
   await page.getByText(/回答正确/).waitFor();
   await shot("dynamic-ui");
+  async function checkPng() {
+    const download = page.waitForEvent("download", { timeout: 8000 });
+    await btn("导出 PNG").click();
+    const file = await download;
+    assert.equal(
+      readFileSync(await file.path()).toString("hex", 0, 8),
+      "89504e470d0a1a0a",
+    );
+  }
+  await btn("放大查看图表").click();
+  await btn("放大图解").click();
+  await btn("关闭图解").click();
+  await checkPng();
   await page.reload();
   await btn("学习中心").click({ timeout: 3000 });
   await page.getByText("首次答对 0 / 1").waitFor({ timeout: 5000 });
@@ -520,6 +533,7 @@ try {
   await choose("直接先修", "平均数");
   await btn("基础诊断").waitFor();
   await shot("mastery");
+  await checkPng();
   await btn("基础诊断").click();
   await btn("六").click();
   await btn("针对纠错").waitFor();

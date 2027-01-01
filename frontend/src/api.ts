@@ -211,6 +211,9 @@ export type Citation = {
 };
 
 export type Conversation = {
+  pinned?: boolean;
+  parentId?: string | null;
+  forkTurn?: number | null;
   id: string;
   workspaceId: string;
   knowledgeBaseId: string;
@@ -253,7 +256,7 @@ export type ConversationMessage = {
   conversationId: string;
   role: "user" | "assistant";
   content: string;
-  state: "streaming" | "completed" | "failed";
+  state: "streaming" | "completed" | "failed" | "stopped";
   citations: Citation[];
   providerName: string | null;
   modelName: string | null;
@@ -842,6 +845,26 @@ export const api = {
     request<Conversation>(`/api/v1/conversations/${conversationId}`, {
       method: "PATCH",
       body: JSON.stringify({ title }),
+    }),
+  pinConversation: (id: string, pinned: boolean) =>
+    request<Conversation>(`/api/v1/conversations/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify({ pinned }),
+    }),
+  searchHistory: (id: string, query: string) =>
+    request<string[]>(`/api/v1/knowledge-bases/${id}/conversation-search`, {
+      method: "POST",
+      body: JSON.stringify({ query }),
+    }),
+  branchConversation: (id: string, before?: string) =>
+    request<Conversation>(`/api/v1/conversations/${id}/branch`, {
+      method: "POST",
+      body: JSON.stringify({ before }),
+    }),
+  stopAnswer: (id: string, messageId: string) =>
+    request<{ stopped: boolean }>(`/api/v1/conversations/${id}/stop`, {
+      method: "POST",
+      body: JSON.stringify({ messageId }),
     }),
   archiveConversation: (conversationId: string) =>
     request<Conversation>(`/api/v1/conversations/${conversationId}`, {

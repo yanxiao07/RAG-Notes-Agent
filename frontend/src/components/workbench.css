@@ -1,0 +1,145 @@
+.stream .turn-tools,
+.document-tools,
+.version-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.stream .turn-tools button,
+.stream .edit-prompt button,
+.document-tools button,
+.stream .edit-question,
+.version-bar select {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: auto;
+  height: auto;
+  min-height: 32px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: #48625c;
+  font-size: 13px;
+  cursor: pointer;
+  padding: 6px 9px;
+}
+.stream .turn-tools button:hover,
+.stream .edit-question:hover,
+.document-tools button:hover,
+.document-tools button[aria-pressed="true"],
+.version-bar select {
+  background: #edf5f1;
+  color: #146654;
+}
+.version-bar {
+  position: sticky;
+  top: 0;
+  background: white;
+  z-index: 2;
+  padding: 6px 0;
+  color: #146654;
+}
+.version-bar select {
+  max-width: calc(100% - 26px);
+  text-overflow: ellipsis;
+}
+.stream .chat-message.user {
+  position: relative;
+}
+.stream .edit-question {
+  position: absolute;
+  right: 100%;
+  top: 5px;
+}
+.edit-prompt {
+  width: min(470px, 54vw);
+}
+.edit-prompt textarea,
+.answer-document textarea {
+  display: block;
+  width: 100%;
+  padding: 12px;
+  min-height: 110px;
+  border: 1px solid #d7e6df;
+  border-radius: 10px;
+  background: white;
+  color: #17382f;
+  font: inherit;
+  resize: vertical;
+}
+.stream .edit-prompt button:last-child,
+.document-tools button:last-child,
+.ask .ask-controls button.stop-stream {
+  background: #146654;
+  color: white;
+}
+.document-tools button:disabled {
+  opacity: 0.5;
+}
+.generation-status {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: #48625c;
+  font-size: 13px;
+  margin: 8px 0;
+}
+.generation-status:before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  background: #146654;
+  border-radius: 50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .generation-status:before {
+    animation: glow-dot 1.2s infinite alternate;
+  }
+}
+@keyframes glow-dot {
+  to {
+    opacity: 0.25;
+  }
+}
+dialog .modal.answer-document {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  width: min(1060px, 96vw);
+  height: 92dvh;
+  max-height: 94dvh;
+  overflow: hidden;
+  padding: 20px;
+  gap: 12px;
+}
+.answer-document .document-reading,
+.answer-document textarea {
+  height: 100%;
+  min-height: 0;
+  resize: none;
+  overflow: auto;
+  padding: 18px clamp(10px, 5vw, 72px);
+  line-height: 1.85;
+  overflow-wrap: anywhere;
+}
+.answer-document .document-reading {
+  display: block;
+  width: 100%;
+  max-width: none;
+  border-block: 1px solid #e1eae4;
+}
+.answer-document small {
+  color: #51635b;
+}
+@media (max-width: 520px) {
+  dialog .modal.answer-document {
+    padding: 12px;
+  }
+  .stream .turn-tools button {
+    padding-inline: 5px;
+  }
+  .stream .chat-message.user {
+    max-width: 84%;
+  }
+}

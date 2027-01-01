@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app import main
 from app.core.database import Base, get_session, get_session_factory
+from app.core.rate_limit import clear_rate_limiter_registry
 from app.main import create_app
 
 
@@ -28,6 +29,7 @@ def session_factory(tmp_path: Path) -> Generator[sessionmaker[Session], None, No
 
 @pytest.fixture()
 def client(session_factory: sessionmaker[Session]) -> Generator[TestClient, None, None]:
+    clear_rate_limiter_registry()
     app = create_app()
     previous_environment = main.settings.environment
     # 测试库已由 fixture 显式建表，不能让 lifespan 对开发数据库再次执行 create_all。

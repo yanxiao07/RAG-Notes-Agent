@@ -1,5 +1,6 @@
 import * as ScrollArea from "@radix-ui/react-scroll-area";
-import { useDeferredValue, useMemo, useState } from "react";
+import { api } from "../api";
+import { useEffect, useDeferredValue, useMemo, useState } from "react";
 import {
   Archive,
   ChevronRight,
@@ -8,6 +9,8 @@ import {
   Network,
   GraduationCap,
   NotebookPen,
+  Pin,
+  PinOff,
   Pencil,
   Plus,
   Search,
@@ -149,6 +152,7 @@ type SideProps = LibraryPanelProps & {
   selectedConversationId: string | null;
   onNewConversation: () => void;
   onSelectConversation: (id: string) => void;
+  onPin: (c: Conversation) => void;
   onArchiveConversation: (c: Conversation) => void;
   onRenameConversation: (c: Conversation) => void;
 };
@@ -156,9 +160,45 @@ export function Sidebar(props: SideProps) {
   const [manage, setManage] = useState(false);
   const [filter, setFilter] = useState("");
   const current = props.knowledgeBases.find((k) => k.id === props.selectedId);
-  const rows = props.conversations.filter((c) =>
-    c.title.toLowerCase().includes(filter.trim().toLowerCase()),
-  );
+  const [matches, setMatches] = useState<string[]>([]);
+  const [searchStatus, setSearchStatus] = useState("");
+  const term = filter.trim().toLowerCase();
+  useEffect(() => {
+    let stale = false;
+    setMatches([]);
+    const id = props.selectedId;
+    if (!term || !id) {
+      setSearchStatus("");
+      return;
+    }
+    setSearchStatus("搜索正文中…");
+    const timer = setTimeout(() => {
+      api
+        .searchHistory(id, term)
+        .then((ids) => {
+          if (!stale) {
+            setMatches(Array.isArray(ids) ? ids : []);
+            setSearchStatus("");
+          }
+        })
+        .catch(() => {
+          if (!stale) setSearchStatus("暂时仅搜索标题");
+        });
+    }, 280);
+    return () => {
+      stale = true;
+      clearTimeout(timer);
+    };
+  }, [term, props.selectedId]);
+  const rows = props.conversations
+    .filter(
+      (c) => c.title.toLowerCase().includes(term) || matches.includes(c.id),
+    )
+    .sort(
+      (a, b) =>
+        Number(!!b.pinned) - Number(!!a.pinned) ||
+        b.updatedAt.localeCompare(a.updatedAt),
+    );
   const nav = tabs.map(([tab, label, Icon]) => (
     <button
       key={tab}
@@ -204,7 +244,8 @@ export function Sidebar(props: SideProps) {
         <input
           type="search"
           aria-label="搜索历史问答"
-          placeholder="搜索历史问答"
+          placeholder="搜索标题和对话内容"
+          maxLength={200}
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
         />
@@ -220,6 +261,7 @@ export function Sidebar(props: SideProps) {
           tabIndex={0}
         >
           <div className="history">
+            {searchStatus && <small role="status">{searchStatus}</small>}
             {rows.map((c) => (
               <div
                 key={c.id}
@@ -238,7 +280,16 @@ export function Sidebar(props: SideProps) {
                     props.onNavigate("assistant");
                   }}
                 >
+                  {c.pinned && <Pin aria-hidden="true" />}
                   <span>{c.title}</span>
+                </button>
+                <button
+                  disabled={props.busy}
+                  aria-label={(c.pinned ? "取消置顶 " : "置顶 ") + c.title}
+                  title={c.pinned ? "取消置顶" : "置顶"}
+                  onClick={() => props.onPin(c)}
+                >
+                  {c.pinned ? <PinOff /> : <Pin />}
                 </button>
                 <button
                   aria-label={"重命名 " + c.title}
@@ -256,7 +307,7 @@ export function Sidebar(props: SideProps) {
                 </button>
               </div>
             ))}
-            {!rows.length && (
+            {!rows.length && !searchStatus && (
               <small>{filter ? "没有匹配的问答" : "暂无历史问答"}</small>
             )}
           </div>

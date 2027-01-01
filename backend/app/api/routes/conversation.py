@@ -3,6 +3,7 @@
 import json
 import re
 from collections.abc import Iterator, Mapping
+from time import monotonic
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, status
@@ -21,6 +22,7 @@ from app.api.idempotency import (
 )
 from app.api.schemas.conversation import (
     AnswerFeedbackResponse,
+    BranchRequest,
     ChatUsage,
     CitationResponse,
     ConversationListResponse,
@@ -38,9 +40,11 @@ from app.api.schemas.conversation import (
     FeedbackKnowledgeDraftResponse,
     FeedbackTriageListResponse,
     FeedbackTriageResponse,
+    HistorySearch,
     ReviewFeedbackEvaluationCaseRequest,
     ReviewFeedbackKnowledgeDraftRequest,
     ReviewFeedbackTriageRequest,
+    StopRequest,
     StudyContext,
     SubmitAnswerFeedbackRequest,
     SubmitAnswerFeedbackResponse,
@@ -54,7 +58,7 @@ from app.application.knowledge_service import KnowledgeService
 from app.core.chat_gateway import discover, supported_efforts
 from app.core.chat_usage import Usage, current_usage
 from app.core.database import get_session
-from app.core.errors import AppError, AuthorizationError
+from app.core.errors import AppError, AuthorizationError, ProcessingError
 from app.core.logging import get_logger
 from app.core.workspace import WorkspaceDependency, require_workspace_role
 from app.domain.agent.models import (
@@ -88,7 +92,7 @@ def to_message_response(
     message: ConversationMessage, report: dict[str, object] | None = None
 ) -> ConversationMessageResponse:
     result = ConversationMessageResponse.model_validate(message, from_attributes=True)
-    if result.state not in ("completed", "failed") or result.role != "assistant":
+    if result.state not in ("completed", "failed", "stopped") or result.role != "assistant":
         return result
     if report:
         if report.get("coverage"):
@@ -216,10 +220,138 @@ def update_conversation(
     conversation = ConversationService().update_conversation(
         session,
         conversation_id=conversation_id,
+        pinned=payload.pinned,
         title=payload.title,
         workspace_id=workspace.workspace_id,
     )
     return to_conversation_response(conversation)
+
+
+@router.post("/knowledge-bases/{knowledge_base_id}/conversation-search")
+def search_history(
+    knowledge_base_id: str,
+    payload: HistorySearch,
+    session: SessionDependency,
+    workspace: WorkspaceDependency,
+) -> list[str]:
+    term = payload.query.strip()
+    if not term:
+        return []
+    return list(
+        session.scalars(
+            select(Conversation.id).where(
+                Conversation.workspace_id == workspace.workspace_id,
+                Conversation.knowledge_base_id == knowledge_base_id,
+                Conversation.state == "active",
+                Conversation.messages.any(
+                    (ConversationMessage.workspace_id == workspace.workspace_id)
+                    & ConversationMessage.content.icontains(term, autoescape=True)
+                ),
+            )
+        )
+    )
+
+
+def _message_reports(session: Session, workspace_id: str, conversation_id: str):
+    records = session.scalars(
+        select(AgentRun.output_json).where(
+            AgentRun.workspace_id == workspace_id,
+            AgentRun.conversation_id == conversation_id,
+            AgentRun.state.in_(("completed", "failed", "stopped")),
+            AgentRun.policy_version.like("qa-v2-%"),
+            AgentRun.output_json.is_not(None),
+        )
+    )
+    return {
+        row["messageId"]: row for row in records if row and isinstance(row.get("messageId"), str)
+    }
+
+
+@router.post("/conversations/{conversation_id}/branch")
+def branch(
+    conversation_id: str,
+    payload: BranchRequest,
+    session: SessionDependency,
+    workspace: WorkspaceDependency,
+) -> ConversationResponse:
+    service = ConversationService()
+    wid = workspace.workspace_id
+    parent = service.get_conversation(session, conversation_id=conversation_id, workspace_id=wid)
+    messages = service.list_messages(session, conversation_id=conversation_id, workspace_id=wid)
+    end = len(messages)
+    if payload.before is not None:
+        end = next(
+            (i for i, m in enumerate(messages) if m.id == payload.before and m.role == "user"), -1
+        )
+    if end < 0 or any(m.state == "streaming" for m in messages[:end]):
+        raise ProcessingError(message="分支位置不可用，请刷新后重试。")
+    turn = 1 + sum(m.role == "user" for m in messages[:end])
+    child = Conversation(
+        workspace_id=wid,
+        knowledge_base_id=parent.knowledge_base_id,
+        title=("分支 · " + parent.title.removeprefix("分支 · "))[:240],
+        parent_id=parent.id,
+        fork_turn=turn,
+    )
+    session.add(child)
+    session.flush()
+    reports = _message_reports(session, wid, conversation_id) if end else {}
+    for m in messages[:end]:
+        report = reports.get(m.id) or m.render_snapshot or {}
+        display = {
+            k: report[k]
+            for k in (
+                "chatMode",
+                "quotePositions",
+                "coverage",
+                "answerSource",
+                "reasoningEffort",
+                "planSteps",
+            )
+            if k in report
+        }
+        session.add(
+            ConversationMessage(
+                workspace_id=wid,
+                conversation_id=child.id,
+                role=m.role,
+                content=m.content,
+                state=m.state,
+                citations=m.citations,
+                render_snapshot=display or None,
+                provider_name=m.provider_name,
+                model_name=m.model_name,
+                created_at=m.created_at,
+            )
+        )
+    session.commit()
+    session.refresh(child)
+    return to_conversation_response(child)
+
+
+@router.post("/conversations/{conversation_id}/stop")
+def stop(
+    conversation_id: str,
+    payload: StopRequest,
+    session: SessionDependency,
+    workspace: WorkspaceDependency,
+):
+    message = session.scalar(
+        select(ConversationMessage)
+        .where(
+            ConversationMessage.workspace_id == workspace.workspace_id,
+            ConversationMessage.conversation_id == conversation_id,
+            ConversationMessage.id == payload.message_id,
+            ConversationMessage.role == "assistant",
+            ConversationMessage.state == "streaming",
+        )
+        .with_for_update()
+    )
+    if not message:
+        raise ProcessingError(message="该回答已结束或不可用。")
+    message.state = "stopped"
+    session.commit()
+    return {"stopped": True}
 
 
 @router.delete("/conversations/{conversation_id}", response_model=ConversationResponse)
@@ -250,20 +382,12 @@ def list_messages(
         conversation_id=conversation_id,
         workspace_id=workspace.workspace_id,
     )
-    records = session.scalars(
-        select(AgentRun.output_json).where(
-            AgentRun.workspace_id == workspace.workspace_id,
-            AgentRun.conversation_id == conversation_id,
-            AgentRun.state.in_(("completed", "failed")),
-            AgentRun.policy_version.like("qa-v2-%"),
-            AgentRun.output_json.is_not(None),
-        )
-    )
-    reports = {
-        row["messageId"]: row for row in records if row and isinstance(row.get("messageId"), str)
-    }
+    reports = _message_reports(session, workspace.workspace_id, conversation_id)
     return ConversationMessageListResponse(
-        items=[to_message_response(item, reports.get(item.id)) for item in messages]
+        items=[
+            to_message_response(item, reports.get(item.id) or item.render_snapshot)
+            for item in messages
+        ]
     )
 
 
@@ -591,8 +715,16 @@ def _answer_events(
             yield _sse_event("trace", item)
     sent: set[int] = set()
     fragments: list[str] = []
+    check_at = 0.0
+    stopped = False
     try:
         for fragment in service.stream_answer(prepared):
+            if monotonic() >= check_at:
+                session.refresh(prepared.assistant_message, ["state"])
+                check_at = monotonic() + 0.25
+                if prepared.assistant_message.state == "stopped":
+                    stopped = True
+                    break
             used = references(fragment)
             for citation in prepared.assistant_message.citations:
                 number = int(citation["citation_index"])
@@ -606,7 +738,12 @@ def _answer_events(
                     )
             fragments.append(fragment)
             yield _sse_event("delta", {"text": fragment})
-        completed = service.complete_answer(session, prepared=prepared, content="".join(fragments))
+        if not stopped:
+            session.refresh(prepared.assistant_message, ["state"])
+            stopped = prepared.assistant_message.state == "stopped"
+        completed = service.complete_answer(
+            session, prepared=prepared, content="".join(fragments), stopped=stopped
+        )
         yield _sse_event(
             "completed",
             to_message_response(completed, prepared.agent_run.output_json).model_dump(

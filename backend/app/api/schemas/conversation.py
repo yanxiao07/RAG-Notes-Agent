@@ -14,7 +14,26 @@ class CreateConversationRequest(ApiModel):
 
 
 class UpdateConversationRequest(ApiModel):
-    title: str = Field(min_length=1, max_length=240)
+    title: str | None = Field(default=None, min_length=1, max_length=240)
+    pinned: bool | None = None
+
+    @model_validator(mode="after")
+    def require_change(self):
+        if self.title is None and self.pinned is None:
+            raise ValueError("请指定标题或置顶状态")
+        return self
+
+
+class BranchRequest(ApiModel):
+    before: str | None = None
+
+
+class StopRequest(ApiModel):
+    message_id: str
+
+
+class HistorySearch(ApiModel):
+    query: str = Field(min_length=1, max_length=200)
 
 
 class CreateConversationMessageRequest(ApiModel):
@@ -60,6 +79,9 @@ class CitationResponse(ApiModel):
 
 
 class ConversationResponse(ApiModel):
+    pinned: bool = False
+    parent_id: str | None = None
+    fork_turn: int | None = None
     id: str
     workspace_id: str
     knowledge_base_id: str

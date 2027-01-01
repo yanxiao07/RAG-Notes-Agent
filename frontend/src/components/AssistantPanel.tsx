@@ -1,3 +1,6 @@
+import { AnswerDocument, downloadMarkdown } from "./AnswerDocument";
+import { Square, GitBranch, RotateCcw, PenLine, BookOpen } from "lucide-react";
+import type { Conversation } from "../api";
 import { Notebook } from "./Notebook";
 import { ChatPicker } from "./ChatPicker";
 import { api } from "../api";
@@ -47,6 +50,12 @@ type AssistantPanelProps = {
   explainRetrieval: boolean;
   isAnswering: boolean;
   messages: ConversationMessage[];
+  onStop: () => void;
+  stopping: boolean;
+  onBranch: (index: number) => void;
+  onResend: (form: HTMLFormElement, index: number, text: string) => void;
+  conversations: Conversation[];
+  onSwitch: (id: string) => void;
   onAsk: (event: FormEvent<HTMLFormElement>) => void;
   onExplainRetrievalChange: (enabled: boolean) => void;
   onFeedback: (
@@ -74,6 +83,12 @@ export function AssistantPanel({
   explainRetrieval,
   isAnswering,
   messages,
+  onStop,
+  stopping,
+  onBranch,
+  onResend,
+  conversations,
+  onSwitch,
   onAsk,
   onExplainRetrievalChange,
   onFeedback,
@@ -81,6 +96,22 @@ export function AssistantPanel({
   selectedConversationId,
   submittingFeedbackId,
 }: AssistantPanelProps) {
+  const [editing, setEditing] = useState<{ id: string; text: string }>();
+  const [doc, showDoc] = useState<ConversationMessage>();
+  const current = conversations.find((c) => c.id === selectedConversationId);
+  const versions = current
+    ? conversations.filter(
+        (c) =>
+          c.id !== current.id &&
+          (c.id === current.parentId ||
+            c.parentId === current.id ||
+            (!!current.parentId && c.parentId === current.parentId)),
+      )
+    : [];
+  useEffect(() => {
+    setEditing(undefined);
+    showDoc(undefined);
+  }, [selectedConversationId]);
   const input = useRef<HTMLTextAreaElement>(null);
   const thread = useRef<HTMLDivElement>(null);
   const follow = useRef(true);
@@ -200,7 +231,35 @@ export function AssistantPanel({
               el.scrollHeight - el.clientHeight - el.scrollTop < 60;
           }}
         >
-          {messages.map((message) => (
+          {doc && (
+            <AnswerDocument
+              key={doc.id}
+              message={doc}
+              scope={studyKey}
+              close={() => showDoc(undefined)}
+            />
+          )}
+          {current && versions.length > 0 && (
+            <nav className="version-bar" aria-label="对话版本">
+              <GitBranch size={16} />
+              <select
+                aria-label="切换对话版本"
+                disabled={isAnswering}
+                value={current.id}
+                onChange={(e) => onSwitch(e.target.value)}
+              >
+                {[current, ...versions].map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.parentId
+                      ? "第 " + c.forkTurn + " 轮分支 · "
+                      : "原会话 · "}
+                    {c.title} · {c.id.slice(0, 5)}
+                  </option>
+                ))}
+              </select>
+            </nav>
+          )}
+          {messages.map((message, index) => (
             <article
               className={
                 message.role === "user"
@@ -245,40 +304,101 @@ export function AssistantPanel({
                 message.content.length >= 600 && (
                   <ReadingTools text={message.content} />
                 )}
-              <MarkdownContent
-                library={studyKey}
-                pendingVisuals={
-                  message.chatMode && message.state === "streaming"
-                }
-                allowVisuals={
-                  message.chatMode &&
-                  message.state === "completed" &&
-                  message.role === "assistant"
-                }
-                renderReference={
-                  message.role === "assistant"
-                    ? (n, preceding) => {
-                        const c = message.citations.find(
-                          (c) => c.citationIndex === n,
-                        );
-                        return c ? (
-                          <button
-                            className="ref"
-                            aria-label={"查看引用 " + n}
-                            title={c.title}
-                            onClick={() =>
-                              onSelectCitation(focusQuote(c, preceding))
-                            }
-                          >
-                            {n}
-                          </button>
-                        ) : null;
+              {message.role === "user" && editing?.id === message.id ? (
+                <div className="edit-prompt">
+                  <textarea
+                    aria-label="编辑问题"
+                    maxLength={20000}
+                    value={editing.text}
+                    onChange={(e) =>
+                      setEditing({ ...editing, text: e.target.value })
+                    }
+                  />
+                  <button onClick={() => setEditing(undefined)}>取消</button>
+                  <button
+                    disabled={!editing.text.trim() || isAnswering}
+                    onClick={() => {
+                      if (input.current?.form) {
+                        onResend(input.current.form, index, editing.text);
+                        setEditing(undefined);
                       }
-                    : undefined
-                }
-                className="chat-message-content"
-                content={message.content || "正在生成回答..."}
-              />
+                    }}
+                  >
+                    发送为新版本
+                  </button>
+                </div>
+              ) : (
+                <MarkdownContent
+                  library={studyKey}
+                  pendingVisuals={
+                    message.chatMode && message.state === "streaming"
+                  }
+                  allowVisuals={
+                    message.chatMode &&
+                    message.state === "completed" &&
+                    message.role === "assistant"
+                  }
+                  renderReference={
+                    message.role === "assistant"
+                      ? (n, preceding) => {
+                          const c = message.citations.find(
+                            (c) => c.citationIndex === n,
+                          );
+                          return c ? (
+                            <button
+                              className="ref"
+                              aria-label={"查看引用 " + n}
+                              title={c.title}
+                              onClick={() =>
+                                onSelectCitation(focusQuote(c, preceding))
+                              }
+                            >
+                              {n}
+                            </button>
+                          ) : null;
+                        }
+                      : undefined
+                  }
+                  className="chat-message-content"
+                  content={
+                    message.content ||
+                    (message.state === "stopped"
+                      ? "已停止生成"
+                      : message.state === "streaming"
+                        ? "正在组织回答…"
+                        : "暂无正文")
+                  }
+                />
+              )}
+              {message.role === "user" &&
+                !isAnswering &&
+                editing?.id !== message.id && (
+                  <button
+                    type="button"
+                    className="edit-question"
+                    title="编辑后会保留原对话"
+                    aria-label="编辑问题"
+                    onClick={() =>
+                      setEditing({ id: message.id, text: message.content })
+                    }
+                  >
+                    <PenLine size={15} />
+                  </button>
+                )}
+              {message.role === "assistant" &&
+                message.state === "streaming" &&
+                isAnswering && (
+                  <div role="status" className="generation-status">
+                    {stopping
+                      ? "正在停止，保留已收到的内容…"
+                      : message.content
+                        ? "正在生成…"
+                        : "等待模型响应…"}
+                  </div>
+                )}
+              {message.state === "stopped" && message.content && (
+                <small>已停止生成</small>
+              )}
               {message.coverage && (
                 <CoverageReport
                   report={message.coverage}
@@ -410,6 +530,38 @@ export function AssistantPanel({
                     messageId={message.id}
                     onFeedback={onFeedback}
                   />
+                )}
+              {message.role === "assistant" &&
+                !isAnswering &&
+                message.state !== "streaming" && (
+                  <div className="turn-tools">
+                    {messages[index - 1]?.role === "user" && (
+                      <button
+                        title="在新分支中重新回答"
+                        onClick={() => {
+                          if (input.current?.form)
+                            onResend(
+                              input.current.form,
+                              index - 1,
+                              messages[index - 1].content,
+                            );
+                        }}
+                      >
+                        <RotateCcw size={14} />
+                        重新生成
+                      </button>
+                    )}
+                    {message.content && (
+                      <button onClick={() => showDoc(message)}>
+                        <BookOpen size={14} />
+                        打开文稿
+                      </button>
+                    )}
+                    <button onClick={() => onBranch(index + 1)}>
+                      <GitBranch size={14} />
+                      从此分支
+                    </button>
+                  </div>
                 )}
               {message.planSteps?.length ? (
                 <div className="plan-result">
@@ -601,14 +753,27 @@ export function AssistantPanel({
                   }
                 }}
               />
-              <button
-                aria-label="发送问题"
-                title="发送问题"
-                disabled={isAnswering}
-                type="submit"
-              >
-                <ArrowUp size={20} />
-              </button>
+              {isAnswering ? (
+                <button
+                  type="button"
+                  className="stop-stream"
+                  disabled={stopping}
+                  title="停止生成"
+                  aria-label="停止生成"
+                  onClick={onStop}
+                >
+                  <Square fill="currentColor" size={15} />
+                </button>
+              ) : (
+                <button
+                  aria-label="发送问题"
+                  title="发送问题"
+                  disabled={isAnswering}
+                  type="submit"
+                >
+                  <ArrowUp size={20} />
+                </button>
+              )}
             </div>
           </form>
           {empty && sourceCount > 0 ? (
@@ -776,18 +941,7 @@ function ReadingTools({ text }: { text: string }) {
           ))}
         </select>
       )}
-      <button
-        type="button"
-        onClick={() => {
-          const link = document.createElement("a");
-          link.href = URL.createObjectURL(
-            new Blob([text], { type: "text/markdown;charset=utf-8" }),
-          );
-          link.download = "RAG-Notes.md";
-          link.click();
-          setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-        }}
-      >
+      <button type="button" onClick={() => downloadMarkdown(text)}>
         导出 Markdown
       </button>
     </div>

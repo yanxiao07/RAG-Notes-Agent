@@ -34,6 +34,9 @@ class Conversation(TimestampMixin, Base):
     )
     title: Mapped[str] = mapped_column(String(240), nullable=False, default="新建问答")
     state: Mapped[str] = mapped_column(String(20), nullable=False, default="active", index=True)
+    pinned: Mapped[bool] = mapped_column(default=False, server_default="false")
+    parent_id: Mapped[str | None] = mapped_column(String(36))
+    fork_turn: Mapped[int | None] = mapped_column(Integer)
     messages: Mapped[list["ConversationMessage"]] = relationship(
         back_populates="conversation",
         order_by="ConversationMessage.created_at",
@@ -60,6 +63,7 @@ class ConversationMessage(TimestampMixin, Base):
     )
     provider_name: Mapped[str | None] = mapped_column(String(80), nullable=True)
     model_name: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    render_snapshot: Mapped[dict[str, object] | None] = mapped_column(JSON, nullable=True)
     conversation: Mapped[Conversation] = relationship(back_populates="messages")
 
 

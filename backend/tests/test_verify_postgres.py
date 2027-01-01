@@ -28,4 +28,4 @@ def test_postgres_verification_uses_repository_migration_heads() -> None:
 
     # 当前只有一个主线 head；断言具体值可在新增迁移时提醒更新验收报告，
     # 而脚本本身仍会动态读取，不会因忘改常量出现误报。
-    assert module._expected_migration_heads() == {"c2d3e4f5a6b7"}
+    assert module._expected_migration_heads() == {"e5f6a708192a"}

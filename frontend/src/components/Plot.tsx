@@ -1,4 +1,6 @@
-import { useEffect, useRef } from "react";
+import { DiagramViewer } from "./StudyGraph";
+import { createPortal } from "react-dom";
+import { useState, useEffect, useRef } from "react";
 import { init, use } from "echarts/core";
 import { CanvasRenderer } from "echarts/renderers";
 import { LineChart, BarChart, PieChart, ScatterChart } from "echarts/charts";
@@ -25,6 +27,8 @@ export default function Plot({
   chart: Chart;
   kind: Chart["kind"];
 }) {
+  const [preview, setPreview] = useState("");
+  const snapshot = useRef<() => string>(() => "");
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = ref.current!;
@@ -89,6 +93,15 @@ export default function Plot({
         ),
       })),
     });
+    snapshot.current = () =>
+      plot.getDataURL({
+        type: "png",
+        pixelRatio: Math.min(
+          3,
+          4096 / Math.max(plot.getWidth(), plot.getHeight()),
+        ),
+        backgroundColor: "#fff",
+      });
     const observer = new ResizeObserver(() => plot.resize());
     observer.observe(el);
     return () => {
@@ -97,11 +110,40 @@ export default function Plot({
     };
   }, [chart, kind]);
   return (
-    <div
-      className="visual-chart"
-      role="img"
-      aria-label={chart.columns.join(" · ")}
-      ref={ref}
-    />
+    <>
+      {" "}
+      <div
+        className="visual-chart"
+        role="img"
+        aria-label={chart.columns.join(" · ")}
+        ref={ref}
+      />
+      <div className="turn-tools">
+        <button type="button" onClick={() => setPreview(snapshot.current())}>
+          放大查看图表
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            const a = document.createElement("a");
+            a.href = snapshot.current();
+            a.download = "chart.png";
+            a.click();
+          }}
+        >
+          导出 PNG
+        </button>
+      </div>
+      {preview &&
+        createPortal(
+          <DiagramViewer
+            title="数据图表"
+            format="png"
+            src={preview}
+            close={() => setPreview("")}
+          />,
+          document.body,
+        )}
+    </>
   );
 }

@@ -1,3 +1,4 @@
+import { FlowExport } from "./FlowExport";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ChangeEvent } from "react";
 import {
@@ -464,6 +465,7 @@ export function MindMapPanel({ knowledgeBase, onNotice }: MindMapPanelProps) {
             <Background color="#d8e4dc" gap={18} size={1} />
             <FitOnResize />
             <Controls showInteractive={false} />
+            <FlowExport />
             <MiniMap
               nodeColor={(node) =>
                 node.data.kind === "root" ? "#176343" : "#a8c9b3"

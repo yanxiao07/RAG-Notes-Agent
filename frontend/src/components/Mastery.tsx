@@ -1,3 +1,4 @@
+import { FlowExport } from "./FlowExport";
 import { Picker } from "./ChatPicker";
 import { useEffect, useState, useRef } from "react";
 import { Background, Controls, ReactFlow, MarkerType } from "@xyflow/react";
@@ -342,6 +343,7 @@ export default function Mastery({
                 >
                   <FitOnResize />
                   <Controls showInteractive={false} />
+                  <FlowExport />
                   <Background gap={18} color="#c9d9d0" />
                 </ReactFlow>
               </div>

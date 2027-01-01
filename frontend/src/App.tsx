@@ -949,37 +949,122 @@ export function App() {
     }
   }
 
+  const stopRequested = useRef(false);
+  const running = useRef<{ id: string; message: string } | null>(null);
+  const [stopping, setStopping] = useState(false);
+  async function stopGeneration() {
+    stopRequested.current = true;
+    setStopping(true);
+    const target = running.current;
+    if (!target) return;
+    try {
+      await api.stopAnswer(target.id, target.message);
+    } catch (error) {
+      if (running.current === target) {
+        setStopping(false);
+        setNotice({
+          kind: "error",
+          text: getErrorMessage(error, "停止请求未成功"),
+        });
+      }
+    }
+  }
+  async function togglePin(c: Conversation) {
+    try {
+      const result = await api.pinConversation(c.id, !c.pinned);
+      setConversations((items) =>
+        items.map((x) => (x.id === result.id ? result : x)),
+      );
+    } catch (error) {
+      setNotice({ kind: "error", text: getErrorMessage(error, "置顶失败") });
+    }
+  }
+  async function forkAt(index: number) {
+    if (!selectedConversationId || isAnswering) return;
+    setIsAnswering(true);
+    try {
+      const child = await api.branchConversation(
+        selectedConversationId,
+        messages[index]?.id,
+      );
+      setConversations((items) => [child, ...items]);
+      setMessages(messages.slice(0, index));
+      setSelectedConversationId(child.id);
+    } catch (error) {
+      setNotice({
+        kind: "error",
+        text: getErrorMessage(error, "创建分支失败"),
+      });
+    } finally {
+      setIsAnswering(false);
+    }
+  }
   async function handleAsk(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!selectedId || isAnswering) return;
-    const formElement = event.currentTarget;
+    return sendQuestion(
+      event.currentTarget,
+      (event.nativeEvent as SubmitEvent).submitter?.id === "continue-answer",
+    );
+  }
+  async function sendQuestion(
+    formElement: HTMLFormElement,
+    continuing: boolean,
+    branch?: { index: number; text: string },
+  ) {
+    if (!selectedId || isAnswering) return;
     const data = new FormData(formElement);
-    const continuing =
-      (event.nativeEvent as SubmitEvent).submitter?.id === "continue-answer";
+    const prior = branch ? messages[branch.index + 1] : undefined;
     const turns = continuing ? 1 : Number(data.get("contextTurns") ?? 3);
     const sourceMode = String(
-      continuing ? "off" : (data.get("sourceMode") ?? "auto"),
+      continuing
+        ? "off"
+        : prior?.answerSource === "library"
+          ? "library"
+          : prior?.chatMode
+            ? "off"
+            : (data.get("sourceMode") ?? "auto"),
     );
     const reasoningEffort = String(data.get("effort") ?? "auto");
     const chatMode = sourceMode !== "library";
     const memory = String(data.get("studyMemory") ?? "");
-    const content = String(
-      continuing
-        ? "从上次中断处继续生成，保留原有章节顺序，不重复已写内容。"
-        : (data.get("question") ?? ""),
-    ).trim();
+    const content =
+      branch?.text.trim() ||
+      String(
+        continuing
+          ? "从上次中断处继续生成，保留原有章节顺序，不重复已写内容。"
+          : (data.get("question") ?? ""),
+      ).trim();
     if (!content) return;
 
     setIsAnswering(true);
+    stopRequested.current = false;
+    running.current = null;
+    setStopping(false);
     const pendingId = `pending-${Date.now()}`;
     let assistantMessageId = pendingId;
     const timestamp = new Date().toISOString();
     let conversationId = selectedConversationId;
     try {
+      if (branch && conversationId) {
+        const child = await api.branchConversation(
+          conversationId,
+          messages[branch.index].id,
+        );
+        conversationId = child.id;
+        setConversations((items) => [child, ...items]);
+        setSelectedConversationId(child.id);
+        setMessages(messages.slice(0, branch.index));
+      }
       if (!conversationId) {
         const created = await api.createConversation(
           selectedId,
-          content.slice(0, 40),
+          content
+            .replace(/^[#>*\s]+/, "")
+            .replace(/^(?:请你|请帮我|帮我|给我一份|请)/, "")
+            .split(/[。！？?\n]/)[0]
+            .trim()
+            .slice(0, 36) || content.slice(0, 36),
         );
         conversationId = created.id;
         setConversations((items) => [created, ...items]);
@@ -1017,7 +1102,8 @@ export function App() {
         },
       ]);
       const draft = formElement.elements.namedItem("question");
-      if (!continuing && draft instanceof HTMLTextAreaElement) draft.value = "";
+      if (!branch && !continuing && draft instanceof HTMLTextAreaElement)
+        draft.value = "";
       await api.streamConversationMessage(
         activeConversationId,
         content,
@@ -1025,6 +1111,8 @@ export function App() {
         {
           onStarted: (messageId) => {
             assistantMessageId = messageId;
+            running.current = { id: activeConversationId, message: messageId };
+            if (stopRequested.current) void stopGeneration();
             setMessages((items) =>
               items.map((message) =>
                 message.id === pendingId
@@ -1082,7 +1170,8 @@ export function App() {
         reasoningEffort,
       );
     } catch (error) {
-      interruptedConversation.current = conversationId;
+      if (!branch || conversationId !== selectedConversationId)
+        interruptedConversation.current = conversationId;
       setMessages((items) =>
         items.map((message) =>
           message.id === assistantMessageId
@@ -1103,6 +1192,8 @@ export function App() {
         text: getErrorMessage(error, "问答生成失败。"),
       });
     } finally {
+      running.current = null;
+      setStopping(false);
       setIsAnswering(false);
     }
   }
@@ -1605,6 +1696,7 @@ export function App() {
         selectedConversationId={selectedConversationId}
         onNewConversation={handleNewConversation}
         onSelectConversation={handleSelectConversation}
+        onPin={togglePin}
         onRenameConversation={handleRenameConversation}
         onArchiveConversation={handleArchiveConversation}
         isLoading={isLoading}
@@ -1664,6 +1756,14 @@ export function App() {
                   explainRetrieval={explainRetrieval}
                   isAnswering={isAnswering}
                   messages={messages}
+                  conversations={conversations}
+                  onSwitch={handleSelectConversation}
+                  onBranch={forkAt}
+                  onResend={(form, index, text) =>
+                    sendQuestion(form, false, { index, text })
+                  }
+                  onStop={stopGeneration}
+                  stopping={stopping}
                   onAsk={handleAsk}
                   onExplainRetrievalChange={setExplainRetrieval}
                   onFeedback={(messageId, sentiment, reasonCode) =>

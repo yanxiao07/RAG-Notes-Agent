@@ -118,7 +118,17 @@ export function StudyGraph({ source }: { source: string }) {
   );
 }
 
-function DiagramViewer({ src, close }: { src: string; close: () => void }) {
+export function DiagramViewer({
+  src,
+  close,
+  title = "状态转移图",
+  format = "svg",
+}: {
+  src: string;
+  close: () => void;
+  title?: string;
+  format?: "svg" | "png";
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [scale, setScale] = useState(100);
   useEffect(() => {
@@ -142,9 +152,9 @@ function DiagramViewer({ src, close }: { src: string; close: () => void }) {
         {({ zoomIn, zoomOut, resetTransform }) => (
           <>
             <header>
-              <strong>状态转移图</strong>
-              <a download="diagram.svg" href={src}>
-                下载 SVG
+              <strong>{title}</strong>
+              <a download={"diagram." + format} href={src}>
+                下载 {format.toUpperCase()}
               </a>
               <button aria-label="关闭图解" onClick={close}>
                 <X />
@@ -154,7 +164,7 @@ function DiagramViewer({ src, close }: { src: string; close: () => void }) {
               wrapperStyle={{ width: "100%", height: "100%", minHeight: 0 }}
               contentStyle={{ width: "100%", height: "100%" }}
             >
-              <img draggable={false} src={src} alt="放大的状态转移图" />
+              <img draggable={false} src={src} alt={"放大的" + title} />
             </TransformComponent>
             <footer>
               <button
