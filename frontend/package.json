@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "format": "prettier --check .",
     "format:write": "prettier --write .",
-    "test": "node --experimental-strip-types --test tests/stream.test.mjs tests/learning.test.mjs",
+    "test": "node --experimental-strip-types --test tests/stream.test.mjs tests/learning.test.mjs tests/modelForm.test.mjs",
     "test:browser": "node tests/interruption.mjs",
     "test:bge": "node tests/local-bge.mjs",
     "test:workbench": "node tests/workbench.mjs"

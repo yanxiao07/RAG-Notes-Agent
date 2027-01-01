@@ -514,19 +514,10 @@ export type KnowledgeMindMap = {
 type ApiErrorBody = { error?: { message?: string; code?: string } };
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
-  const response = await fetch(path, {
-    headers: { "Content-Type": "application/json", ...options?.headers },
-    ...options,
-  });
-  if (!response.ok) {
-    const body = (await response.json().catch(() => ({}))) as ApiErrorBody;
-    throw new Error(body.error?.message ?? `请求失败 (${response.status})`);
-  }
-  return response.json() as Promise<T>;
-}
-
-async function upload<T>(path: string, form: FormData): Promise<T> {
-  const response = await fetch(path, { method: "POST", body: form });
+  const headers = new Headers(options?.headers);
+  if (!(options?.body instanceof FormData) && !headers.has("Content-Type"))
+    headers.set("Content-Type", "application/json");
+  const response = await fetch(path, { ...options, headers });
   if (!response.ok) {
     const body = (await response.json().catch(() => ({}))) as ApiErrorBody;
     throw new Error(body.error?.message ?? `请求失败 (${response.status})`);
@@ -756,7 +747,10 @@ export const api = {
     form.set("knowledge_base_id", knowledgeBaseId);
     form.set("file", file);
     if (chunker) form.set("chunker", chunker);
-    return upload<CreateDocumentResult>("/api/v1/documents/upload", form);
+    return request<CreateDocumentResult>("/api/v1/documents/upload", {
+      method: "POST",
+      body: form,
+    });
   },
   importUrlDocument: (
     knowledgeBaseId: string,

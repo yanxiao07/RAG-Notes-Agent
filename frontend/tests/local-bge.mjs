@@ -271,6 +271,10 @@ try {
     ),
   );
   await page.setViewportSize({ width: 1440, height: 900 });
+  let tagRequests = 0;
+  page.on("request", (req) => {
+    if (new URL(req.url()).pathname.endsWith("/tags")) tagRequests++;
+  });
   const open = async () => {
     await page.goto(server.resolvedUrls.local[0]);
     await page
@@ -296,6 +300,7 @@ try {
   }
   await page.getByRole("button", { name: "测试 Embedding 连通性" }).click();
   await page.getByText(/本地 BGE 推理成功/).waitFor();
+  assert.equal(tagRequests, 1, "one tag request per settings visit");
   await select.selectOption("hashing");
   assert.equal(await page.getByText(/本地 BGE 推理成功/).count(), 0);
   await select.selectOption("local_bge");

@@ -1,11 +1,8 @@
+import { modelPatch } from "./modelForm";
 import { studyKey } from "./learning";
 import type { WorkspaceIdentity } from "./api";
 import { Inspector } from "./components/Inspector";
-import { NotesPanel } from "./components/NotesPanel";
-import { ResearchPanel } from "./components/ResearchPanel";
-import { LearningCenter } from "./components/LearningCenter";
 import { AssistantPanel } from "./components/AssistantPanel";
-import { SettingsPanel } from "./components/SettingsPanel";
 import {
   lazy,
   Suspense,
@@ -45,7 +42,6 @@ import type {
   FeedbackTriage,
   RetrievalDiagnostics,
   RuntimeConfiguration,
-  UpdateWorkspaceModelConfiguration,
   WorkspaceModelConfiguration,
 } from "./api";
 
@@ -68,6 +64,22 @@ const MindMapPanel = lazy(async () => {
   const module = await import("./components/MindMapPanel");
   return { default: module.MindMapPanel };
 });
+
+const NotesPanel = lazy(async () => ({
+  default: (await import("./components/NotesPanel")).NotesPanel,
+}));
+
+const LearningCenter = lazy(async () => ({
+  default: (await import("./components/LearningCenter")).LearningCenter,
+}));
+
+const ResearchPanel = lazy(async () => ({
+  default: (await import("./components/ResearchPanel")).ResearchPanel,
+}));
+
+const SettingsPanel = lazy(async () => ({
+  default: (await import("./components/SettingsPanel")).SettingsPanel,
+}));
 
 type Notice = { kind: "error" | "success"; text: string } | null;
 type ModalView =
@@ -312,49 +324,6 @@ export function App() {
     }
   }, []);
 
-  const loadTagGovernance = useCallback(async (knowledgeBaseId: string) => {
-    setIsLoadingTags(true);
-    try {
-      const [tags, assignments] = await Promise.all([
-        api.listKnowledgeTags(knowledgeBaseId),
-        api.listKnowledgeTagAssignments(knowledgeBaseId),
-      ]);
-      setKnowledgeTags(tags.items);
-      setTagAssignments(assignments.items);
-    } catch (error) {
-      setNotice({
-        kind: "error",
-        text: getErrorMessage(error, "无法读取标签治理数据。"),
-      });
-    } finally {
-      setIsLoadingTags(false);
-    }
-  }, []);
-
-  const loadFeedbackGovernance = useCallback(
-    async (knowledgeBaseId: string) => {
-      setIsLoadingFeedbackGovernance(true);
-      try {
-        const [triage, drafts, cases] = await Promise.all([
-          api.listFeedbackTriage(knowledgeBaseId),
-          api.listFeedbackKnowledgeDrafts(knowledgeBaseId),
-          api.listFeedbackEvaluationCases(knowledgeBaseId),
-        ]);
-        setFeedbackTriages(triage.items);
-        setFeedbackKnowledgeDrafts(drafts.items);
-        setFeedbackEvaluationCases(cases.items);
-      } catch (error) {
-        setNotice({
-          kind: "error",
-          text: getErrorMessage(error, "无法读取反馈质量治理数据。"),
-        });
-      } finally {
-        setIsLoadingFeedbackGovernance(false);
-      }
-    },
-    [],
-  );
-
   useEffect(() => {
     void loadKnowledgeBases();
   }, [loadKnowledgeBases]);
@@ -376,6 +345,8 @@ export function App() {
     setMessages([]);
     setAnswerTraces({});
     setFeedbackByMessage({});
+    setKnowledgeTags([]);
+    setTagAssignments([]);
     setFeedbackTriages([]);
     setFeedbackKnowledgeDrafts([]);
     setFeedbackEvaluationCases([]);
@@ -385,11 +356,6 @@ export function App() {
         loadDocuments(selectedId),
         loadConversations(selectedId),
       ]);
-    } else {
-      setNotes([]);
-      setDocuments([]);
-      setKnowledgeTags([]);
-      setTagAssignments([]);
     }
     return () => {
       epochNotes.current++;
@@ -412,32 +378,69 @@ export function App() {
   }, [isAnswering, loadMessages, selectedConversationId]);
 
   useEffect(() => {
-    if (activeTab === "settings") {
-      const requests: Promise<void>[] = [];
-      if (runtimeConfiguration === null)
-        requests.push(loadRuntimeConfiguration());
-      if (modelConfiguration === null) requests.push(loadModelConfiguration());
-      if (extensionCatalog === null) requests.push(loadExtensionCatalog());
-      if (selectedId) requests.push(loadTagGovernance(selectedId));
-      if (requests.length > 0) void Promise.all(requests);
-    }
-  }, [
-    activeTab,
-    extensionCatalog,
-    loadExtensionCatalog,
-    loadModelConfiguration,
-    loadRuntimeConfiguration,
-    modelConfiguration,
-    runtimeConfiguration,
-    selectedId,
-    loadTagGovernance,
-  ]);
+    if (activeTab === "settings" && !runtimeConfiguration)
+      void loadRuntimeConfiguration();
+  }, [activeTab, runtimeConfiguration, loadRuntimeConfiguration]);
+  useEffect(() => {
+    if (activeTab === "settings" && !modelConfiguration)
+      void loadModelConfiguration();
+  }, [activeTab, modelConfiguration, loadModelConfiguration]);
+  useEffect(() => {
+    if (activeTab === "settings" && !extensionCatalog)
+      void loadExtensionCatalog();
+  }, [activeTab, extensionCatalog, loadExtensionCatalog]);
 
   useEffect(() => {
-    if (activeTab === "settings" && selectedId) {
-      void loadFeedbackGovernance(selectedId);
-    }
-  }, [activeTab, loadFeedbackGovernance, selectedId]);
+    if (activeTab !== "settings" || !selectedId) return;
+    let stale = false;
+    setIsLoadingTags(true);
+    setIsLoadingFeedbackGovernance(true);
+    void Promise.all([
+      api.listKnowledgeTags(selectedId),
+      api.listKnowledgeTagAssignments(selectedId),
+    ])
+      .then(([tags, assignments]) => {
+        if (stale) return;
+        setKnowledgeTags(tags.items);
+        setTagAssignments(assignments.items);
+      })
+      .catch((error) => {
+        if (!stale)
+          setNotice({
+            kind: "error",
+            text: getErrorMessage(error, "无法读取标签治理数据。"),
+          });
+      })
+      .finally(() => {
+        if (!stale) setIsLoadingTags(false);
+      });
+    void Promise.all([
+      api.listFeedbackTriage(selectedId),
+      api.listFeedbackKnowledgeDrafts(selectedId),
+      api.listFeedbackEvaluationCases(selectedId),
+    ])
+      .then(([triage, drafts, cases]) => {
+        if (stale) return;
+        setFeedbackTriages(triage.items);
+        setFeedbackKnowledgeDrafts(drafts.items);
+        setFeedbackEvaluationCases(cases.items);
+      })
+      .catch((error) => {
+        if (!stale)
+          setNotice({
+            kind: "error",
+            text: getErrorMessage(error, "无法读取反馈质量治理数据。"),
+          });
+      })
+      .finally(() => {
+        if (!stale) setIsLoadingFeedbackGovernance(false);
+      });
+    return () => {
+      stale = true;
+      setIsLoadingTags(false);
+      setIsLoadingFeedbackGovernance(false);
+    };
+  }, [activeTab, selectedId]);
 
   const selectedKnowledgeBase = useMemo(
     () => knowledgeBases.find((item) => item.id === selectedId) ?? null,
@@ -544,87 +547,7 @@ export function App() {
       setNotice({ kind: "error", text: "模型配置尚未加载完成，请稍后重试。" });
       return;
     }
-    const llmApiKey = String(form.get("llmApiKey") ?? "").trim();
-    const embeddingApiKey = String(form.get("embeddingApiKey") ?? "").trim();
-    const rerankerApiKey = String(form.get("rerankerApiKey") ?? "").trim();
-    const llmProvider = String(form.get("llmProvider") ?? "").trim();
-    const llmModel = String(form.get("llmModel") ?? "").trim();
-    const llmBaseUrl = String(form.get("llmBaseUrl") ?? "").trim();
-    const embeddingProvider = String(
-      form.get("embeddingProvider") ?? "",
-    ).trim();
-    const embeddingModel = String(form.get("embeddingModel") ?? "").trim();
-    const embeddingBaseUrl = String(form.get("embeddingBaseUrl") ?? "").trim();
-    const embeddingDimensions = Number(form.get("embeddingDimensions"));
-    const rerankerProvider = String(
-      form.get("rerankerProvider") ?? "rule",
-    ).trim();
-    const rerankerModel = String(form.get("rerankerModel") ?? "").trim();
-    const rerankerBaseUrl = String(form.get("rerankerBaseUrl") ?? "").trim();
-    const useQueryRewrite = form.get("useQueryRewrite") === "on";
-    const useQueryRouter = form.get("useQueryRouter") === "on";
-    const useReranker = form.get("useReranker") === "on";
-    const clearLlmApiKey = form.get("clearLlmApiKey") === "on";
-    const clearEmbeddingApiKey = form.get("clearEmbeddingApiKey") === "on";
-    const clearRerankerApiKey = form.get("clearRerankerApiKey") === "on";
-    const payload: UpdateWorkspaceModelConfiguration = {};
-
-    // 表单由三个独立模型组组成，只提交用户实际改动的组，避免空配置影响其他 Provider。
-    const llmChanged =
-      llmProvider !== modelConfiguration.llmProvider ||
-      llmModel !== modelConfiguration.llmModel ||
-      llmBaseUrl !== modelConfiguration.llmBaseUrl ||
-      Boolean(llmApiKey) ||
-      clearLlmApiKey;
-    if (llmChanged) {
-      Object.assign(payload, { llmProvider, llmModel, llmBaseUrl });
-      if (llmApiKey) payload.llmApiKey = llmApiKey;
-      if (clearLlmApiKey) payload.clearLlmApiKey = true;
-    }
-    if (useQueryRewrite !== modelConfiguration.useQueryRewrite) {
-      payload.useQueryRewrite = useQueryRewrite;
-    }
-    if (useQueryRouter !== modelConfiguration.useQueryRouter) {
-      payload.useQueryRouter = useQueryRouter;
-    }
-
-    const embeddingChanged =
-      embeddingProvider !== modelConfiguration.embeddingProvider ||
-      embeddingModel !== modelConfiguration.embeddingModel ||
-      embeddingBaseUrl !== modelConfiguration.embeddingBaseUrl ||
-      embeddingDimensions !== modelConfiguration.embeddingDimensions ||
-      Boolean(embeddingApiKey) ||
-      clearEmbeddingApiKey;
-    if (embeddingChanged) {
-      Object.assign(payload, {
-        embeddingProvider,
-        embeddingModel,
-        embeddingBaseUrl,
-        embeddingDimensions,
-      });
-      if (embeddingApiKey) payload.embeddingApiKey = embeddingApiKey;
-      if (clearEmbeddingApiKey) payload.clearEmbeddingApiKey = true;
-    }
-
-    const rerankerChanged =
-      rerankerProvider !== modelConfiguration.rerankerProvider ||
-      rerankerModel !== modelConfiguration.rerankerModel ||
-      rerankerBaseUrl !== modelConfiguration.rerankerBaseUrl ||
-      useReranker !== modelConfiguration.useReranker ||
-      Boolean(rerankerApiKey) ||
-      clearRerankerApiKey;
-    if (rerankerChanged) {
-      Object.assign(payload, {
-        rerankerProvider,
-        rerankerModel,
-        rerankerBaseUrl,
-      });
-      if (useReranker !== modelConfiguration.useReranker) {
-        payload.useReranker = useReranker;
-      }
-      if (rerankerApiKey) payload.rerankerApiKey = rerankerApiKey;
-      if (clearRerankerApiKey) payload.clearRerankerApiKey = true;
-    }
+    const payload = modelPatch(form, modelConfiguration);
     if (Object.keys(payload).length === 0) {
       setNotice({ kind: "error", text: "请先填写或修改至少一项模型配置。" });
       return;
@@ -1704,172 +1627,184 @@ export function App() {
           }
         >
           <div className="workspace-canvas">
-            {activeTab === "assistant" ? (
-              <AssistantPanel
-                practice={practice.current}
-                consumePractice={() => {
-                  practice.current = "";
-                }}
-                onNotesChanged={() => void loadNotes(selectedId!)}
-                libraryId={selectedId ?? ""}
-                studyKey={localKey ?? ""}
-                key={selectedId + "-" + draftKey}
-                onUpload={handleUpload}
-                onCreate={() => setModalView("knowledge-base")}
-                sourceCount={notes.length + documents.length}
-                answerTraces={answerTraces}
-                feedbackByMessage={feedbackByMessage}
-                disabled={!selectedKnowledgeBase}
-                explainRetrieval={explainRetrieval}
-                isAnswering={isAnswering}
-                messages={messages}
-                onAsk={handleAsk}
-                onExplainRetrievalChange={setExplainRetrieval}
-                onFeedback={(messageId, sentiment, reasonCode) =>
-                  void handleAnswerFeedback(messageId, sentiment, reasonCode)
-                }
-                onSelectCitation={handleSelectCitation}
-                selectedConversationId={selectedConversationId}
-                submittingFeedbackId={submittingFeedbackId}
-              />
-            ) : activeTab === "learning" ? (
-              <LearningCenter
-                key={selectedId}
-                library={localKey}
-                knowledgeBaseId={selectedId}
-                notes={notes}
-                busy={isAnswering}
-                onPractice={(text) => {
-                  handleNewConversation();
-                  practice.current = text;
-                  handleNavigate("assistant");
-                }}
-                onNotes={() => handleNavigate("notes")}
-              />
-            ) : activeTab === "research" ? (
-              <ResearchPanel
-                disabled={!selectedKnowledgeBase}
-                evidences={evidences}
-                isRuntimeRunning={isRuntimeRunning}
-                isSaving={isSaving}
-                lastQuery={lastQuery}
-                onSearch={handleSearch}
-                onSelectEvidence={setSelectedEvidence}
-                resultCount={evidences.length}
-                retrievalDiagnostics={retrievalDiagnostics}
-                retrieverName={retrieverName}
-                runtimeEvents={runtimeEvents}
-                runtimeRun={runtimeRun}
-                selectedEvidence={selectedEvidence}
-                onRunAgent={(query, agenticMode) =>
-                  void handleRunAgent(query, agenticMode)
-                }
-              />
-            ) : activeTab === "notes" ? (
-              <NotesPanel
-                key={selectedId}
-                library={localKey ?? ""}
-                documents={documents}
-                notes={notes}
-                revalidatingDocumentId={revalidatingDocumentId}
+            <Suspense
+              fallback={
+                <div role="status" className="mind-map-loading">
+                  正在加载工作区…
+                </div>
+              }
+            >
+              {activeTab === "assistant" ? (
+                <AssistantPanel
+                  practice={practice.current}
+                  consumePractice={() => {
+                    practice.current = "";
+                  }}
+                  onNotesChanged={() => void loadNotes(selectedId!)}
+                  libraryId={selectedId ?? ""}
+                  studyKey={localKey ?? ""}
+                  key={selectedId + "-" + draftKey}
+                  onUpload={handleUpload}
+                  onCreate={() => setModalView("knowledge-base")}
+                  sourceCount={notes.length + documents.length}
+                  answerTraces={answerTraces}
+                  feedbackByMessage={feedbackByMessage}
+                  disabled={!selectedKnowledgeBase}
+                  explainRetrieval={explainRetrieval}
+                  isAnswering={isAnswering}
+                  messages={messages}
+                  onAsk={handleAsk}
+                  onExplainRetrievalChange={setExplainRetrieval}
+                  onFeedback={(messageId, sentiment, reasonCode) =>
+                    void handleAnswerFeedback(messageId, sentiment, reasonCode)
+                  }
+                  onSelectCitation={handleSelectCitation}
+                  selectedConversationId={selectedConversationId}
+                  submittingFeedbackId={submittingFeedbackId}
+                />
+              ) : activeTab === "learning" ? (
+                <LearningCenter
+                  key={selectedId}
+                  library={localKey}
+                  knowledgeBaseId={selectedId}
+                  notes={notes}
+                  busy={isAnswering}
+                  onPractice={(text) => {
+                    handleNewConversation();
+                    practice.current = text;
+                    handleNavigate("assistant");
+                  }}
+                  onNotes={() => handleNavigate("notes")}
+                />
+              ) : activeTab === "research" ? (
+                <ResearchPanel
+                  disabled={!selectedKnowledgeBase}
+                  evidences={evidences}
+                  isRuntimeRunning={isRuntimeRunning}
+                  isSaving={isSaving}
+                  lastQuery={lastQuery}
+                  onSearch={handleSearch}
+                  onSelectEvidence={setSelectedEvidence}
+                  resultCount={evidences.length}
+                  retrievalDiagnostics={retrievalDiagnostics}
+                  retrieverName={retrieverName}
+                  runtimeEvents={runtimeEvents}
+                  runtimeRun={runtimeRun}
+                  selectedEvidence={selectedEvidence}
+                  onRunAgent={(query, agenticMode) =>
+                    void handleRunAgent(query, agenticMode)
+                  }
+                />
+              ) : activeTab === "notes" ? (
+                <NotesPanel
+                  key={selectedId}
+                  library={localKey ?? ""}
+                  documents={documents}
+                  notes={notes}
+                  revalidatingDocumentId={revalidatingDocumentId}
 
-                onEdit={setEditingNote}
-                onRetryDocument={(document) =>
-                  void handleRetryDocument(document)
-                }
-                onRevalidateDocument={(document) =>
-                  void handleRevalidateDocumentSource(document)
-                }
-                onArchiveDocument={(document) => {
-                  setDocumentTarget(document);
-                  setModalView("document-archive");
-                }}
-                onReadDocument={(document) => {
-                  const requestId = ++documentReadRequestRef.current;
-                  setDocumentTarget(document);
-                  setDocumentDetail(null);
-                  setModalView("document-reader");
-                  void api
-                    .getDocument(document.id)
-                    .then((detail) => {
-                      if (requestId === documentReadRequestRef.current) {
-                        setDocumentDetail(detail);
-                      }
-                    })
-                    .catch((error) => {
-                      if (requestId !== documentReadRequestRef.current) return;
-                      setNotice({
-                        kind: "error",
-                        text: getErrorMessage(error, "读取文档失败。"),
+                  onEdit={setEditingNote}
+                  onRetryDocument={(document) =>
+                    void handleRetryDocument(document)
+                  }
+                  onRevalidateDocument={(document) =>
+                    void handleRevalidateDocumentSource(document)
+                  }
+                  onArchiveDocument={(document) => {
+                    setDocumentTarget(document);
+                    setModalView("document-archive");
+                  }}
+                  onReadDocument={(document) => {
+                    const requestId = ++documentReadRequestRef.current;
+                    setDocumentTarget(document);
+                    setDocumentDetail(null);
+                    setModalView("document-reader");
+                    void api
+                      .getDocument(document.id)
+                      .then((detail) => {
+                        if (requestId === documentReadRequestRef.current) {
+                          setDocumentDetail(detail);
+                        }
+                      })
+                      .catch((error) => {
+                        if (requestId !== documentReadRequestRef.current)
+                          return;
+                        setNotice({
+                          kind: "error",
+                          text: getErrorMessage(error, "读取文档失败。"),
+                        });
+                        setDocumentTarget(null);
+                        setModalView(null);
                       });
-                      setDocumentTarget(null);
-                      setModalView(null);
-                    });
-                }}
+                  }}
 
-                retryingDocumentId={retryingDocumentId}
-              />
-            ) : activeTab === "mindMap" ? (
-              <Suspense fallback={<MindMapLoading />}>
+                  retryingDocumentId={retryingDocumentId}
+                />
+              ) : activeTab === "mindMap" ? (
                 <MindMapPanel
                   knowledgeBase={selectedKnowledgeBase}
                   onNotice={setNotice}
                 />
-              </Suspense>
-            ) : (
-              <SettingsPanel
-                configuration={runtimeConfiguration}
-                connectionResults={connectionResults}
-                extensionCatalog={extensionCatalog}
-                isSavingConfiguration={isSavingConfiguration}
-                isTestingConnection={isTestingConnection}
-                isRebuilding={isRebuildingEmbeddings}
-                isRebuildingGraph={isRebuildingGraph}
-                isRechunking={isRechunkingDocuments}
-                isLoadingTags={isLoadingTags}
-                isLoadingFeedbackGovernance={isLoadingFeedbackGovernance}
-                isSavingTag={isSavingTag}
-                knowledgeBaseName={selectedKnowledgeBase?.name ?? null}
-                knowledgeTags={knowledgeTags}
-                modelConfiguration={modelConfiguration}
-                feedbackTriages={feedbackTriages}
-                feedbackKnowledgeDrafts={feedbackKnowledgeDrafts}
-                feedbackEvaluationCases={feedbackEvaluationCases}
-                pendingTagAssignments={tagAssignments.filter(
-                  (assignment) => assignment.state === "pending",
-                )}
-                reviewingTagAssignmentId={reviewingTagAssignmentId}
-                processingFeedbackGovernanceId={processingFeedbackGovernanceId}
-                onArchiveTag={(tag) => void handleArchiveKnowledgeTag(tag)}
-                onCreateTag={handleCreateKnowledgeTag}
-                onRebuildEmbeddings={() => void handleRebuildEmbeddings()}
-                onRebuildGraph={() => void handleRebuildGraph()}
-                onRechunkDocuments={() => void handleRechunkDocuments()}
-                onReviewTagAssignment={(assignment, decision) =>
-                  void handleReviewKnowledgeTagAssignment(assignment, decision)
-                }
-                onResolveFeedbackTriage={(triage, target) =>
-                  void handleResolveFeedbackTriage(triage, target)
-                }
-                onCreateFeedbackKnowledgeDraft={(payload) =>
-                  void handleCreateFeedbackKnowledgeDraft(payload)
-                }
-                onCreateFeedbackEvaluationCase={(payload) =>
-                  void handleCreateFeedbackEvaluationCase(payload)
-                }
-                onReviewFeedbackKnowledgeDraft={(draft, decision) =>
-                  void handleReviewFeedbackKnowledgeDraft(draft, decision)
-                }
-                onReviewFeedbackEvaluationCase={(evaluationCase, decision) =>
-                  void handleReviewFeedbackEvaluationCase(
-                    evaluationCase,
-                    decision,
-                  )
-                }
-                onSaveConfiguration={handleSaveModelConfiguration}
-                onTestConnection={handleTestModelConnection}
-              />
-            )}
+              ) : (
+                <SettingsPanel
+                  configuration={runtimeConfiguration}
+                  connectionResults={connectionResults}
+                  extensionCatalog={extensionCatalog}
+                  isSavingConfiguration={isSavingConfiguration}
+                  isTestingConnection={isTestingConnection}
+                  isRebuilding={isRebuildingEmbeddings}
+                  isRebuildingGraph={isRebuildingGraph}
+                  isRechunking={isRechunkingDocuments}
+                  isLoadingTags={isLoadingTags}
+                  isLoadingFeedbackGovernance={isLoadingFeedbackGovernance}
+                  isSavingTag={isSavingTag}
+                  knowledgeBaseName={selectedKnowledgeBase?.name ?? null}
+                  knowledgeTags={knowledgeTags}
+                  modelConfiguration={modelConfiguration}
+                  feedbackTriages={feedbackTriages}
+                  feedbackKnowledgeDrafts={feedbackKnowledgeDrafts}
+                  feedbackEvaluationCases={feedbackEvaluationCases}
+                  pendingTagAssignments={tagAssignments.filter(
+                    (assignment) => assignment.state === "pending",
+                  )}
+                  reviewingTagAssignmentId={reviewingTagAssignmentId}
+                  processingFeedbackGovernanceId={
+                    processingFeedbackGovernanceId
+                  }
+                  onArchiveTag={(tag) => void handleArchiveKnowledgeTag(tag)}
+                  onCreateTag={handleCreateKnowledgeTag}
+                  onRebuildEmbeddings={() => void handleRebuildEmbeddings()}
+                  onRebuildGraph={() => void handleRebuildGraph()}
+                  onRechunkDocuments={() => void handleRechunkDocuments()}
+                  onReviewTagAssignment={(assignment, decision) =>
+                    void handleReviewKnowledgeTagAssignment(
+                      assignment,
+                      decision,
+                    )
+                  }
+                  onResolveFeedbackTriage={(triage, target) =>
+                    void handleResolveFeedbackTriage(triage, target)
+                  }
+                  onCreateFeedbackKnowledgeDraft={(payload) =>
+                    void handleCreateFeedbackKnowledgeDraft(payload)
+                  }
+                  onCreateFeedbackEvaluationCase={(payload) =>
+                    void handleCreateFeedbackEvaluationCase(payload)
+                  }
+                  onReviewFeedbackKnowledgeDraft={(draft, decision) =>
+                    void handleReviewFeedbackKnowledgeDraft(draft, decision)
+                  }
+                  onReviewFeedbackEvaluationCase={(evaluationCase, decision) =>
+                    void handleReviewFeedbackEvaluationCase(
+                      evaluationCase,
+                      decision,
+                    )
+                  }
+                  onSaveConfiguration={handleSaveModelConfiguration}
+                  onTestConnection={handleTestModelConnection}
+                />
+              )}
+            </Suspense>
           </div>
           {selectedEvidence && activeTab !== "mindMap" && (
             <Inspector
@@ -1993,10 +1928,6 @@ export function App() {
       )}
     </main>
   );
-}
-
-function MindMapLoading() {
-  return <div className="mind-map-loading">正在加载导图画布...</div>;
 }
 
 function NoticeBanner({

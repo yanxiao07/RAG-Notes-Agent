@@ -1,0 +1,7 @@
+# Match Prettier on Windows checkouts as well as Linux CI.
+*.ts text eol=lf
+*.tsx text eol=lf
+*.mjs text eol=lf
+*.css text eol=lf
+*.json text eol=lf
+*.html text eol=lf
