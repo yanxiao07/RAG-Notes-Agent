@@ -136,7 +136,7 @@ class StructuredChunker:
     """按标题、段落与句子边界切分，并保留有限重叠以降低跨块语义断裂。"""
 
     name = "structured"
-    version = "1.2.0"
+    version = "1.3.0"
 
     def __init__(self, *, max_characters: int = 900, overlap_characters: int = 120) -> None:
         self.max_characters = max_characters
@@ -152,18 +152,27 @@ class StructuredChunker:
             if buffer and section_heading != heading:
                 self._append_chunk(chunks, buffer, heading)
                 buffer = ""
-            unit = self._with_heading(section_heading, paragraph)
-            if buffer and len(buffer) + len(unit) + 2 > self.max_characters:
-                self._append_chunk(chunks, buffer, heading)
-                buffer = "" if self._contains_code_fence(buffer) else self._overlap(buffer)
-            for part in self._split_long_unit(unit):
-                if buffer and len(buffer) + len(part) + 2 > self.max_characters:
+            # 同一块内只保留一次标题，避免把选择题题干复制到每个选项前。
+            new_chunk = len(buffer) + len(paragraph) + 2 > self.max_characters
+            unit = (
+                self._with_heading(section_heading, paragraph)
+                if not buffer or new_chunk
+                else paragraph
+            )
+            for i, part in enumerate(self._split_long_unit(unit)):
+                if buffer and (
+                    (i == 0 and new_chunk) or len(buffer) + len(part) + 2 > self.max_characters
+                ):
                     self._append_chunk(chunks, buffer, heading)
-                    buffer = (
-                        ""
-                        if self._contains_code_fence(buffer) or self._contains_code_fence(part)
-                        else self._overlap(buffer)
-                    )
+                    room = self.max_characters - len(part) - 2
+                    if (
+                        room <= 0
+                        or self._contains_code_fence(buffer)
+                        or self._contains_code_fence(part)
+                    ):
+                        buffer = ""
+                    else:
+                        buffer = self._overlap(buffer)[-room:].lstrip()
                 buffer = f"{buffer}\n\n{part}".strip()
                 heading = section_heading or heading
         if buffer:
@@ -234,19 +243,23 @@ class StructuredChunker:
             # 代码块优先保持完整；过长时按代码行拆分，并为每个片段补齐围栏，
             # 防止 Markdown 渲染器把后续正文误识别为代码或直接丢弃代码段。
             return self._split_fenced_unit(unit)
+        # 给续块保留重叠空间，避免满长单元拼接后突破上限。
+        capacity = self.max_characters - min(
+            max(0, self.overlap_characters) + 2, self.max_characters // 2
+        )
         sentences = re.split(r"(?<=[。！？；.!?;])\s+|\n", unit)
         parts: list[str] = []
         buffer = ""
         for sentence in (item.strip() for item in sentences if item.strip()):
-            if len(sentence) > self.max_characters:
+            if len(sentence) > capacity:
                 if buffer:
                     parts.append(buffer)
                     buffer = ""
                 parts.extend(
-                    sentence[index : index + self.max_characters]
-                    for index in range(0, len(sentence), self.max_characters)
+                    sentence[index : index + capacity]
+                    for index in range(0, len(sentence), capacity)
                 )
-            elif buffer and len(buffer) + len(sentence) + 1 > self.max_characters:
+            elif buffer and len(buffer) + len(sentence) + 1 > capacity:
                 parts.append(buffer)
                 buffer = sentence
             else:

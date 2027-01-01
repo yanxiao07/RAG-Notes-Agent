@@ -18,7 +18,7 @@ def test_extension_catalog_lists_only_deployed_builtin_extensions(client: TestCl
     payload = response.json()
     assert {(item["name"], item["version"]) for item in payload["chunkers"]} == {
         ("paragraph", "1.0.0"),
-        ("structured", "1.2.0"),
+        ("structured", "1.3.0"),
     }
     assert {item["name"] for item in payload["parsers"]} >= {
         "docx",

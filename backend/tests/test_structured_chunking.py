@@ -80,3 +80,15 @@ def test_numeric_fact_is_not_discarded_as_a_section_heading() -> None:
         assert len(chunks) == 1 and chunks[0].content == text
     parsed = PlainTextParser().parse(title="课程", content="1.2 评分规则\n\n平时成绩占30%。")
     assert StructuredChunker().chunk(parsed)[0].metadata["section"] == "1.2 评分规则"
+
+
+def test_heading_only_once_and_overlap_fits_character_budget():
+    parsed = PlainTextParser().parse(
+        title="习题",
+        content="1. [单选] 编译流程\n\nA. 前端\n\nB. 后端\n\n正确答案 A\n\n" + "x" * 120,
+    )
+    chunks = StructuredChunker(max_characters=60, overlap_characters=15).chunk(parsed)
+    assert chunks[0].content.count("编译流程") == 1
+    assert max(len(x.content) for x in chunks) <= 60
+    assert all(x.metadata["section"] == "1. [单选] 编译流程" for x in chunks)
+    assert sum(x.content.count("x") for x in chunks) >= 120
