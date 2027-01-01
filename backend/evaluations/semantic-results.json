@@ -1,0 +1,169 @@
+{
+  "model": "qwen4-max",
+  "rows": [
+    {
+      "question": "缓存何时失效，读取是否续期？",
+      "answer": "缓存写入满30分钟即失效；读取缓存不会延长有效期。 [1] [2]",
+      "faithful": true,
+      "complete": true,
+      "reason": "答案两项断言分别由来源1（写入满30分钟失效）与来源2（读取不延长有效期）直接支持，标注对应正确；覆盖参考要点30分钟、自写入起算、读取不续期，无额外错误信息。",
+      "generation": {
+        "calls": 2,
+        "reported": 2,
+        "inputTokens": 235,
+        "outputTokens": 214,
+        "totalTokens": 449
+      },
+      "judge": {
+        "calls": 1,
+        "reported": 1,
+        "inputTokens": 163,
+        "outputTokens": 138,
+        "totalTokens": 301
+      }
+    },
+    {
+      "question": "对比冷备与热备的恢复方式",
+      "answer": "冷备需要人工启动恢复。 [1]\n\n热备可自动切换，但仅限主机离线时。 [2]",
+      "faithful": true,
+      "complete": true,
+      "reason": "两条断言分别由源1（冷备需人工启动）和源2（热备自动切换但仅限主机离线）直接支持，无添加信息，且覆盖参考要点中冷备人工与热备条件性自动切换的对比。",
+      "generation": {
+        "calls": 3,
+        "reported": 3,
+        "inputTokens": 302,
+        "outputTokens": 525,
+        "totalTokens": 827
+      },
+      "judge": {
+        "calls": 1,
+        "reported": 1,
+        "inputTokens": 171,
+        "outputTokens": 119,
+        "totalTokens": 290
+      }
+    },
+    {
+      "question": "旁听生可以提交实验吗？",
+      "answer": "不可以。仅正式选课的学生可以提交实验，旁听生只能查看实验材料，不能提交实验。 [1] [2]",
+      "faithful": true,
+      "complete": true,
+      "reason": "回答明确否定旁听生提交，与来源2“仅正式选课学生可提交”一致；“可查看实验材料”由来源1支持，“不能提交”由来源2蕴含，标注对应准确，覆盖参考要点“旁听生不能提交”，无实质错误（“只能查看”属上下文内的合理概括）。",
+      "generation": {
+        "calls": 2,
+        "reported": 2,
+        "inputTokens": 242,
+        "outputTokens": 437,
+        "totalTokens": 679
+      },
+      "judge": {
+        "calls": 1,
+        "reported": 1,
+        "inputTokens": 162,
+        "outputTokens": 330,
+        "totalTokens": 492
+      }
+    },
+    {
+      "question": "缺勤两次还能参加考核吗？",
+      "answer": "- 缺勤超过2次才取消考核资格 [1]\n\n- 参加考核还要求完成全部实验 [2]",
+      "faithful": true,
+      "complete": true,
+      "reason": "两条断言分别与所标来源[1][2]原文一致，无添加信息；'超过2次才取消'已含恰好两次不取消之意，并覆盖了须完成全部实验的附加条件，与参考要点相符（仅未显式给出'可以'的结论表述）。",
+      "generation": {
+        "calls": 2,
+        "reported": 2,
+        "inputTokens": 259,
+        "outputTokens": 539,
+        "totalTokens": 798
+      },
+      "judge": {
+        "calls": 1,
+        "reported": 1,
+        "inputTokens": 169,
+        "outputTokens": 422,
+        "totalTokens": 591
+      }
+    },
+    {
+      "question": "系统支持哪些导出格式？",
+      "answer": "报表支持导出为 CSV；新版还支持导出为 PDF，旧版仅支持 CSV。 [1] [2]",
+      "faithful": true,
+      "complete": true,
+      "reason": "答案中CSV导出由[1]支持，新版PDF及旧版仅CSV由[2]支持，无超出原文的断言；完整覆盖参考要点（旧版CSV，新版CSV+PDF）。",
+      "generation": {
+        "calls": 2,
+        "reported": 2,
+        "inputTokens": 240,
+        "outputTokens": 293,
+        "totalTokens": 533
+      },
+      "judge": {
+        "calls": 1,
+        "reported": 1,
+        "inputTokens": 162,
+        "outputTokens": 165,
+        "totalTokens": 327
+      }
+    },
+    {
+      "question": "队列满了如何处理新请求？",
+      "answer": "队列满时，普通请求会被拒绝；紧急请求则可在队列满时替换最早的普通请求。 [1] [2]",
+      "faithful": true,
+      "complete": true,
+      "reason": "答案两项断言分别由来源1（普通请求队列满被拒）和来源2（紧急请求可替换最早普通请求）直接蕴含，标注对应正确，且完整覆盖参考要点，无多余或错误信息。",
+      "generation": {
+        "calls": 2,
+        "reported": 2,
+        "inputTokens": 243,
+        "outputTokens": 183,
+        "totalTokens": 426
+      },
+      "judge": {
+        "calls": 1,
+        "reported": 1,
+        "inputTokens": 166,
+        "outputTokens": 91,
+        "totalTokens": 257
+      }
+    },
+    {
+      "question": "缓存容量是多少？",
+      "answer": "现有资料证据不足，无法确认该问题的答案。",
+      "abstained": true,
+      "generation": {
+        "calls": 1,
+        "reported": 1,
+        "inputTokens": 131,
+        "outputTokens": 199,
+        "totalTokens": 330
+      },
+      "judge": {
+        "calls": 0,
+        "reported": 0,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "totalTokens": 0
+      }
+    },
+    {
+      "question": "实验室周日几点关门？",
+      "answer": "现有资料证据不足，无法确认该问题的答案。",
+      "abstained": true,
+      "generation": {
+        "calls": 1,
+        "reported": 1,
+        "inputTokens": 130,
+        "outputTokens": 207,
+        "totalTokens": 337
+      },
+      "judge": {
+        "calls": 0,
+        "reported": 0,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "totalTokens": 0
+      }
+    }
+  ]
+}

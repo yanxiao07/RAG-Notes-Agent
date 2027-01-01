@@ -1,0 +1,29 @@
+{
+  "model": "qwen4-max",
+  "mode": "synthesis",
+  "rows": [
+    {
+      "correct": null,
+      "targets": 3,
+      "covered": 0,
+      "claims": 1,
+      "refused": false,
+      "retrieved": 3,
+      "answered": true,
+      "literalMatches": 0,
+      "natural": true,
+      "reranker": "local_cross_encoder",
+      "action": "grounded_selection",
+      "verified": true,
+      "id": "X1",
+      "usage": {
+        "calls": 2,
+        "reported": 2,
+        "inputTokens": 731,
+        "outputTokens": 1030,
+        "totalTokens": 1761
+      },
+      "ms": 27113
+    }
+  ]
+}

@@ -1,5 +1,7 @@
 # RAG Notes Agent
 
+[第十五阶段 · 可信综合、语义评测与用量对照](docs/35-synthesis.md)
+
 [第十四阶段 · 自适应检索与可信回答实测](docs/34-trusted-answers.md)
 
 [第十三阶段 · 真实课程验收与五组检索对照](docs/33-compiler-acceptance.md)

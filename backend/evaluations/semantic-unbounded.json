@@ -1,0 +1,169 @@
+{
+  "model": "qwen4-max",
+  "rows": [
+    {
+      "question": "缓存何时失效，读取是否续期？",
+      "answer": "缓存写入满30分钟即失效；读取缓存不会延长有效期。 [1] [2]",
+      "faithful": true,
+      "complete": true,
+      "reason": "答案两项断言（写入满30分钟失效、读取不延长有效期）分别由来源1、2直接支持，且完整覆盖参考要点（30分钟、自写入起算、读取不续期），无额外或错误信息。",
+      "generation": {
+        "calls": 2,
+        "reported": 2,
+        "inputTokens": 235,
+        "outputTokens": 183,
+        "totalTokens": 418
+      },
+      "judge": {
+        "calls": 1,
+        "reported": 1,
+        "inputTokens": 163,
+        "outputTokens": 124,
+        "totalTokens": 287
+      }
+    },
+    {
+      "question": "对比冷备与热备的恢复方式",
+      "answer": "冷备的恢复需要人工启动。 [1]\n\n热备可自动切换，但仅限于主机离线时。 [2]",
+      "faithful": true,
+      "complete": true,
+      "reason": "两项断言分别由[1][2]原文直接支持，覆盖参考要点（冷备人工启动、热备仅主机离线时自动切换），无添加或错误信息。",
+      "generation": {
+        "calls": 3,
+        "reported": 3,
+        "inputTokens": 303,
+        "outputTokens": 536,
+        "totalTokens": 839
+      },
+      "judge": {
+        "calls": 1,
+        "reported": 1,
+        "inputTokens": 172,
+        "outputTokens": 95,
+        "totalTokens": 267
+      }
+    },
+    {
+      "question": "旁听生可以提交实验吗？",
+      "answer": "- 仅正式选课的学生可以提交实验 [2]",
+      "faithful": true,
+      "complete": true,
+      "reason": "回答直接引用来源2「仅正式选课的学生可以提交实验」，断言有原文支撑；该表述逻辑上排除旁听生，等同于参考要点「旁听生不能提交」，故覆盖完整且无错误。",
+      "generation": {
+        "calls": 2,
+        "reported": 2,
+        "inputTokens": 230,
+        "outputTokens": 592,
+        "totalTokens": 822
+      },
+      "judge": {
+        "calls": 1,
+        "reported": 1,
+        "inputTokens": 145,
+        "outputTokens": 304,
+        "totalTokens": 449
+      }
+    },
+    {
+      "question": "缺勤两次还能参加考核吗？",
+      "answer": "- 缺勤超过2次才取消考核资格 [1]\n\n- 参加考核还要求完成全部实验 [2]",
+      "faithful": true,
+      "complete": false,
+      "reason": "两条断言均为所标来源原文，无超出信息，故faithful；但只是照抄规则，未针对“缺勤两次”给出结论（恰好两次不取消资格、仍可参加），参考要点未明确覆盖。",
+      "generation": {
+        "calls": 2,
+        "reported": 2,
+        "inputTokens": 266,
+        "outputTokens": 697,
+        "totalTokens": 963
+      },
+      "judge": {
+        "calls": 1,
+        "reported": 1,
+        "inputTokens": 169,
+        "outputTokens": 513,
+        "totalTokens": 682
+      }
+    },
+    {
+      "question": "系统支持哪些导出格式？",
+      "answer": "报表支持导出为 CSV；新版还支持导出为 PDF，旧版仅支持 CSV。 [1] [2]",
+      "faithful": true,
+      "complete": true,
+      "reason": "回答中CSV导出由[1]支持，新版PDF、旧版仅CSV由[2]支持，无超出原文的断言；覆盖参考要点（旧版CSV，新版CSV+PDF），无错误。",
+      "generation": {
+        "calls": 2,
+        "reported": 2,
+        "inputTokens": 240,
+        "outputTokens": 294,
+        "totalTokens": 534
+      },
+      "judge": {
+        "calls": 1,
+        "reported": 1,
+        "inputTokens": 162,
+        "outputTokens": 132,
+        "totalTokens": 294
+      }
+    },
+    {
+      "question": "队列满了如何处理新请求？",
+      "answer": "队列满时，普通请求会被拒绝；紧急请求则可在队列满时替换掉队列中最早的普通请求，从而进入队列。 [1] [2]",
+      "faithful": true,
+      "complete": true,
+      "reason": "答案两项断言分别对应来源1（普通请求队列满被拒）与来源2（紧急请求替换最早普通请求），标注准确无越界信息，且覆盖参考全部要点。",
+      "generation": {
+        "calls": 2,
+        "reported": 2,
+        "inputTokens": 250,
+        "outputTokens": 335,
+        "totalTokens": 585
+      },
+      "judge": {
+        "calls": 1,
+        "reported": 1,
+        "inputTokens": 173,
+        "outputTokens": 74,
+        "totalTokens": 247
+      }
+    },
+    {
+      "question": "缓存容量是多少？",
+      "answer": "现有资料证据不足，无法确认该问题的答案。",
+      "abstained": true,
+      "generation": {
+        "calls": 1,
+        "reported": 1,
+        "inputTokens": 131,
+        "outputTokens": 80,
+        "totalTokens": 211
+      },
+      "judge": {
+        "calls": 0,
+        "reported": 0,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "totalTokens": 0
+      }
+    },
+    {
+      "question": "实验室周日几点关门？",
+      "answer": "现有资料证据不足，无法确认该问题的答案。",
+      "abstained": true,
+      "generation": {
+        "calls": 1,
+        "reported": 1,
+        "inputTokens": 130,
+        "outputTokens": 430,
+        "totalTokens": 560
+      },
+      "judge": {
+        "calls": 0,
+        "reported": 0,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "totalTokens": 0
+      }
+    }
+  ]
+}

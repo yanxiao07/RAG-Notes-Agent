@@ -100,7 +100,8 @@ def run(args):
             parent_child_enabled=False,
             model_retry_attempts=0,
             llm_max_output_tokens=1800,
-            adaptive_retrieval_enabled=args.mode == "adaptive",
+            adaptive_retrieval_enabled=args.mode != "fixed",
+            synthesis_enabled=args.mode == "synthesis",
         )
     )
     questions = {
@@ -108,7 +109,9 @@ def run(args):
         for c in csv.DictReader(CASES.read_text("utf8").splitlines())
         if c["id"] in GOLD
     }
-    dest = ROOT / f"trusted-{args.mode}.json"
+    dest = ROOT / (
+        "trusted-budget.json" if args.mode == "synthesis" else f"trusted-{args.mode}.json"
+    )
     report: dict = dict(model=config.llm_model, mode=args.mode, rows=[])
     for path, digest, title, group in [
         (args.compiler, SOURCE, "编译原理", questions),
@@ -148,6 +151,14 @@ def run(args):
                     answer = "".join(service.stream_answer(prepared))
                     service.complete_answer(session, prepared=prepared, content=answer)
                     row = measure(answer, [e.content for e in prepared.generation_evidence], gold)
+                    if args.mode == "synthesis":
+                        row["answered"] = bool(row["claims"])
+                        row["correct"] = None if gold else row["refused"]
+                        row["literalMatches"] = row.pop("valid")
+                        row["natural"] = any(
+                            "[" in line and not line.startswith("- ")
+                            for line in answer.splitlines()
+                        )
                     row.update(
                         reranker=retrieval.reranker_name,
                         action=prepared.provider.name,
@@ -175,7 +186,7 @@ def run(args):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--live", action="store_true", required=True)
-    parser.add_argument("--mode", choices=["fixed", "adaptive"], required=True)
+    parser.add_argument("--mode", choices=["fixed", "adaptive", "synthesis"], required=True)
     parser.add_argument("--compiler", type=Path, required=True)
     parser.add_argument("--database", type=Path, required=True)
     run(parser.parse_args())
