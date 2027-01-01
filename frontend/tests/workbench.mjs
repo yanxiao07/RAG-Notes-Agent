@@ -248,11 +248,16 @@ try {
     .waitFor();
   await shot("effort-menu");
   await page.keyboard.press("Escape");
+  await page.getByRole("menu").waitFor({ state: "detached" });
+  const menu = page.getByRole("menu", { name: "资料来源" });
   for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 820 });
-    await btn("资料来源").click();
-    const menu = page.getByRole("menu", { name: "资料来源" });
+    // 等待上一次关闭后的焦点恢复，再从键盘打开，避免视口切换中指针落在移动的触发器上。
+    await btn("资料来源").press("Enter");
     await menu.waitFor();
+    await menu.evaluate((el) =>
+      Promise.all(el.getAnimations().map((a) => a.finished)),
+    );
     const box = await menu.boundingBox();
     assert(
       box.x >= 0 &&
@@ -262,6 +267,10 @@ try {
     );
     if (width === 390) await shot("menu-mobile");
     await page.keyboard.press("Escape");
+    await menu.waitFor({ state: "detached" });
+    await page.waitForFunction(
+      () => document.activeElement?.getAttribute("aria-label") === "资料来源",
+    );
   }
   await btn("思考强度").click();
   await page.keyboard.press("Escape");
