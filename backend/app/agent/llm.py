@@ -117,6 +117,10 @@ class EvidenceSynthesisLLM:
         return "这是 RAG Notes Agent 的工作台操作问题，可以直接在当前页面完成相关操作。"
 
 
+class OutputLimit(ModelUnavailableError):
+    """流式网关明确报告长度限制。"""
+
+
 class OpenAICompatibleLLM:
     """OpenAI Chat Completions 兼容流式 Provider。"""
 
@@ -131,6 +135,7 @@ class OpenAICompatibleLLM:
         self.model_name = settings.llm_model
         self._api_key = settings.llm_api_key
         self._url = f"{settings.llm_base_url.rstrip('/')}/chat/completions"
+        self.previous_usage: list[object] = []
         self._timeout = settings.llm_timeout_seconds
         self._settings = settings
 
@@ -141,6 +146,91 @@ class OpenAICompatibleLLM:
         evidence: list[GroundingEvidence],
         response_mode: str,
         route_reason: str = "knowledge_request",
+    ) -> Iterator[str]:
+        turns = conversation
+        parts: list[str] = []
+        study = route_reason == "study_chat" and response_mode == "direct" and not evidence
+        limit = self._settings.llm_auto_continuations if study else 0
+        outline = (
+            study
+            and bool(conversation)
+            and bool(
+                re.search("复习大纲|期末复习|复习提纲|速通|长文|详细讲解", conversation[-1].content)
+            )
+        )
+        split = False
+        if outline and self.effort == "auto" and "low" in supported_efforts(self._settings):
+            self.effort = "low"
+        if outline:
+            turns = [
+                *conversation,
+                ChatTurn(
+                    role="user",
+                    content="请直接开始正文。按章节组织，先覆盖全部核心考点，图解用短标签和紧凑的独立小图，避免过长的横向链。",
+                ),
+            ]
+        for step in range(limit + 1):
+            start = len(parts)
+            try:
+                for fragment in self._stream_once(turns, evidence, response_mode, route_reason):
+                    parts.append(fragment)
+                    yield fragment
+                if split and step == 1:
+                    self.previous_usage.append(self.usage)
+                    self.usage = None
+                    yield "\n\n"
+                    turns = [
+                        *conversation,
+                        ChatTurn(role="assistant", content="".join(parts)[-8000:]),
+                        ChatTurn(
+                            role="user",
+                            content="接着完成后半部分，保持章节序号，避免重复，最多一张紧凑图，直接输出正文。",
+                        ),
+                    ]
+                    continue
+                return
+            except ModelUnavailableError as exc:
+                text = "".join(parts)
+                if (
+                    outline
+                    and not text.strip()
+                    and step == 0
+                    and limit >= 2
+                    and isinstance(exc, OutputLimit)
+                ):
+                    split = True
+                    self.previous_usage.append(self.usage)
+                    self.usage = None
+                    turns = [
+                        *conversation,
+                        ChatTurn(
+                            role="user",
+                            content="分两次生成。这次只写前半部分的章节，控制在600字左右，只画一张小图，直接输出正文。",
+                        ),
+                    ]
+                    continue
+                if not study or not text.strip():
+                    raise
+                if not isinstance(exc, OutputLimit) or step == limit or len(parts) == start:
+                    break
+                self.previous_usage.append(self.usage)
+                self.usage = None
+                turns = [
+                    *conversation,
+                    ChatTurn(role="assistant", content=text[-8000:]),
+                    ChatTurn(
+                        role="user",
+                        content="上一条因长度限制中断。从最后一个字符后直接续写，不重复已写内容，不加开场白。若在图表或代码块中，先补全该块。",
+                    ),
+                ]
+        yield "\n\n> 本轮输出已暂停，已保留正文。点击「继续生成」接着写。"
+
+    def _stream_once(
+        self,
+        conversation: list[ChatTurn],
+        evidence: list[GroundingEvidence],
+        response_mode: str,
+        route_reason: str,
     ) -> Iterator[str]:
         # 部分兼容网关要求单条起始系统消息、用户与助手严格交替，且最后是用户。
         system = (
@@ -244,8 +334,8 @@ class OpenAICompatibleLLM:
                                 yielded = True
                                 visible = visible or bool(content.strip())
                                 yield content
-                        if finish == "length":
-                            raise ModelUnavailableError(
+                        if finish in {"length", "max_tokens"}:
+                            raise OutputLimit(
                                 message="已达到模型输出上限，请降低思考强度或拆分问题后重试。"
                             )
                         if not visible:

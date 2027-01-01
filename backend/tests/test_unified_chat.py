@@ -69,8 +69,33 @@ def test_truncated_stream_does_not_publish_reasoning_or_partial_json(dialog):
     assert "PRIVATE" not in str(row)
     assert row["usage"]["totalTokens"] == 12
     chunks[:] = [{"delta": {"content": "半截"}, "finish_reason": "length"}]
-    assert ask("重试", "off")["state"] == "failed"
-    assert len(calls) == 2
+    row = ask("重试", "off")
+    assert row["state"] == "completed" and row["content"].startswith("半截")
+    assert "继续生成" in row["content"]
+    assert len(calls) <= 4
+    assert row["usage"]["totalTokens"] == 12 * (len(calls) - 1)
+
+
+def test_outline_continues_in_same_message(dialog, monkeypatch):
+    ask, calls, chunks = dialog
+    original = httpx.Client.stream
+
+    @contextmanager
+    def stream(self, method, url, **kwargs):
+        chunks[:] = [
+            {
+                "delta": {"content": "第二章" if calls else "第一章。"},
+                "finish_reason": "stop" if calls else "length",
+            }
+        ]
+        with original(self, method, url, **kwargs) as response:
+            yield response
+
+    monkeypatch.setattr(httpx.Client, "stream", stream)
+    row = ask("编译原理复习大纲", "off")
+    assert row["content"] == "第一章。第二章"
+    assert row["usage"]["totalTokens"] == 24
+    assert calls[1]["messages"][-2]["content"] == "第一章。"
 
 
 def test_bounded_plan(dialog, monkeypatch):
@@ -293,3 +318,24 @@ def test_history_offset_does_not_repeat_first_page(client):
     assert first["hasMore"] and not second["hasMore"]
     assert len({x["id"] for x in first["items"] + second["items"]}) == 3
     assert client.get(path, params={"offset": -1}).status_code == 422
+
+
+def test_outline_empty_first_budget_splits_without_leaking_reasoning(dialog, monkeypatch):
+    ask, calls, chunks = dialog
+    original = httpx.Client.stream
+
+    @contextmanager
+    def stream(self, method, url, **kwargs):
+        chunks[:] = (
+            [{"delta": {"reasoning_content": "PRIVATE"}, "finish_reason": "length"}]
+            if not calls
+            else [{"delta": {"content": f"章节{len(calls)}"}, "finish_reason": "stop"}]
+        )
+        with original(self, method, url, **kwargs) as response:
+            yield response
+
+    monkeypatch.setattr(httpx.Client, "stream", stream)
+    row = ask("编译原理复习大纲", "off")
+    assert row["content"] == "章节1\n\n章节2"
+    assert row["usage"]["totalTokens"] == 36
+    assert "PRIVATE" not in str(calls)

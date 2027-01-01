@@ -288,6 +288,12 @@ class ConversationService:
                 if history[i].role != "assistant" or history[i - 1].role != "user":
                     continue
                 size = len(history[i].content) + len(history[i - 1].content)
+                if size > remaining and not recent:
+                    recent = [
+                        ChatTurn(role="user", content=history[i - 1].content[:2000]),
+                        ChatTurn(role="assistant", content=history[i].content[-10000:]),
+                    ]
+                    break
                 if size > remaining or len(recent) >= context_turns * 2:
                     break
                 recent[:0] = history[i - 1 : i + 1]
@@ -927,6 +933,8 @@ def needs_sources(question: str) -> bool:
 
 def save_report(run: AgentRun, message: ConversationMessage, prepared: PreparedAnswer) -> None:
     if getattr(prepared.provider, "called", False):
+        for usage in getattr(prepared.provider, "previous_usage", []):
+            prepared.usage.record(usage)
         prepared.usage.record(getattr(prepared.provider, "usage", None))
     source = (
         "library"
