@@ -1,3 +1,4 @@
+import { X, FileText } from "lucide-react";
 import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { get, set, del } from "idb-keyval";
@@ -69,14 +70,20 @@ export function AnswerDocument({
       notify("保存失败，请导出 Markdown");
     }
   }
-  return createPortal(
-    <Modal
-      title="文稿工作区"
-      className="answer-document"
-      onClose={() => {
-        if (text === saved || confirm("有未保存的修改，仍要关闭吗？")) close();
-      }}
-    >
+  const [wide, setWide] = useState(
+    () => matchMedia("(min-width: 1120px)").matches,
+  );
+  useEffect(() => {
+    const query = matchMedia("(min-width: 1120px)");
+    const change = () => setWide(query.matches);
+    query.addEventListener("change", change);
+    return () => query.removeEventListener("change", change);
+  }, []);
+  function requestClose() {
+    if (text === saved || confirm("有未保存的修改，仍要关闭吗？")) close();
+  }
+  const body = (
+    <>
       <div className="document-tools">
         <button aria-pressed={!editing} onClick={() => edit(false)}>
           阅读
@@ -115,6 +122,39 @@ export function AnswerDocument({
       <small role="status">
         {text.length} 字符 · {status} {text !== saved ? " · 未保存" : ""}
       </small>
+    </>
+  );
+  if (wide)
+    return (
+      <aside
+        aria-label="文稿工作区"
+        className="answer-document paper-side"
+        onKeyDown={(e) => {
+          if (e.key === "Escape") requestClose();
+        }}
+      >
+        <header>
+          <FileText size={18} />
+          文稿工作区
+          <button
+            type="button"
+            onClick={requestClose}
+            aria-label="关闭文稿"
+            title="关闭文稿"
+          >
+            <X size={18} />
+          </button>
+        </header>
+        {body}
+      </aside>
+    );
+  return createPortal(
+    <Modal
+      title="文稿工作区"
+      className="answer-document"
+      onClose={requestClose}
+    >
+      {body}
     </Modal>,
     document.body,
   );

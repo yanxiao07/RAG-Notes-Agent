@@ -143,3 +143,124 @@ dialog .modal.answer-document {
     max-width: 84%;
   }
 }
+
+.chat-layout {
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+.chat-layout .dialogue {
+  min-width: 0;
+  min-height: 0;
+}
+@media (min-width: 1120px) {
+  .chat-layout.with-paper {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .with-paper .dialogue {
+    --column: calc(100% - 32px);
+  }
+  .with-paper .dialogue > .stream {
+    padding-inline: 22px;
+  }
+  .with-paper .ask-controls {
+    flex-wrap: wrap;
+  }
+}
+.paper-side {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  min-width: 0;
+  background: #fff;
+  border-left: 1px solid #dfe9e5;
+  gap: 10px;
+  padding: 18px 20px 12px;
+  overflow: hidden;
+}
+.paper-side header {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  font-size: 15px;
+  font-weight: 600;
+  color: #20473e;
+}
+.paper-side header button {
+  margin-left: auto;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 8px;
+  padding: 6px;
+  background: transparent;
+  color: #526863;
+  cursor: pointer;
+}
+.paper-side header button:hover {
+  background: #eef5f1;
+}
+.paper-side .document-reading,
+.paper-side textarea {
+  padding: 22px 12px;
+  line-height: 1.85;
+}
+.paper-side .document-tools {
+  gap: 2px;
+}
+.paper-side .document-tools button:last-child {
+  margin-left: auto;
+}
+.message-actions {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 4px;
+  border-top: 1px solid #ecf0ee;
+  margin-top: 14px;
+  padding-top: 7px;
+}
+.message-actions .answer-feedback {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  gap: 3px;
+  max-width: 100%;
+}
+.message-actions .answer-feedback-actions,
+.stream .message-actions .turn-tools {
+  gap: 2px;
+}
+.message-actions .answer-feedback-actions span:empty {
+  display: none;
+}
+.message-actions .feedback-button,
+.stream .message-actions .turn-tools button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  color: #647b74;
+  border: none;
+  min-width: 32px;
+  height: 32px;
+  padding: 6px 8px;
+  border-radius: 9px;
+  background: transparent;
+}
+.message-actions .feedback-button:is(:hover, .selected),
+.stream .message-actions .turn-tools button:hover {
+  color: #086550;
+  background: #eaf5f0;
+}
+.stream .message-actions button[aria-label="打开文稿"] {
+  order: 1;
+  background: #f1f7f4;
+  color: #146654;
+  margin-left: 5px;
+}
+@media (max-width: 440px) {
+  .stream .message-actions button span {
+    display: none;
+  }
+}

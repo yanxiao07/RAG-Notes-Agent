@@ -28,7 +28,11 @@ export function normalizeMarkdown(content: string) {
     .split("\n");
   // 先保留明确的管道单元格边界，再处理 PDF 用空格对齐的无管道表格。
   // 这两个修复只能作用于围栏外，避免代码里的 | 或多空格被误判为表格。
-  const lines = restoreTablesOutsideFences(sourceLines);
+  return restoreOutsideFences(sourceLines).join("\n");
+}
+
+// Only infer line numbers in extracted prose. Fenced examples already have a language.
+function restoreNumberedCode(lines: string[]) {
   const normalized: string[] = [];
   for (let index = 0; index < lines.length; index += 1) {
     const line = lines[index];
@@ -49,17 +53,19 @@ export function normalizeMarkdown(content: string) {
     }
     normalized.push(line);
   }
-  return normalized.join("\n");
+  return normalized;
 }
 
-function restoreTablesOutsideFences(lines: string[]) {
+function restoreOutsideFences(lines: string[]) {
   const restored: string[] = [];
   let prose: string[] = [];
   let fence: string | null = null;
 
   const flushProse = () => {
     if (prose.length === 0) return;
-    restored.push(...restoreWhitespaceTables(restorePipeTables(prose)));
+    restored.push(
+      ...restoreNumberedCode(restoreWhitespaceTables(restorePipeTables(prose))),
+    );
     prose = [];
   };
 

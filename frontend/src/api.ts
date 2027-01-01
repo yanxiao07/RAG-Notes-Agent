@@ -613,20 +613,36 @@ async function streamConversationMessage(
       }),
     },
   );
-  for await (const { event, payload } of readEvents(response)) {
-    if (event === "started") {
-      handlers.onStarted(String(payload.assistantMessageId));
-    } else if (event === "trace") {
-      handlers.onTrace(payload as unknown as AnswerTrace);
-    } else if (event === "citation") {
-      handlers.onCitation(payload as unknown as Citation);
-    } else if (event === "delta") {
-      handlers.onDelta(String(payload.text ?? ""));
-    } else if (event === "completed") {
-      handlers.onCompleted(payload as unknown as ConversationMessage);
-    } else if (event === "error") {
-      throw new Error(String(payload.message ?? "问答生成失败。"));
+  // Paint each received batch once per frame, without delaying the terminal event.
+  let frame = 0;
+  let pending = "";
+  function flush() {
+    if (frame) cancelAnimationFrame(frame);
+    frame = 0;
+    if (pending) handlers.onDelta(pending);
+    pending = "";
+  }
+  try {
+    for await (const { event, payload } of readEvents(response)) {
+      if (event === "started") {
+        handlers.onStarted(String(payload.assistantMessageId));
+      } else if (event === "trace") {
+        handlers.onTrace(payload as unknown as AnswerTrace);
+      } else if (event === "citation") {
+        handlers.onCitation(payload as unknown as Citation);
+      } else if (event === "delta") {
+        pending += String(payload.text ?? "");
+        if (typeof requestAnimationFrame === "undefined") flush();
+        else if (!frame) frame = requestAnimationFrame(flush);
+      } else if (event === "completed") {
+        flush();
+        handlers.onCompleted(payload as unknown as ConversationMessage);
+      } else if (event === "error") {
+        throw new Error(String(payload.message ?? "问答生成失败。"));
+      }
     }
+  } finally {
+    flush();
   }
 }
 

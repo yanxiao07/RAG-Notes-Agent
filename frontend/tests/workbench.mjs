@@ -433,7 +433,9 @@ try {
   assert.equal(await page.getByText(/incomplete/).count(), 0);
   Object.assign(message, {
     state: "completed",
-    content: ui.content,
+    content:
+      ui.content +
+      "\n\n```text\n1     # E + 25      #    归约 T → num\n2     # E + T    #    归约 E → E + T\n```\n\n## 第三部分 语义分析",
     usage: ui.usage,
   });
   await page.reload();
@@ -456,7 +458,31 @@ try {
   await page.getByText(/再想一想/).waitFor();
   await page.getByRole("button", { name: "减少 3 页" }).click();
   await page.getByText(/回答正确/).waitFor();
+  assert.equal(
+    await page.getByRole("heading", { name: "第三部分 语义分析" }).count(),
+    1,
+  );
   await shot("dynamic-ui");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await btn("打开文稿").last().click();
+  const paper = page.getByRole("complementary", { name: "文稿工作区" });
+  await paper.waitFor({ timeout: 3500 });
+  const left = await page.locator("#assistant-composer").boundingBox();
+  assert.ok(left.x + left.width <= (await paper.boundingBox()).x);
+  await shot("split-document");
+  await btn("编辑").last().click();
+  await page.getByLabel("编辑文稿").fill("右侧草稿");
+  await btn("保存草稿").click();
+  await page.getByText(/已保存到本机/).waitFor({ timeout: 3000 });
+  for (const width of [320, 768, 1024]) {
+    await page.setViewportSize({ width, height: 820 });
+    await page
+      .getByRole("dialog", { name: "文稿工作区" })
+      .waitFor({ timeout: 3000 });
+    assert.equal(await page.getByLabel("编辑文稿").inputValue(), "右侧草稿");
+  }
+  await page.keyboard.press("Escape");
+  await page.setViewportSize({ width: 1440, height: 1190 });
   async function checkPng() {
     const download = page.waitForEvent("download", { timeout: 8000 });
     await btn("导出 PNG").click();
