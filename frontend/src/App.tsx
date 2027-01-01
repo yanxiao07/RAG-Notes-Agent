@@ -953,17 +953,20 @@ export function App() {
     event.preventDefault();
     if (!selectedId || isAnswering) return;
     const formElement = event.currentTarget;
-    const turns = Number(new FormData(formElement).get("contextTurns") ?? 3);
+    const data = new FormData(formElement);
+    const continuing =
+      (event.nativeEvent as SubmitEvent).submitter?.id === "continue-answer";
+    const turns = continuing ? 1 : Number(data.get("contextTurns") ?? 3);
     const sourceMode = String(
-      new FormData(formElement).get("sourceMode") ?? "auto",
+      continuing ? "off" : (data.get("sourceMode") ?? "auto"),
     );
-    const reasoningEffort = String(
-      new FormData(formElement).get("effort") ?? "auto",
-    );
+    const reasoningEffort = String(data.get("effort") ?? "auto");
     const chatMode = sourceMode !== "library";
-    const memory = String(new FormData(formElement).get("studyMemory") ?? "");
+    const memory = String(data.get("studyMemory") ?? "");
     const content = String(
-      new FormData(formElement).get("question") ?? "",
+      continuing
+        ? "从上次中断处继续生成，保留原有章节顺序，不重复已写内容。"
+        : (data.get("question") ?? ""),
     ).trim();
     if (!content) return;
 
@@ -1014,7 +1017,7 @@ export function App() {
         },
       ]);
       const draft = formElement.elements.namedItem("question");
-      if (draft instanceof HTMLTextAreaElement) draft.value = "";
+      if (!continuing && draft instanceof HTMLTextAreaElement) draft.value = "";
       await api.streamConversationMessage(
         activeConversationId,
         content,

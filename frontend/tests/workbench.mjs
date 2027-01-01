@@ -242,6 +242,9 @@ try {
   await page
     .getByRole("menu", { name: "资料来源" })
     .waitFor({ state: "detached" });
+  await page.waitForFunction(
+    () => document.activeElement?.getAttribute("aria-label") === "资料来源",
+  );
   await btn("思考强度").focus();
   await page.keyboard.press("Enter");
   await page.getByRole("menuitemradio", { name: "深入思考" }).waitFor();
@@ -254,6 +257,9 @@ try {
   await page
     .getByRole("menu", { name: "思考强度" })
     .waitFor({ state: "detached" });
+  await page.waitForFunction(
+    () => document.activeElement?.getAttribute("aria-label") === "思考强度",
+  );
   const menu = page.getByRole("menu", { name: "资料来源" });
   for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 820 });
@@ -338,7 +344,11 @@ try {
     id: "model",
     updatedAt: record.updatedAt,
     createdAt: record.updatedAt,
-    content: example,
+    content:
+      "## 第一节 状态图\n\n" +
+      example +
+      "\n\n## 第二节 练习\n\n" +
+      "复习要点。".repeat(120),
     state: "completed",
     providerName: "openai_compatible",
     modelName: live.model,
@@ -384,7 +394,24 @@ try {
     await page.locator(".markdown-table-scroll tbody tr").count(),
     6,
   );
+  await page.getByLabel("跳转章节").first().selectOption("0");
+  const download = page.waitForEvent("download");
+  await btn("导出 Markdown").first().click();
+  assert.equal((await download).suggestedFilename(), "RAG-Notes.md");
   await shot("study-chat");
+  await btn("放大查看状态转移图").click();
+  const reader = page.getByRole("dialog", { name: "图解阅读器" });
+  await reader.waitFor();
+  await btn("放大图解").click();
+  await page.waitForFunction(
+    () =>
+      document.querySelector(".diagram-viewer output")?.textContent !== "100%",
+  );
+  await shot("diagram");
+  await btn("适应窗口").click();
+  await reader.getByText("100%", { exact: true }).waitFor();
+  await page.keyboard.press("Escape");
+  await reader.waitFor({ state: "detached" });
   for (const width of [320, 390, 768, 1024]) {
     await page.setViewportSize({ width, height: 850 });
     assert(

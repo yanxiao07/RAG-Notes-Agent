@@ -187,3 +187,117 @@
   border-radius: 10px;
   font-size: 14px;
 }
+
+.stream .study-graph button.diagram-open {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: white;
+  border: 0;
+  padding: 0;
+  cursor: zoom-in;
+}
+.diagram-open span {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 13px;
+  color: #146654;
+  margin-bottom: 10px;
+}
+.diagram-viewer[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  width: 96vw;
+  height: 94dvh;
+  max-width: 96vw;
+  max-height: 94dvh;
+  padding: 0;
+  border: 0;
+  border-radius: 18px;
+  color: #203c32;
+  background: #f7faf9;
+  overflow: hidden;
+  margin: auto;
+}
+.diagram-viewer::backdrop {
+  background: #10251ed1;
+}
+.diagram-viewer header,
+.diagram-viewer footer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  background: white;
+}
+.diagram-viewer header a {
+  margin-left: auto;
+  color: #146654;
+  font-size: 14px;
+}
+.diagram-viewer footer {
+  justify-content: center;
+}
+.diagram-viewer output {
+  text-align: center;
+  min-width: 64px;
+  font-variant-numeric: tabular-nums;
+}
+.diagram-viewer button {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  border: 1px solid #d7e6df;
+  background: white;
+  color: #146654;
+  cursor: pointer;
+}
+.diagram-viewer button:hover {
+  background: #eaf5f1;
+}
+.diagram-viewer button:disabled {
+  opacity: 0.4;
+}
+.diagram-viewer img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  cursor: grab;
+  user-select: none;
+}
+.diagram-viewer img:active {
+  cursor: grabbing;
+}
+@media (max-width: 600px) {
+  .diagram-viewer small {
+    display: none;
+  }
+}
+
+.reading-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 16px;
+}
+.stream .reading-tools button,
+.reading-tools select {
+  font: inherit;
+  font-size: 13px;
+  color: #146654;
+  background: #f5faf7;
+  border: 1px solid #dce6e1;
+  border-radius: 10px;
+  padding: 6px 10px;
+  width: auto;
+  max-width: 100%;
+  height: 36px;
+  cursor: pointer;
+}
+.reading-tools select {
+  max-width: min(100%, 260px);
+}

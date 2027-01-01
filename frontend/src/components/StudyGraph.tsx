@@ -1,4 +1,7 @@
-import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import { TransformWrapper, TransformComponent } from "react-zoom-pan-pinch";
+import { Maximize2, Minus, Plus, X, Scan } from "lucide-react";
+import { useEffect, useState, useRef } from "react";
 import "./study-chat.css";
 
 function graph(source: string) {
@@ -55,6 +58,7 @@ function graph(source: string) {
 }
 let renderer: Promise<import("@viz-js/viz").Viz> | undefined;
 export function StudyGraph({ source }: { source: string }) {
+  const [open, setOpen] = useState(false);
   const [url, setUrl] = useState<string>();
   useEffect(() => {
     let active = true;
@@ -85,7 +89,23 @@ export function StudyGraph({ source }: { source: string }) {
               下载 SVG
             </a>
           </figcaption>
-          <img src={url} alt="状态转移图" />
+          <button
+            className="diagram-open"
+            type="button"
+            aria-label="放大查看状态转移图"
+            onClick={() => setOpen(true)}
+          >
+            <img src={url} alt="状态转移图" />
+            <span>
+              <Maximize2 size={15} />
+              放大查看
+            </span>
+          </button>
+          {open &&
+            createPortal(
+              <DiagramViewer src={url} close={() => setOpen(false)} />,
+              document.body,
+            )}
         </>
       ) : (
         <p>图形数据不完整，已显示原文。</p>
@@ -95,5 +115,71 @@ export function StudyGraph({ source }: { source: string }) {
         <pre>{source}</pre>
       </details>
     </figure>
+  );
+}
+
+function DiagramViewer({ src, close }: { src: string; close: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [scale, setScale] = useState(100);
+  useEffect(() => {
+    const d = dialog.current!;
+    d.showModal();
+    return () => d.close();
+  }, []);
+  return (
+    <dialog
+      ref={dialog}
+      aria-label="图解阅读器"
+      className="diagram-viewer"
+      onCancel={close}
+    >
+      <TransformWrapper
+        minScale={1}
+        maxScale={16}
+        centerOnInit
+        onTransform={(_, s) => setScale(Math.round(s.scale * 100))}
+      >
+        {({ zoomIn, zoomOut, resetTransform }) => (
+          <>
+            <header>
+              <strong>状态转移图</strong>
+              <a download="diagram.svg" href={src}>
+                下载 SVG
+              </a>
+              <button aria-label="关闭图解" onClick={close}>
+                <X />
+              </button>
+            </header>
+            <TransformComponent
+              wrapperStyle={{ width: "100%", height: "100%", minHeight: 0 }}
+              contentStyle={{ width: "100%", height: "100%" }}
+            >
+              <img draggable={false} src={src} alt="放大的状态转移图" />
+            </TransformComponent>
+            <footer>
+              <button
+                aria-label="缩小图解"
+                disabled={scale <= 100}
+                onClick={() => zoomOut(0.4)}
+              >
+                <Minus />
+              </button>
+              <output>{scale}%</output>
+              <button
+                aria-label="放大图解"
+                disabled={scale >= 1600}
+                onClick={() => zoomIn(0.4)}
+              >
+                <Plus />
+              </button>
+              <button aria-label="适应窗口" onClick={() => resetTransform()}>
+                <Scan />
+              </button>
+              <small>滚轮或双指缩放 · 拖动平移</small>
+            </footer>
+          </>
+        )}
+      </TransformWrapper>
+    </dialog>
   );
 }

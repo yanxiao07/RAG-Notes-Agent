@@ -240,6 +240,11 @@ export function AssistantPanel({
                 message.content?.startsWith("资料存在冲突") && (
                   <div className="dispute">来源说法不一致</div>
                 )}
+              {message.role === "assistant" &&
+                message.state === "completed" &&
+                message.content.length >= 600 && (
+                  <ReadingTools text={message.content} />
+                )}
               <MarkdownContent
                 library={studyKey}
                 pendingVisuals={
@@ -481,6 +486,20 @@ export function AssistantPanel({
                   统计路由、规划、改写、生成与核验的聊天接口回包，不含向量、精排或未报告的调用。
                 </details>
               )}
+              {!disabled &&
+                !isAnswering &&
+                message === messages.at(-1) &&
+                message.role === "assistant" &&
+                message.content.endsWith("点击「继续生成」接着写。") && (
+                  <button
+                    type="submit"
+                    id="continue-answer"
+                    form="assistant-composer"
+                    className="retry-question"
+                  >
+                    继续生成
+                  </button>
+                )}
               {message.state === "failed" && <small>生成失败</small>}
               {message.state === "failed" && message === messages.at(-1) && (
                 <button
@@ -514,7 +533,7 @@ export function AssistantPanel({
       )}
       {!disabled && (
         <div className="ask-area">
-          <form className="ask" onSubmit={onAsk}>
+          <form id="assistant-composer" className="ask" onSubmit={onAsk}>
             <textarea
               ref={input}
               key={selectedConversationId}
@@ -717,6 +736,60 @@ function FeedbackActions({
           ))}
         </div>
       )}
+    </div>
+  );
+}
+
+function ReadingTools({ text }: { text: string }) {
+  const bar = useRef<HTMLDivElement>(null);
+  const [chapters, setChapters] = useState<string[]>([]);
+  function headings() {
+    return bar.current
+      ?.closest("article")
+      ?.querySelectorAll<HTMLElement>(".chat-message-content :is(h1,h2,h3)");
+  }
+  useEffect(() => {
+    setChapters(Array.from(headings() ?? [], (h) => h.innerText));
+  }, [text]);
+  return (
+    <div ref={bar} className="reading-tools">
+      {chapters.length > 1 && (
+        <select
+          aria-label="跳转章节"
+          value=""
+          onChange={(e) => {
+            const target = headings()?.[Number(e.target.value)];
+            target?.scrollIntoView({ block: "start" });
+            if (target) {
+              target.tabIndex = -1;
+              target.focus({ preventScroll: true });
+            }
+          }}
+        >
+          <option disabled value="">
+            章节目录 · {chapters.length}
+          </option>
+          {chapters.map((name, i) => (
+            <option key={i} value={i}>
+              {name}
+            </option>
+          ))}
+        </select>
+      )}
+      <button
+        type="button"
+        onClick={() => {
+          const link = document.createElement("a");
+          link.href = URL.createObjectURL(
+            new Blob([text], { type: "text/markdown;charset=utf-8" }),
+          );
+          link.download = "RAG-Notes.md";
+          link.click();
+          setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+        }}
+      >
+        导出 Markdown
+      </button>
     </div>
   );
 }
