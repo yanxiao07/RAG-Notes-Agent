@@ -92,3 +92,17 @@ def test_heading_only_once_and_overlap_fits_character_budget():
     assert max(len(x.content) for x in chunks) <= 60
     assert all(x.metadata["section"] == "1. [单选] 编译流程" for x in chunks)
     assert sum(x.content.count("x") for x in chunks) >= 120
+
+
+def test_workbook_questions_keep_answers_separate_and_last_prompt():
+    doc = PlainTextParser().parse(
+        title="课后题",
+        content=(
+            "【1】原理？\n\n答：定义。\n\n"
+            "作业2-多选4. [多选] 条件？\n\nA. 甲\n\n正确答案：A\n\n【3】请举例"
+        ),
+    )
+    parts = StructuredChunker().chunk(doc)
+    assert len(parts) == 3
+    assert "定义" in parts[0].content and "正确答案" in parts[1].content
+    assert "请举例" in parts[2].content

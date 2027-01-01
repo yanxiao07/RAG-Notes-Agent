@@ -136,7 +136,7 @@ class StructuredChunker:
     """按标题、段落与句子边界切分，并保留有限重叠以降低跨块语义断裂。"""
 
     name = "structured"
-    version = "1.3.0"
+    version = "1.4.0"
 
     def __init__(self, *, max_characters: int = 900, overlap_characters: int = 120) -> None:
         self.max_characters = max_characters
@@ -186,6 +186,13 @@ class StructuredChunker:
             if not paragraph:
                 continue
             first_line, _, remainder = paragraph.partition("\n")
+            # 显式题号标记独立问题。立即输出题干，保留没有附答案的末题。
+            if re.match(
+                r"^(?:【[^】\n]{0,12}\d+】|作业\s*\d+[-－](?:单选|多选)?\d+[.、])", first_line
+            ):
+                heading = first_line
+                yield heading, remainder.strip()
+                continue
             if StructuredChunker._is_heading(first_line):
                 heading = first_line.lstrip("#").strip()
                 if remainder.strip():
