@@ -1,0 +1,131 @@
+{
+  "model": "qwen4-max",
+  "mode": "synthesis",
+  "rows": [
+    {
+      "correct": null,
+      "targets": 3,
+      "covered": 0,
+      "claims": 1,
+      "refused": false,
+      "retrieved": 3,
+      "answered": true,
+      "literalMatches": 0,
+      "natural": true,
+      "reranker": null,
+      "action": "grounded_selection",
+      "verified": true,
+      "id": "C4",
+      "usage": {
+        "calls": 2,
+        "reported": 2,
+        "inputTokens": 664,
+        "outputTokens": 216,
+        "totalTokens": 880
+      },
+      "ms": 4859,
+      "sources": 1,
+      "quotes": 2
+    },
+    {
+      "correct": null,
+      "targets": 2,
+      "covered": 0,
+      "claims": 1,
+      "refused": false,
+      "retrieved": 1,
+      "answered": true,
+      "literalMatches": 0,
+      "natural": true,
+      "reranker": "local_cross_encoder",
+      "action": "grounded_selection",
+      "verified": true,
+      "id": "X4",
+      "usage": {
+        "calls": 2,
+        "reported": 2,
+        "inputTokens": 875,
+        "outputTokens": 1263,
+        "totalTokens": 2138
+      },
+      "ms": 28717,
+      "sources": 1,
+      "quotes": 1
+    },
+    {
+      "correct": true,
+      "targets": 0,
+      "covered": 0,
+      "claims": 0,
+      "refused": true,
+      "retrieved": 0,
+      "answered": false,
+      "literalMatches": 0,
+      "natural": false,
+      "reranker": null,
+      "action": "grounded_selection",
+      "verified": true,
+      "id": "N2",
+      "usage": {
+        "calls": 1,
+        "reported": 1,
+        "inputTokens": 547,
+        "outputTokens": 59,
+        "totalTokens": 606
+      },
+      "ms": 2186,
+      "sources": 0,
+      "quotes": 0
+    },
+    {
+      "correct": null,
+      "targets": 3,
+      "covered": 0,
+      "claims": 1,
+      "refused": false,
+      "retrieved": 3,
+      "answered": true,
+      "literalMatches": 0,
+      "natural": true,
+      "reranker": null,
+      "action": "grounded_selection",
+      "verified": true,
+      "id": "DB3",
+      "usage": {
+        "calls": 2,
+        "reported": 2,
+        "inputTokens": 711,
+        "outputTokens": 277,
+        "totalTokens": 988
+      },
+      "ms": 5139,
+      "sources": 1,
+      "quotes": 2
+    },
+    {
+      "correct": true,
+      "targets": 0,
+      "covered": 0,
+      "claims": 0,
+      "refused": true,
+      "retrieved": 0,
+      "answered": false,
+      "literalMatches": 0,
+      "natural": false,
+      "reranker": null,
+      "action": "grounded_selection",
+      "verified": true,
+      "id": "DB5",
+      "usage": {
+        "calls": 1,
+        "reported": 1,
+        "inputTokens": 679,
+        "outputTokens": 67,
+        "totalTokens": 746
+      },
+      "ms": 2139,
+      "sources": 0,
+      "quotes": 0
+    }
+  ]
+}

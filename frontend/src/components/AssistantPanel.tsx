@@ -12,6 +12,8 @@ import {
   Copy,
   ThumbsDown,
   ThumbsUp,
+  BookOpenText,
+  ChevronDown,
 } from "lucide-react";
 import type {
   AnswerFeedback,
@@ -234,6 +236,7 @@ export function AssistantPanel({
                 )}
               </div>
               {message.role === "assistant" &&
+                !message.coverage &&
                 message.content?.startsWith("资料存在冲突") && (
                   <div className="dispute">来源说法不一致</div>
                 )}
@@ -308,7 +311,18 @@ export function AssistantPanel({
                 )}
               {message.citations.some((c) => c.quotes?.length) && (
                 <details className="inline-evidence">
-                  <summary>逐条核对原文</summary>
+                  <summary>
+                    <BookOpenText size={16} aria-hidden="true" />
+                    <span>逐条核对原文</span>
+                    <small>
+                      {message.citations.reduce(
+                        (count, c) => count + (c.quotes?.length ?? 0),
+                        0,
+                      )}{" "}
+                      段原文
+                    </small>
+                    <ChevronDown size={16} aria-hidden="true" />
+                  </summary>
                   {message.citations.map((c) =>
                     c.quotes?.map((q, i) => (
                       <button
@@ -443,7 +457,7 @@ export function AssistantPanel({
                     )}
                 </div>
               )}
-              {message.usage && (
+              {message.usage && message.usage.calls > 0 && (
                 <details className="token-info">
                   <summary>
                     {message.reasoningEffort === "low"
@@ -464,7 +478,7 @@ export function AssistantPanel({
                   /{message.usage.calls} 次 · 本会话已知合计{" "}
                   {total.toLocaleString()} Token
                   <br />
-                  仅统计路由、规划、改写和回答的聊天接口回包，不含向量、精排或未报告的调用。
+                  统计路由、规划、改写、生成与核验的聊天接口回包，不含向量、精排或未报告的调用。
                 </details>
               )}
               {message.state === "failed" && <small>生成失败</small>}

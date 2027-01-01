@@ -20,6 +20,21 @@
   background: #f2f7f4;
   color: #1a5949;
 }
+.coverage.disputed header {
+  background: #fff7e9;
+  color: #844209;
+}
+.coverage.disputed {
+  border-color: #ecdabb;
+}
+.coverage-row > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.coverage-state {
+  flex-shrink: 0;
+  max-width: 55%;
+}
 .coverage footer {
   font-size: 12px;
   color: #546960;

@@ -221,8 +221,7 @@
   outline: 2px solid #368474;
 }
 .plan-result,
-.pref-proposal,
-.inline-evidence {
+.pref-proposal {
   background: #f4f9f7;
   color: #215e4c;
   border-radius: 12px;
@@ -232,14 +231,46 @@
   font-size: 14px;
   overflow-wrap: anywhere;
 }
-.inline-evidence summary {
-  cursor: pointer;
+.inline-evidence {
+  border-block: 1px solid var(--line);
+  margin: 14px 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
 }
-.stream .inline-evidence button,
-.stream .retry-question {
+.inline-evidence summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--green);
+  cursor: pointer;
+  min-height: 44px;
+  list-style: none;
+}
+.inline-evidence summary::-webkit-details-marker {
+  display: none;
+}
+.inline-evidence summary small {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 12px;
+}
+.inline-evidence[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.inline-evidence summary:hover,
+.stream .inline-evidence button:hover {
+  background: var(--soft);
+}
+.stream .inline-evidence button {
+  width: 100%;
+  max-width: 100%;
+  line-height: 1.65;
+}
+
+.stream .retry-question,
+.stream .inline-evidence button {
   display: grid;
   height: auto;
-  width: auto;
   text-align: left;
   background: white;
   gap: 6px;

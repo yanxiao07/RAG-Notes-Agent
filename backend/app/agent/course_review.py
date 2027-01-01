@@ -46,6 +46,7 @@ class Review:
     answer: str | None
     detail: str
     coverage: dict[str, object] | None = None
+    positions: dict[str, list[int]] | None = None
 
 
 def _render(decision: Decision, supplied: list[Evidence]) -> str:
@@ -116,7 +117,8 @@ def review(
             max_tokens=min(settings.rag_context_max_tokens, settings.agentic_rag_token_budget)
         )
         supplied, stats = builder.build(items, allow_truncation=False)
-        answer, cells = select_quotes(query, topics, supplied, settings, effort)
+        positions: dict[str, list[int]] = {}
+        answer, cells = select_quotes(query, topics, supplied, settings, effort, positions)
         added = sum(e.locator not in initial for e in supplied)
         coverage = (
             dict(cells=cells, retried=bool(retries), newSources=added, stop=stop)
@@ -128,7 +130,7 @@ def review(
         )
         if stop:
             detail += f"；{stop}"
-        return Review(items, supplied, stats, "extract", answer, detail, coverage)
+        return Review(items, supplied, stats, "extract", answer, detail, coverage, positions)
     if decision.action == "pass":
         supplied, stats = builder.build(items)
         return Review(items, supplied, stats, "pass", None, "")

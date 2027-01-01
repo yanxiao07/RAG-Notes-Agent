@@ -107,10 +107,15 @@ def shortlist(question: str, rows: list[tuple[int, str]], budget: int) -> list[t
 
 
 def select_quotes(
-    question: str, topics: list[str], items: list[Evidence], settings: Settings, effort: str
+    question: str,
+    topics: list[str],
+    items: list[Evidence],
+    settings: Settings,
+    effort: str,
+    positions: dict[str, list[int]] | None = None,
 ) -> tuple[str, list[dict]]:
     sentences = []
-    seen = set()
+    seen: dict[str, int] = {}
     summaries = []
     for index, item in enumerate(items, 1):
         if (
@@ -119,12 +124,12 @@ def select_quotes(
             or item.conflict_state == "conflicted"
         ):
             continue
-        for line in source_sentences(item.content):
+        for ordinal, line in enumerate(source_sentences(item.content)):
             if len(line) < 3 or re.match(r"^(?:[A-H][.、．]|正确答案[:：])", line):
                 continue
             if line in seen:
                 continue
-            seen.add(line)
+            seen[line] = ordinal
             sentences.append((index, line))
     if settings.synthesis_enabled:
         sentences = shortlist(question, sentences, settings.synthesis_evidence_tokens)
@@ -209,6 +214,10 @@ def select_quotes(
             ):
                 continue
             refs.add(source)
+            if positions is not None:
+                offsets = positions.setdefault(str(source), [])
+                if seen[line] not in offsets:
+                    offsets.append(seen[line])
             quotes[f"- {line} [{source}]"] = line
         summary = summaries[len(cells)].strip() if len(summaries) == len(fields) else ""
         if (

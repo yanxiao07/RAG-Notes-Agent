@@ -402,6 +402,7 @@ class ConversationService:
                 settings_override=config,
             )
 
+        positions = None
         review_detail = ""
         coverage = None
         action = "pass"
@@ -417,6 +418,7 @@ class ConversationService:
                 strategy = "启用重排" if self.retrieval_service.reranker_name else "跳过重排"
                 review_detail = f"{strategy}；{review_detail}" if review_detail else ""
             coverage = result.coverage
+            positions = result.positions
             answer = result.answer
             if action == "clarify" and not evidence:
                 route = QueryRoute(
@@ -466,8 +468,12 @@ class ConversationService:
             conversation_id=conversation.id,
             state="running",
             policy_version=f"qa-v2-{route.mode}",
-            output_json={"coverage": coverage, "messageId": assistant_message.id}
-            if coverage
+            output_json={
+                "coverage": coverage,
+                "messageId": assistant_message.id,
+                "quotePositions": positions,
+            }
+            if coverage or positions
             else None,
             input_json={
                 "sourceUserMessageId": user_message.id,

@@ -135,6 +135,8 @@ try {
         animations: "disabled",
       });
   };
+  await page.getByText("1 项存在冲突").waitFor();
+  await page.getByText("2 段原文").waitFor();
   await page.getByText("逐条核对原文").first().click();
   await page.locator(".inline-evidence button").last().click();
   await page

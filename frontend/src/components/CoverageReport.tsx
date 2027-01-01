@@ -21,6 +21,7 @@ export function CoverageReport({
   const covered = cells.filter(
     (c) => c.state === "found" || c.state === "added",
   ).length;
+  const conflicts = cells.filter((c) => c.state === "conflict").length;
   const subjects = [...new Set(cells.map((c) => c.field.split(" · ")[0]))];
   const aspects = [
     ...new Set(cells.map((c) => c.field.split(" · ")[1]).filter(Boolean)),
@@ -45,11 +46,16 @@ export function CoverageReport({
     </div>
   );
   return (
-    <section aria-label="证据覆盖" className="coverage">
+    <section
+      aria-label="证据覆盖"
+      className={conflicts ? "coverage disputed" : "coverage"}
+    >
       <header>
         <strong>证据覆盖</strong>
         <span>
-          {covered} / {cells.length} 项有依据
+          {conflicts
+            ? conflicts + " 项存在冲突"
+            : covered + " / " + cells.length + " 项有依据"}
         </span>
       </header>
       {aspects.length ? (
@@ -91,11 +97,7 @@ export function CoverageReport({
       {(report.retried || report.stop) && (
         <footer>
           {report.retried
-            ? "补检 1 次 · 新增 " +
-              report.newSources +
-              " 条候选 · 补齐 " +
-              cells.filter((c) => c.state === "added").length +
-              " 项"
+            ? "已补检 · 新增 " + report.newSources + " 条证据"
             : "未补检"}
           {report.stop && " · " + report.stop}
         </footer>

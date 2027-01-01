@@ -66,7 +66,7 @@ from app.domain.agent.models import (
     FeedbackKnowledgeDraft,
     FeedbackTriage,
 )
-from app.rag.citation_check import references
+from app.rag.citation_check import references, source_sentences
 
 router = APIRouter(tags=["Conversations"])
 logger = get_logger(__name__)
@@ -108,6 +108,17 @@ def to_message_response(
             result.plan_steps = [s for s in steps if isinstance(s, str)]
         result.chat_mode = bool(report.get("chatMode"))
     by_number = {item.citation_index: item for item in result.citations}
+    positions = (report or {}).get("quotePositions")
+    if isinstance(positions, dict) and positions:
+        for index, citation in by_number.items():
+            selected = positions.get(str(index), [])
+            if isinstance(selected, list):
+                citation.quotes = [
+                    line
+                    for i, line in enumerate(source_sentences(citation.content))
+                    if i in selected
+                ]
+        return result
     # 仅用当时的引用快照定位逐字原句，不回查可能已更新的正文。
     for line in result.content.splitlines():
         end = re.search(r"\[(\d{1,5})\]\s*$", line)

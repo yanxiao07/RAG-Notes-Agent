@@ -43,3 +43,18 @@ def test_bad_group_count_retries_once_without_fabricating_sources(monkeypatch):
         "操场和篮球馆开放吗", ["操场", "篮球馆"], hits, Settings(), "auto"
     )
     assert "操场雨天关闭" in answer and "篮球馆照常开放" in answer
+
+
+def test_summary_keeps_original_snapshot_positions(monkeypatch):
+    from app.agent.course_review import review
+
+    hits = [Evidence("note", "1", "公告", "无关信息。雨天关闭操场。", 1, "note:1")]
+
+    def fake(settings, messages, schema, **kwargs):
+        if schema is grounded.Selection:
+            return schema(groups=[[2]], summaries=["下雨时操场关闭"])
+        return schema(supported=True)
+
+    monkeypatch.setattr(grounded, "structured", fake)
+    result = review("雨天操场开放吗", lambda q: hits, Settings(), adaptive=True)
+    assert result.positions == {"1": [1]}
