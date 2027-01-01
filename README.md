@@ -1,18 +1,40 @@
+<div align="center">
+
+<img src="frontend/public/favicon.svg" width="76" alt="RAG Notes Agent">
+
 # RAG Notes Agent
 
-把课程讲义、网页和笔记放进同一个工作区。提问后可以沿引用核对原句，把对话整理成笔记，再从错题和知识掌握度图谱安排复习。
+**可追溯的 AI 学习工作台**
+
+从课程资料中查证答案，把对话整理成笔记，用错题安排下一次复习。
 
 [![Quality](https://github.com/yanxiao07/RAG-Notes-Agent/actions/workflows/quality.yml/badge.svg)](https://github.com/yanxiao07/RAG-Notes-Agent/actions/workflows/quality.yml)
 [![Release](https://img.shields.io/github/v/release/yanxiao07/RAG-Notes-Agent)](https://github.com/yanxiao07/RAG-Notes-Agent/releases/latest)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-[下载最新版](https://github.com/yanxiao07/RAG-Notes-Agent/releases/latest) · [快速开始](#快速开始) · [实验结果](#实验结果) · [开发与部署](docs/operations.md) · [更新记录](CHANGELOG.md)
+[下载最新版](https://github.com/yanxiao07/RAG-Notes-Agent/releases/latest) · [快速开始](#快速开始) · [功能预览](#从资料到复习) · [实验结果](#实验结果) · [开发与部署](docs/operations.md) · [更新记录](CHANGELOG.md)
+
+</div>
 
 ![课程资料存在冲突时，点击引用检查不同来源](docs/images/v020-sources.png)
 
+## 为什么用 RAG Notes Agent
+
+一份教学大纲说期末占 60%，一份考核通知说占 50%。把两份材料放在同一知识库，问“期末占多少？”你可以并排查看两种说法，点击引用定位原句，再决定向老师核实什么。
+
+- **读懂出处** · 从回答跳到生成时的证据快照，资料更新后仍能核对旧回答。
+- **接着学** · 把对话整理成可编辑的笔记，生成练习，根据错题和先修关系安排复习。
+- **知道哪里出了问题** · 在检索实验室查看候选和重排结果，区分资料缺失、检索漏项与生成失败。
+
 ## 快速开始
 
-安装 Docker Desktop 或 Docker Engine 和 Compose。Windows 用户也可以下载最新版的 `RAG-Notes-Agent-v*.zip`，解压后双击 `Start-RAG-Notes-Agent.bat`。首次运行需要联网构建镜像。
+### Windows
+
+安装 Docker Desktop，下载 [最新 Release](https://github.com/yanxiao07/RAG-Notes-Agent/releases/latest) 中的 `RAG-Notes-Agent-v*.zip`，解压后双击 `Start-RAG-Notes-Agent.bat`。首次运行需要联网构建镜像。
+
+### Docker Compose
+
+安装 Git 和 Docker Compose 后运行以下命令。
 
 ```sh
 git clone https://github.com/yanxiao07/RAG-Notes-Agent.git
@@ -22,9 +44,11 @@ docker compose up -d --build
 
 打开 [工作台](http://127.0.0.1:5173) · [健康检查](http://127.0.0.1:8000/health) · [API 文档](http://127.0.0.1:8000/docs)
 
-1. 新建知识库，导入讲义，等待索引完成。
+### 第一次问答
+
+1. 新建知识库，添加一条笔记，写入“实验报告需包含实验目的、方法和误差分析。答辩采用现场演示。”
 2. 在运行设置中配置 OpenAI 兼容接口、模型名和密钥。默认本地模式可体验检索与证据摘要，完整的综合问答和学习工具需要模型。
-3. 选择“仅资料库”，试问“比较第一章与第三章的两种方法，分别给出依据”。点击编号查看原文。再问一项讲义没写明的安排，检查系统是否提示证据不足。
+3. 选择“仅资料库”，问“实验报告需要写哪些内容？”点击引用核对原句。再问“答辩在哪个教室？”检查系统是否指出资料缺失。
 4. 停止服务可用 `docker compose down` 或 `Stop-RAG-Notes-Agent.bat`，保留数据卷。
 
 **数据边界**　默认配置面向本机开发。启用远程模型后，问题及相关材料可能发往所配置的服务。请勿提交密钥或私有讲义。对外部署前请配置鉴权、数据库凭据和密钥管理，参阅[工作区访问管理](docs/07-workspace-access-management.md)。历史版本升级前请备份数据库和配置。
@@ -53,6 +77,24 @@ docker compose up -d --build
 </details>
 
 截图来自隔离的浏览器测试场景，使用示例数据。
+
+## 系统架构
+
+```mermaid
+flowchart LR
+    A[讲义 · 网页 · 笔记] --> B[解析与索引]
+    B --> C[(知识库)]
+    Q[问题] --> R{路由}
+    R -->|需要资料| H[混合检索与重排]
+    C --> H
+    H --> E[分项补检与证据筛选]
+    E --> V[综合回答与原句核验]
+    V --> D[带引用的回答或缺项提示]
+    R -->|通用对话| T[模型与学习工具]
+    D --> N[笔记与练习]
+    T --> N
+    N --> M[掌握度与间隔复习]
+```
 
 ## 实验结果
 
@@ -83,6 +125,16 @@ npm run test:browser
 npm run build
 ```
 
-提交变更时请附复现步骤和相关测试，界面调整请附桌面与移动端截图。请使用合成数据并清除敏感信息。
+## 常见问题
+
+**为什么没有回答？** 先确认所选知识库和索引状态，再查看检索过程。若只在通用聊天中出现问题，检查接口地址、模型名称和服务商余额。
+
+**换模型后没有思考强度选项？** 可选档位取决于当前网关和模型能力。系统会隐藏无法确认支持的选项。
+
+**如何更新？** 备份配置和数据库，拉取新版本，再运行 `docker compose up -d --build`。保留原项目目录名和数据卷，避免误连空库。更多配置请看[维护手册](docs/operations.md)。
+
+## 参与贡献
+
+欢迎在 [Issues](https://github.com/yanxiao07/RAG-Notes-Agent/issues) 提交可复现的错误或改进建议。请附操作系统、部署方式、复现步骤和预期结果。提交 PR 时请附相关测试，界面调整请附桌面与移动端截图。请使用合成资料，移除密钥、私有文档和个人信息。
 
 [系统架构](docs/02-architecture.md) · [API 设计](docs/03-api-specification.md) · [工程规范](docs/05-engineering-standards.md) · [MIT 许可证](LICENSE)
