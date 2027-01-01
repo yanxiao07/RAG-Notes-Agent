@@ -158,10 +158,33 @@ class OpenAICompatibleLLM:
                 re.search("复习大纲|期末复习|复习提纲|速通|长文|详细讲解", conversation[-1].content)
             )
         )
+        # Share the continuation budget across chapters and truncation recovery.
+        chapters = (
+            min(3, limit + 1)
+            if outline
+            and not re.search(
+                r"一句话|简短|简要|精简|只列|只要|仅列|速览|不要分|不分章|\d+\s*字",
+                conversation[-1].content,
+            )
+            else 1
+        )
         split = False
         if outline and self.effort == "auto" and "low" in supported_efforts(self._settings):
             self.effort = "low"
-        if outline:
+        if chapters > 1:
+            turns = [
+                *conversation,
+                ChatTurn(
+                    role="user",
+                    content=(
+                        f"分 {chapters} 次完成同一篇文稿。这次只写第 1/{chapters} 部分。"
+                        "目录用无序列表。正文以“## 第一部分 标题”开头，只写这部分。"
+                        "章节标题用 ##，图解用紧凑小图，完整闭合代码块。"
+                        "不要提前写后续部分或询问是否继续。"
+                    ),
+                ),
+            ]
+        elif outline:
             turns = [
                 *conversation,
                 ChatTurn(
@@ -169,27 +192,52 @@ class OpenAICompatibleLLM:
                     content="请直接开始正文。按章节组织，先覆盖全部核心考点，图解用短标签和紧凑的独立小图，避免过长的横向链。",
                 ),
             ]
+        section = 1
         for step in range(limit + 1):
             start = len(parts)
             try:
                 for fragment in self._stream_once(turns, evidence, response_mode, route_reason):
                     parts.append(fragment)
                     yield fragment
-                if split and step == 1:
+                if chapters > 1:
+                    # The model may have covered several sections in one response.
+                    headings = re.findall(
+                        r"^#{1,3}\s*第\s*([一二三123])\s*部分", "".join(parts[start:]), re.M
+                    )
+                    for number in headings:
+                        section = max(section, "一二三123".index(number) % 3 + 1)
+                if section < chapters or (split and step == 1):
+                    section += 1
                     self.previous_usage.append(self.usage)
                     self.usage = None
-                    yield "\n\n"
+                    prior = "".join(parts)
+                    if len(prior) > 8000:
+                        prior = prior[:900] + "\n…\n" + prior[-7000:]
+                    parts.append("\n\n")
+                    yield parts[-1]
                     turns = [
                         *conversation,
-                        ChatTurn(role="assistant", content="".join(parts)[-8000:]),
+                        ChatTurn(role="assistant", content=prior),
                         ChatTurn(
                             role="user",
-                            content="接着完成后半部分，保持章节序号，避免重复，最多一张紧凑图，直接输出正文。",
+                            content=(
+                                "接着完成后半部分，保持章节序号，避免重复，直接输出正文。"
+                                if split
+                                else f"按原目录只写第 {section}/{chapters} 部分。"
+                                "以“## 第N部分 标题”开头，N 替换为本部分序号。"
+                                "不要重复目录、前文或开场白，闭合全部代码块。"
+                                + (
+                                    "本次完成余下全部章节并收尾。"
+                                    if section == chapters
+                                    else "保留后续部分。"
+                                )
+                            ),
                         ),
                     ]
                     continue
                 return
             except ModelUnavailableError as exc:
+                chapters = 1
                 text = "".join(parts)
                 if (
                     outline
@@ -256,7 +304,12 @@ class OpenAICompatibleLLM:
         }
         if self.effort in supported_efforts(self._settings):
             payload["reasoning_effort"] = self.effort
-        headers = {"Authorization": f"Bearer {self._api_key}", "Content-Type": "application/json"}
+        headers = {
+            "Authorization": f"Bearer {self._api_key}",
+            "Content-Type": "application/json",
+            "Accept": "text/event-stream",
+            "Accept-Encoding": "identity",
+        }
         entry = profile(self._url, self.model_name, headers)
         adjustments = 0
         with (

@@ -339,3 +339,28 @@ def test_outline_empty_first_budget_splits_without_leaking_reasoning(dialog, mon
     assert row["content"] == "章节1\n\n章节2"
     assert row["usage"]["totalTokens"] == 36
     assert "PRIVATE" not in str(calls)
+
+
+def test_long_review_writes_in_sections_before_hitting_limit(dialog):
+    ask, calls, chunks = dialog
+    chunks[:] = [{"delta": {"content": "## 章节\n概念"}, "finish_reason": "stop"}]
+    row = ask("写一份编译原理期末复习大纲", "off")
+    assert row["content"].count("## 章节") == 3
+    assert row["usage"]["totalTokens"] == 36
+    assert "第 2/3 部分" in calls[1]["messages"][-1]["content"]
+    assert "第 3/3 部分" in calls[2]["messages"][-1]["content"]
+
+
+def test_brief_outline_stays_single_call(dialog):
+    ask, calls, _ = dialog
+    ask("用一句话概括期末复习大纲", "off")
+    assert len(calls) == 1
+
+
+def test_outline_stops_when_model_already_finished(dialog):
+    ask, calls, chunks = dialog
+    text = "## 第一部分 词法\n内容\n## 第二部分 语法\n内容\n## 第三部分 语义\n内容"
+    chunks[:] = [{"delta": {"content": text}, "finish_reason": "stop"}]
+    row = ask("编译原理期末复习大纲", "off")
+    assert row["content"] == text
+    assert len(calls) == 1
