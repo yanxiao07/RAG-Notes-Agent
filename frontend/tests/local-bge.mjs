@@ -373,22 +373,10 @@ try {
     await button("开始导入").click();
     const upload = await uploaded;
     assert.equal(upload.status(), 202);
-    const jobId = (await upload.json()).ingestionJob.id;
     const started = Date.now();
-    for (;;) {
-      const job = await (
-        await page.request.get(apiRoot + "/ingestion-jobs/" + jobId, {
-          timeout: 120000,
-        })
-      ).json();
-      if (job.state === "succeeded") break;
-      assert.ok(
-        ["queued", "pending", "running", "processing"].includes(job.state),
-        job.state,
-      );
-      assert.ok(Date.now() - started < 150000);
-      await new Promise((done) => setTimeout(done, 800));
-    }
+    await page
+      .getByText("文件已完成解析并可用于证据检索。")
+      .waitFor({ timeout: 150000 });
     console.log("DOCX indexed", Date.now() - started);
     await button("资料来源").click();
     await page

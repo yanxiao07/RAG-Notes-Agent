@@ -1475,13 +1475,21 @@ export function App() {
   }
 
   async function waitForIngestion(jobId: string) {
-    for (let attempt = 0; attempt < 20; attempt += 1) {
+    // 大型课件在本机建索引可能超过数十秒，等待期间逐步降低查询频率。
+    const deadline = performance.now() + 120_000;
+    let interval = 400;
+    while (performance.now() < deadline) {
       const job = await api.getIngestionJob(jobId);
       if (job.state === "succeeded") return;
-      if (job.state === "failed" || job.state === "cancelled") {
+      if (
+        job.state === "failed" ||
+        job.state === "cancelled" ||
+        job.state === "dead_letter"
+      ) {
         throw new Error(job.errorMessage ?? "文件入库未完成。");
       }
-      await delay(400);
+      await delay(interval);
+      interval = Math.min(interval + 200, 2500);
     }
     throw new Error("文件仍在入库队列中，请稍后刷新资料列表。");
   }

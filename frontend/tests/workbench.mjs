@@ -647,6 +647,31 @@ try {
   await page.getByText("检索消融实验").click();
   await page.getByText("本地交叉编码器").first().waitFor();
   await shot("ablation");
+  await page.route("**/runtime/extensions", (route) =>
+    route.fulfill({
+      json: { chunkers: [{ name: "structured", version: "1.4.0" }] },
+    }),
+  );
+  await page.route("**/documents/upload", (route) =>
+    route.fulfill({
+      status: 202,
+      json: { document: { id: "file1" }, ingestionJob: { id: "job1" } },
+    }),
+  );
+  await page.route("**/ingestion-jobs/job1", (route) =>
+    route.fulfill({
+      json: { state: "dead_letter", errorMessage: "入库已终止" },
+    }),
+  );
+  await page.reload();
+  await page.locator("button.import-source").click();
+  await page.locator("#uploadFile").setInputFiles({
+    name: "test.md",
+    mimeType: "text/markdown",
+    buffer: Buffer.from("test"),
+  });
+  await btn("开始导入").click();
+  await page.getByText("入库已终止").waitFor({ timeout: 3000 });
   assert.deepEqual(errors, []);
   console.log("Workbench passed");
 } finally {

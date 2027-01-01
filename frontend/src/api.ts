@@ -98,7 +98,14 @@ export type KnowledgeTagAssignment = {
 export type IngestionJob = {
   id: string;
   documentId: string;
-  state: "queued" | "running" | "succeeded" | "failed" | "cancelled";
+  state:
+    | "queued"
+    | "claimed"
+    | "running"
+    | "succeeded"
+    | "failed"
+    | "dead_letter"
+    | "cancelled";
   attempts: number;
   errorCode: string | null;
   errorMessage: string | null;
