@@ -69,6 +69,7 @@ export function Notebook({
             " 的 " +
             draft.cards.length +
             " 轮问答整理，经用户提交。",
+          draft.evidenceSnapshot,
         );
         review(data.proposal.id);
         view("预览");

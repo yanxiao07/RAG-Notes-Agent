@@ -192,6 +192,8 @@ def notebook(
         trace.append(f"本地摘录 · {len(turns) - len(points)} 轮")
     budget = 4 if options.find_sources else 0
     cache: dict[str, str] = {}
+    # 快照记录本次整理涉及的来源，是否逐字命中仍由每张卡的核对结果表示。
+    references: dict[tuple[str, str], dict[str, str]] = {}
     cards = []
     sections = []
     gaps = []
@@ -205,9 +207,11 @@ def notebook(
         summary = clean(point.summary) if point else quote
         source = ""
         for c in t.message.citations or []:
-            if len(quote) >= 8 and quote in clean(str(c.get("content", ""))):
+            kind, key = c.get("source_type"), c.get("source_id")
+            if kind in ("note", "document_chunk") and isinstance(key, str) and key:
+                references[kind, key] = {"sourceType": kind, "sourceId": key}
+            if not source and len(quote) >= 8 and quote in clean(str(c.get("content", ""))):
                 source = f"原回答引用 · {c.get('title', '')} {c.get('locator', '')}"
-                break
         if not source and len(quote) >= 8:
             for index, query in enumerate(dict.fromkeys([t.question[:160], quote[:160]])):
                 if not query:
@@ -243,6 +247,10 @@ def notebook(
                 )
                 if hit:
                     source = f"资料原句 · {hit.title} {hit.locator}"
+                    references[hit.source_type, hit.source_id] = {
+                        "sourceType": hit.source_type,
+                        "sourceId": hit.source_id,
+                    }
                     cache[quote] = source
                     break
         if not source:
@@ -279,4 +287,5 @@ def notebook(
         content="\n\n".join([intro, "## 关键问题", *sections, *review]),
         trace=trace,
         cards=cards,
+        evidenceSnapshot=list(references.values())[:20],
     )

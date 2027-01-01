@@ -1030,6 +1030,7 @@ export const api = {
     request<{
       title: string;
       content: string;
+      evidenceSnapshot?: ProposalEvidence[];
       cards: {
         question: string;
         answer: string;

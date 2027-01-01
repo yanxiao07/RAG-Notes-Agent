@@ -355,6 +355,86 @@ try {
     await page.getByText(/本地精排 · BGE/).waitFor({ timeout: 20000 });
     console.log("CrossEncoder real inference + persistence + search OK");
   }
+  if (process.env.COMPILER_DOCX) {
+    assert.equal(process.env.TEST_LOCAL_RERANKER, "1");
+    const fresh = await page.request.post(apiRoot + "/knowledge-bases", {
+      data: { name: "编译原理验收" },
+    });
+    assert.equal(fresh.status(), 201);
+    await page.reload();
+    await page.getByText("编译原理验收", { exact: true }).first().waitFor();
+    await page.locator("button.import-source").click();
+    await page.locator("#uploadFile").setInputFiles(process.env.COMPILER_DOCX);
+    await page.locator("#uploadChunker").selectOption("structured");
+    const uploaded = page.waitForResponse(
+      (r) => r.url().endsWith("/documents/upload"),
+      { timeout: 20000 },
+    );
+    await button("开始导入").click();
+    const upload = await uploaded;
+    assert.equal(upload.status(), 202);
+    const jobId = (await upload.json()).ingestionJob.id;
+    const started = Date.now();
+    for (;;) {
+      const job = await (
+        await page.request.get(apiRoot + "/ingestion-jobs/" + jobId, {
+          timeout: 120000,
+        })
+      ).json();
+      if (job.state === "succeeded") break;
+      assert.ok(
+        ["queued", "pending", "running", "processing"].includes(job.state),
+        job.state,
+      );
+      assert.ok(Date.now() - started < 150000);
+      await new Promise((done) => setTimeout(done, 800));
+    }
+    console.log("DOCX indexed", Date.now() - started);
+    await button("资料来源").click();
+    await page
+      .getByRole("menuitemradio", { name: "仅资料库", exact: true })
+      .click();
+    await page
+      .getByLabel("向问答助手提问")
+      .fill("根据资料说明 LEX 源程序通常分成哪三个部分？");
+    await button("发送问题").click();
+    const citation = page.locator(".sources button").first();
+    await citation.click({ timeout: 90000 });
+    const inspector = page.locator("#review-panel");
+    assert.match(await inspector.innerText(), /辅助定义/);
+    await page.keyboard.press("Escape");
+    await page.reload();
+    await citation.waitFor();
+    console.log("Course citation + original + replay OK");
+    await button("整理成笔记").click();
+    await book.getByText("闭卷回忆", { exact: true }).waitFor();
+    await button("编辑正文").click();
+    await book.getByLabel("笔记标题").fill("词法分析复习");
+    await button("提交提议").click();
+    await button("批准入库").click();
+    await book.getByText("已写入资料与笔记").waitFor({ timeout: 15000 });
+    await page.keyboard.press("Escape");
+    await page.reload();
+    await button("资料与笔记").click();
+    await button("复习 词法分析复习").click();
+    await answer.fill("辅助定义、识别规则和用户子程序");
+    await button("查看答案与来源").click();
+    assert.match(await page.locator(".study-original").innerText(), /LEX/i);
+    await button("已掌握").click();
+    await button("完成").click();
+    await page.reload();
+    await page.clock.setFixedTime(new Date(Date.now() + 86400000));
+    await button("学习中心").click();
+    await button("掌握图谱").click();
+    await button("到期回忆").click();
+    await button("显示笔记").click();
+    assert.match(await page.getByRole("dialog").innerText(), /LEX/i);
+    await button("轻松").click();
+    await button("结束复习").click();
+    await button("复习队列").click();
+    await page.getByText("当前到期 0 / 1").waitFor();
+    console.log("Course notebook + recall + FSRS OK");
+  }
   assert.deepEqual(errors, []);
   console.log("Local BGE real API + browser OK");
 } finally {

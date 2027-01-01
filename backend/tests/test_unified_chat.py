@@ -178,13 +178,22 @@ def test_notebook_replans_partial_draft_and_retrieval(dialog, client, monkeypatc
         return (
             []
             if len(queries) == 1
-            else [SimpleNamespace(title="教材", locator="p1", content="水的化学式为 H2O。")]
+            else [
+                SimpleNamespace(
+                    title="教材",
+                    locator="p1",
+                    content="水的化学式为 H2O。",
+                    source_type="document_chunk",
+                    source_id="abc",
+                )
+            ]
         )
 
     monkeypatch.setattr(RetrievalService, "search", search)
     local = client.post(url, json={"lastOnly": True}).json()
     assert len(local["cards"]) == 1 and not queries and not prompts
     note = client.post(url, json={"useModel": True, "findSources": True}).json()
+    assert note["evidenceSnapshot"] == [{"sourceType": "document_chunk", "sourceId": "abc"}]
     assert len(prompts) == 2 and "第一问" not in prompts[1]
     assert len(set(queries)) >= 2 and len(queries) <= 4
     assert "教材" in note["content"] and "捏造" not in str(note)
