@@ -37,7 +37,9 @@ class EvidenceBudgetBuilder:
             raise ValueError("证据上下文预算不能小于 128 tokens。")
         self.max_tokens = max_tokens
 
-    def build(self, evidences: list[Evidence]) -> tuple[list[Evidence], ContextBudgetStats]:
+    def build(
+        self, evidences: list[Evidence], *, allow_truncation: bool = True
+    ) -> tuple[list[Evidence], ContextBudgetStats]:
         original_characters = sum(len(item.content) for item in evidences)
         original_count = len(evidences)
         selected: list[Evidence] = []
@@ -52,6 +54,8 @@ class EvidenceBudgetBuilder:
             full_cost = estimate_evidence_tokens(evidence)
             candidate = evidence
             if full_cost > remaining_tokens:
+                if not allow_truncation:
+                    continue
                 content_budget = max(64, _tokens_to_characters(remaining_tokens - 24))
                 shortened = truncate_content(evidence.content, content_budget)
                 candidate = replace(evidence, content=shortened)

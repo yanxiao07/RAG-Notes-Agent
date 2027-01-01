@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.agent.contracts import ToolContext
 from app.agent.course_review import resolve_reply, review
+from app.agent.grounded import facets
 from app.agent.llm import (
     OpenAICompatibleLLM,
     PolicyResponseLLM,
@@ -39,6 +40,7 @@ from app.extensions.contracts import ChatTurn, GroundingEvidence, LLMProvider
 from app.rag.cache import build_cache
 from app.rag.citation_check import references, verified_lines
 from app.rag.context_budget import ContextBudgetStats, EvidenceBudgetBuilder
+from app.rag.query_rewrite import choose_strategy
 from app.rag.query_routing import HybridQueryRouter, QueryRoute, RuleQueryRouter
 from app.rag.retrieval import Evidence
 
@@ -351,13 +353,53 @@ class ConversationService:
                 cache=build_cache(settings),
             )
 
-        def search(question: str) -> list[Evidence]:
-            return self.retrieval_service.search(
+        adaptive = (
+            route.requires_rag
+            and settings.adaptive_retrieval_enabled
+            and settings.agentic_rag_enabled
+            and settings.llm_provider == "openai_compatible"
+            and bool(settings.llm_api_key)
+            and self.provider is None
+        )
+        compound = adaptive and bool(facets(question))
+        complex_query = (
+            compound or choose_strategy(question) in {"hyde", "step_back"} or len(question) > 40
+        )
+
+        def search(query: str) -> list[Evidence]:
+            followup = adaptive and query != question
+            # 补检使用轻量原句检索，保留主检索的诊断信息，不重复调用改写或精排模型。
+            retrieval = RetrievalService() if followup else self.retrieval_service
+            config = settings
+            if adaptive:
+                config = settings.model_copy(
+                    update=dict(
+                        reranker_enabled=settings.reranker_enabled
+                        and complex_query
+                        and not followup,
+                        query_rewrite_enabled=settings.query_rewrite_enabled
+                        and not followup
+                        and choose_strategy(query) in {"hyde", "step_back"},
+                        parent_child_enabled=settings.parent_child_enabled
+                        and not followup
+                        and not compound,
+                        reranker_candidate_limit=min(15, settings.reranker_candidate_limit),
+                        dynamic_top_k_enabled=settings.dynamic_top_k_enabled and not followup,
+                        dynamic_top_k_min_candidates=max(
+                            settings.dynamic_top_k_min_candidates,
+                            min(8, settings.dynamic_top_k_max_candidates),
+                        )
+                        if compound and not followup
+                        else settings.dynamic_top_k_min_candidates,
+                    )
+                )
+            return retrieval.search(
                 session,
                 knowledge_base_id=conversation.knowledge_base_id,
                 workspace_id=resolved_workspace_id,
-                query=question,
-                limit=4,
+                query=query,
+                limit=15 if followup else 8 if compound else 5 if adaptive else 4,
+                settings_override=config,
             )
 
         review_detail = ""
@@ -365,12 +407,15 @@ class ConversationService:
         action = "pass"
         answer = route.response_text
         if route.requires_rag:
-            result = review(question, search, settings)
+            result = review(question, search, settings, adaptive=adaptive, effort=reasoning_effort)
             evidence = result.retrieved
             generation_evidence = result.supplied
             context_budget = result.budget
             action = result.action
             review_detail = result.detail
+            if adaptive:
+                strategy = "启用重排" if self.retrieval_service.reranker_name else "跳过重排"
+                review_detail = f"{strategy}；{review_detail}" if review_detail else ""
             coverage = result.coverage
             answer = result.answer
             if action == "clarify" and not evidence:
@@ -384,6 +429,9 @@ class ConversationService:
             ).build([])
         if answer is not None:
             provider = PolicyResponseLLM(answer)
+            if action == "extract":
+                provider.name = "grounded_selection"
+                provider.model_name = settings.llm_model
         else:
             provider = self.provider or build_llm_provider(settings)
         if isinstance(provider, OpenAICompatibleLLM) and reasoning_effort != "auto":
@@ -565,7 +613,7 @@ class ConversationService:
                 "lexical_support": (
                     f"检测到 {diagnostics.answerability_matched_signals} 个有效短语支持"
                 ),
-                "missing_value_evidence":"相关资料缺少所问百分比或版本号，无法确认",
+                "missing_value_evidence": "相关资料缺少所问百分比或版本号，无法确认",
                 "missing_time_evidence": "相关资料缺少所问年份或日期，无法确认",
                 "no_lexical_support": "候选未包含有效实体或短语支持，已转为证据不足拒答",
                 "empty_candidates": "没有候选证据，已转为证据不足拒答",
@@ -889,7 +937,9 @@ def save_report(run: AgentRun, message: ConversationMessage, prepared: PreparedA
         "answerSource": "tool" if prepared.plan_steps else source,
         "planSteps": prepared.plan_steps,
         "reasoningEffort": getattr(prepared.provider, "effort", prepared.requested_effort)
-        if getattr(prepared.provider, "called", False) or prepared.plan_steps
+        if getattr(prepared.provider, "called", False)
+        or prepared.plan_steps
+        or (prepared.provider.name == "grounded_selection" and prepared.usage.calls)
         else None,
         **(run.output_json or {}),
         "messageId": message.id,

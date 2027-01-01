@@ -28,8 +28,9 @@ class Settings(BaseSettings):
     # 生产审批角色映射：workspace_id:actor_id=owner,workspace_id:actor_id=approver。
     workspace_actor_roles: str = ""
     agent_proposal_ttl_seconds: int = Field(default=86_400, ge=300, le=2_592_000)
-    # Bounded Agentic RAG 只对关系/全局问题进行有限步只读检索，所有预算由服务端强制。
+    # Bounded Agentic RAG 对关系、全局和分项问题进行有限步只读检索，所有预算由服务端强制。
     agentic_rag_enabled: bool = True
+    adaptive_retrieval_enabled: bool = True
     agentic_rag_max_steps: int = Field(default=3, ge=1, le=6)
     agentic_rag_min_evidence: int = Field(default=3, ge=1, le=20)
     agentic_rag_token_budget: int = Field(default=6_000, ge=256, le=32_768)

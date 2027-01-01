@@ -5,6 +5,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from time import perf_counter
 
+from app.agent.grounded import facets, select_quotes
 from app.core.config import Settings
 from app.extensions.contracts import ChatTurn
 from app.rag.context_budget import (
@@ -13,7 +14,7 @@ from app.rag.context_budget import (
     estimate_evidence_tokens,
 )
 from app.rag.course_facts import Decision, assess, plan
-from app.rag.retrieval import Evidence
+from app.rag.retrieval import Evidence, fuse_query_evidence
 
 CLARIFICATION = "请明确课程、学期和事项。你问的是报告提交、作业截止还是答辩时间？"
 
@@ -64,12 +65,70 @@ def _render(decision: Decision, supplied: list[Evidence]) -> str:
     return "\n\n".join(lines)
 
 
-def review(query: str, search: Callable[[str], list[Evidence]], settings: Settings) -> Review:
+def review(
+    query: str,
+    search: Callable[[str], list[Evidence]],
+    settings: Settings,
+    *,
+    adaptive: bool = False,
+    effort: str = "auto",
+) -> Review:
     start = perf_counter()
     request = plan(query)
     items = [] if request.ambiguous else search(query)
     decision = assess(query, items)
     builder = EvidenceBudgetBuilder(max_tokens=settings.rag_context_max_tokens)
+    if decision.action == "pass" and adaptive and items:
+        topics = facets(query)
+        initial = {item.locator for item in items}
+        # 主问题保留首条，分项定义各预留一个位置，其余候选沿用多路 RRF 排序。
+        priority = {items[0].locator: items[0]}
+        remaining = settings.agentic_rag_token_budget - estimate_evidence_tokens(items[0])
+        rankings: list[list[Evidence]] = []
+        retries = 0
+        stop = ""
+        for topic in topics:
+            if retries + 1 >= settings.agentic_rag_max_steps or remaining <= 0:
+                stop = "补检预算已用完"
+                break
+            if (perf_counter() - start) * 1000 >= settings.agentic_rag_max_latency_ms:
+                stop = "达到补检时间上限"
+                break
+            retries += 1
+            hits = search(topic)
+            rankings.append(hits)
+            definition = re.compile(
+                re.escape(topic)
+                + r"\s*(?:[（(][^()（）\n]{1,16}[）)])?\s*(?:是|指|表示|定义为|用于|为|[:：])",
+                re.I,
+            )
+            direct = next((hit for hit in hits if definition.search(hit.content)), None)
+            if direct and direct.locator not in priority:
+                priority[direct.locator] = direct
+                remaining -= estimate_evidence_tokens(direct)
+        if rankings:
+            for hit in fuse_query_evidence(rankings, limit=3):
+                if hit.locator not in initial:
+                    priority.setdefault(hit.locator, hit)
+            items = list({**priority, **{item.locator: item for item in items}}.values())
+        # 在问答与 Agent 预算的交集内选句。截断导致的残句不能作为证据。
+        builder = EvidenceBudgetBuilder(
+            max_tokens=min(settings.rag_context_max_tokens, settings.agentic_rag_token_budget)
+        )
+        supplied, stats = builder.build(items, allow_truncation=False)
+        answer, cells = select_quotes(query, topics, supplied, settings, effort)
+        added = sum(e.locator not in initial for e in supplied)
+        coverage = (
+            dict(cells=cells, retried=bool(retries), newSources=added, stop=stop)
+            if topics and cells
+            else None
+        )
+        detail = f"分项补检 {retries} 次，新增 {added} 条；原句核验 " + (
+            f"{sum(c['state'] == 'found' for c in cells)}/{len(cells)}" if cells else "未完成"
+        )
+        if stop:
+            detail += f"；{stop}"
+        return Review(items, supplied, stats, "extract", answer, detail, coverage)
     if decision.action == "pass":
         supplied, stats = builder.build(items)
         return Review(items, supplied, stats, "pass", None, "")

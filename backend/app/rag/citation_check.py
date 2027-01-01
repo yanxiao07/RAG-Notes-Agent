@@ -13,6 +13,13 @@ def references(text: str) -> set[int]:
     return {int(match[1]) for match in _REFERENCE.finditer(text)}
 
 
+def source_sentences(text: str) -> Iterator[str]:
+    for sentence in re.split(r"[。！？!?；;\n]|(?<!\d)\.(?=\s|$)", text):
+        source = re.sub(r"^[-*•]\s+", "", sentence.strip()).rstrip(".")
+        if source and not _REFERENCE.search(source):
+            yield source
+
+
 def _verify(line: str, items: list[Evidence]) -> str | None:
     end = _END.search(line)
     if end is None or int(end[1]) > len(items):
@@ -22,8 +29,7 @@ def _verify(line: str, items: list[Evidence]) -> str | None:
     if not claim or _REFERENCE.search(claim):
         return None
     # 复述不等于蕴含。只放行原文完整句，防止抽掉否定词、条件或量词。
-    for sentence in re.split(r"[。！？!?；;\n]|(?<!\d)\.(?=\s|$)", items[number - 1].content):
-        source = re.sub(r"^[-*•]\s+", "", sentence.strip()).rstrip(".")
+    for source in source_sentences(items[number - 1].content):
         if source and source == claim:
             return f"- {source} [{number}]\n"
     return None
