@@ -1,0 +1,426 @@
+{
+  "model": "qwen4-max",
+  "mode": "fixed",
+  "rows": [
+    {
+      "correct": false,
+      "targets": 2,
+      "covered": 0,
+      "claims": 0,
+      "valid": 0,
+      "refused": true,
+      "retrieved": 2,
+      "reranker": "local_cross_encoder",
+      "action": "openai_compatible",
+      "id": "C2",
+      "usage": {
+        "calls": 1,
+        "reported": 1,
+        "inputTokens": 992,
+        "outputTokens": 160,
+        "totalTokens": 1152
+      },
+      "ms": 11463
+    },
+    {
+      "correct": false,
+      "targets": 3,
+      "covered": 0,
+      "claims": 0,
+      "valid": 0,
+      "refused": true,
+      "retrieved": 3,
+      "reranker": "local_cross_encoder",
+      "action": "openai_compatible",
+      "id": "C4",
+      "usage": {
+        "calls": 1,
+        "reported": 1,
+        "inputTokens": 577,
+        "outputTokens": 93,
+        "totalTokens": 670
+      },
+      "ms": 3823
+    },
+    {
+      "correct": false,
+      "targets": 2,
+      "covered": 0,
+      "claims": 0,
+      "valid": 0,
+      "refused": true,
+      "retrieved": 2,
+      "reranker": "local_cross_encoder",
+      "action": "openai_compatible",
+      "id": "E3",
+      "usage": {
+        "calls": 1,
+        "reported": 1,
+        "inputTokens": 1614,
+        "outputTokens": 341,
+        "totalTokens": 1955
+      },
+      "ms": 8701
+    },
+    {
+      "correct": false,
+      "targets": 3,
+      "covered": 0,
+      "claims": 1,
+      "valid": 1,
+      "refused": false,
+      "retrieved": 3,
+      "reranker": "local_cross_encoder",
+      "action": "openai_compatible",
+      "id": "X1",
+      "usage": {
+        "calls": 1,
+        "reported": 1,
+        "inputTokens": 1160,
+        "outputTokens": 522,
+        "totalTokens": 1682
+      },
+      "ms": 8200
+    },
+    {
+      "correct": false,
+      "targets": 2,
+      "covered": 0,
+      "claims": 0,
+      "valid": 0,
+      "refused": true,
+      "retrieved": 2,
+      "reranker": "local_cross_encoder",
+      "action": "openai_compatible",
+      "id": "X2",
+      "usage": {
+        "calls": 1,
+        "reported": 1,
+        "inputTokens": 512,
+        "outputTokens": 313,
+        "totalTokens": 825
+      },
+      "ms": 7439
+    },
+    {
+      "correct": false,
+      "targets": 3,
+      "covered": 0,
+      "claims": 0,
+      "valid": 0,
+      "refused": true,
+      "retrieved": 3,
+      "reranker": "local_cross_encoder",
+      "action": "openai_compatible",
+      "id": "X3",
+      "usage": {
+        "calls": 1,
+        "reported": 1,
+        "inputTokens": 415,
+        "outputTokens": 272,
+        "totalTokens": 687
+      },
+      "ms": 4443
+    },
+    {
+      "correct": false,
+      "targets": 2,
+      "covered": 0,
+      "claims": 0,
+      "valid": 0,
+      "refused": true,
+      "retrieved": 2,
+      "reranker": "local_cross_encoder",
+      "action": "openai_compatible",
+      "id": "X4",
+      "usage": {
+        "calls": 1,
+        "reported": 1,
+        "inputTokens": 795,
+        "outputTokens": 296,
+        "totalTokens": 1091
+      },
+      "ms": 8137
+    },
+    {
+      "correct": false,
+      "targets": 2,
+      "covered": 1,
+      "claims": 2,
+      "valid": 2,
+      "refused": false,
+      "retrieved": 1,
+      "reranker": "local_cross_encoder",
+      "action": "openai_compatible",
+      "id": "X5",
+      "usage": {
+        "calls": 1,
+        "reported": 1,
+        "inputTokens": 570,
+        "outputTokens": 461,
+        "totalTokens": 1031
+      },
+      "ms": 7456
+    },
+    {
+      "correct": false,
+      "targets": 3,
+      "covered": 0,
+      "claims": 0,
+      "valid": 0,
+      "refused": true,
+      "retrieved": 3,
+      "reranker": "local_cross_encoder",
+      "action": "openai_compatible",
+      "id": "X6",
+      "usage": {
+        "calls": 1,
+        "reported": 1,
+        "inputTokens": 564,
+        "outputTokens": 193,
+        "totalTokens": 757
+      },
+      "ms": 3930
+    },
+    {
+      "correct": true,
+      "targets": 0,
+      "covered": 0,
+      "claims": 0,
+      "valid": 0,
+      "refused": true,
+      "retrieved": 0,
+      "reranker": "local_cross_encoder",
+      "action": "openai_compatible",
+      "id": "N1",
+      "usage": {
+        "calls": 1,
+        "reported": 1,
+        "inputTokens": 1245,
+        "outputTokens": 195,
+        "totalTokens": 1440
+      },
+      "ms": 6752
+    },
+    {
+      "correct": true,
+      "targets": 0,
+      "covered": 0,
+      "claims": 0,
+      "valid": 0,
+      "refused": true,
+      "retrieved": 0,
+      "reranker": "local_cross_encoder",
+      "action": "openai_compatible",
+      "id": "N2",
+      "usage": {
+        "calls": 1,
+        "reported": 1,
+        "inputTokens": 555,
+        "outputTokens": 121,
+        "totalTokens": 676
+      },
+      "ms": 5173
+    },
+    {
+      "correct": true,
+      "targets": 0,
+      "covered": 0,
+      "claims": 0,
+      "valid": 0,
+      "refused": true,
+      "retrieved": 0,
+      "reranker": "local_cross_encoder",
+      "action": "openai_compatible",
+      "id": "N3",
+      "usage": {
+        "calls": 0,
+        "reported": 0,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "totalTokens": 0
+      },
+      "ms": 2351
+    },
+    {
+      "correct": true,
+      "targets": 0,
+      "covered": 0,
+      "claims": 0,
+      "valid": 0,
+      "refused": true,
+      "retrieved": 0,
+      "reranker": "local_cross_encoder",
+      "action": "openai_compatible",
+      "id": "N4",
+      "usage": {
+        "calls": 0,
+        "reported": 0,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "totalTokens": 0
+      },
+      "ms": 2279
+    },
+    {
+      "correct": true,
+      "targets": 0,
+      "covered": 0,
+      "claims": 0,
+      "valid": 0,
+      "refused": true,
+      "retrieved": 0,
+      "reranker": "local_cross_encoder",
+      "action": "openai_compatible",
+      "id": "N5",
+      "usage": {
+        "calls": 1,
+        "reported": 1,
+        "inputTokens": 568,
+        "outputTokens": 122,
+        "totalTokens": 690
+      },
+      "ms": 3997
+    },
+    {
+      "correct": true,
+      "targets": 0,
+      "covered": 0,
+      "claims": 0,
+      "valid": 0,
+      "refused": true,
+      "retrieved": 0,
+      "reranker": "local_cross_encoder",
+      "action": "openai_compatible",
+      "id": "N6",
+      "usage": {
+        "calls": 0,
+        "reported": 0,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "totalTokens": 0
+      },
+      "ms": 1018
+    },
+    {
+      "correct": false,
+      "targets": 2,
+      "covered": 0,
+      "claims": 0,
+      "valid": 0,
+      "refused": true,
+      "retrieved": 2,
+      "reranker": "local_cross_encoder",
+      "action": "openai_compatible",
+      "id": "DB1",
+      "usage": {
+        "calls": 1,
+        "reported": 1,
+        "inputTokens": 623,
+        "outputTokens": 214,
+        "totalTokens": 837
+      },
+      "ms": 5916
+    },
+    {
+      "correct": false,
+      "targets": 2,
+      "covered": 0,
+      "claims": 0,
+      "valid": 0,
+      "refused": true,
+      "retrieved": 2,
+      "reranker": "local_cross_encoder",
+      "action": "openai_compatible",
+      "id": "DB2",
+      "usage": {
+        "calls": 1,
+        "reported": 1,
+        "inputTokens": 598,
+        "outputTokens": 146,
+        "totalTokens": 744
+      },
+      "ms": 5687
+    },
+    {
+      "correct": false,
+      "targets": 3,
+      "covered": 0,
+      "claims": 0,
+      "valid": 0,
+      "refused": true,
+      "retrieved": 3,
+      "reranker": "local_cross_encoder",
+      "action": "openai_compatible",
+      "id": "DB3",
+      "usage": {
+        "calls": 1,
+        "reported": 1,
+        "inputTokens": 566,
+        "outputTokens": 195,
+        "totalTokens": 761
+      },
+      "ms": 5507
+    },
+    {
+      "correct": false,
+      "targets": 2,
+      "covered": 0,
+      "claims": 0,
+      "valid": 0,
+      "refused": true,
+      "retrieved": 2,
+      "reranker": "local_cross_encoder",
+      "action": "openai_compatible",
+      "id": "DB4",
+      "usage": {
+        "calls": 1,
+        "reported": 1,
+        "inputTokens": 821,
+        "outputTokens": 304,
+        "totalTokens": 1125
+      },
+      "ms": 5611
+    },
+    {
+      "correct": true,
+      "targets": 0,
+      "covered": 0,
+      "claims": 0,
+      "valid": 0,
+      "refused": true,
+      "retrieved": 0,
+      "reranker": "local_cross_encoder",
+      "action": "openai_compatible",
+      "id": "DB5",
+      "usage": {
+        "calls": 1,
+        "reported": 1,
+        "inputTokens": 1076,
+        "outputTokens": 111,
+        "totalTokens": 1187
+      },
+      "ms": 6010
+    },
+    {
+      "correct": true,
+      "targets": 0,
+      "covered": 0,
+      "claims": 0,
+      "valid": 0,
+      "refused": true,
+      "retrieved": 0,
+      "reranker": "local_cross_encoder",
+      "action": "openai_compatible",
+      "id": "DB6",
+      "usage": {
+        "calls": 1,
+        "reported": 1,
+        "inputTokens": 633,
+        "outputTokens": 194,
+        "totalTokens": 827
+      },
+      "ms": 6863
+    }
+  ]
+}

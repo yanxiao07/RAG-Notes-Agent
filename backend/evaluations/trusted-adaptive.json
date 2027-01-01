@@ -1,0 +1,447 @@
+{
+  "model": "qwen4-max",
+  "mode": "adaptive",
+  "rows": [
+    {
+      "correct": true,
+      "targets": 2,
+      "covered": 2,
+      "claims": 2,
+      "valid": 2,
+      "refused": false,
+      "retrieved": 2,
+      "reranker": null,
+      "action": "grounded_selection",
+      "verified": true,
+      "id": "C2",
+      "usage": {
+        "calls": 1,
+        "reported": 1,
+        "inputTokens": 1397,
+        "outputTokens": 179,
+        "totalTokens": 1576
+      },
+      "ms": 3703
+    },
+    {
+      "correct": true,
+      "targets": 3,
+      "covered": 3,
+      "claims": 2,
+      "valid": 2,
+      "refused": false,
+      "retrieved": 3,
+      "reranker": null,
+      "action": "grounded_selection",
+      "verified": true,
+      "id": "C4",
+      "usage": {
+        "calls": 1,
+        "reported": 1,
+        "inputTokens": 920,
+        "outputTokens": 138,
+        "totalTokens": 1058
+      },
+      "ms": 3228
+    },
+    {
+      "correct": true,
+      "targets": 2,
+      "covered": 2,
+      "claims": 3,
+      "valid": 3,
+      "refused": false,
+      "retrieved": 2,
+      "reranker": null,
+      "action": "grounded_selection",
+      "verified": true,
+      "id": "E3",
+      "usage": {
+        "calls": 1,
+        "reported": 1,
+        "inputTokens": 1615,
+        "outputTokens": 269,
+        "totalTokens": 1884
+      },
+      "ms": 4458
+    },
+    {
+      "correct": true,
+      "targets": 3,
+      "covered": 3,
+      "claims": 8,
+      "valid": 8,
+      "refused": false,
+      "retrieved": 3,
+      "reranker": "local_cross_encoder",
+      "action": "grounded_selection",
+      "verified": true,
+      "id": "X1",
+      "usage": {
+        "calls": 1,
+        "reported": 1,
+        "inputTokens": 2320,
+        "outputTokens": 249,
+        "totalTokens": 2569
+      },
+      "ms": 15539
+    },
+    {
+      "correct": true,
+      "targets": 2,
+      "covered": 2,
+      "claims": 3,
+      "valid": 3,
+      "refused": false,
+      "retrieved": 2,
+      "reranker": "local_cross_encoder",
+      "action": "grounded_selection",
+      "verified": true,
+      "id": "X2",
+      "usage": {
+        "calls": 1,
+        "reported": 1,
+        "inputTokens": 3351,
+        "outputTokens": 465,
+        "totalTokens": 3816
+      },
+      "ms": 17164
+    },
+    {
+      "correct": true,
+      "targets": 3,
+      "covered": 3,
+      "claims": 4,
+      "valid": 4,
+      "refused": false,
+      "retrieved": 3,
+      "reranker": "local_cross_encoder",
+      "action": "grounded_selection",
+      "verified": true,
+      "id": "X3",
+      "usage": {
+        "calls": 1,
+        "reported": 1,
+        "inputTokens": 1929,
+        "outputTokens": 242,
+        "totalTokens": 2171
+      },
+      "ms": 9022
+    },
+    {
+      "correct": true,
+      "targets": 2,
+      "covered": 2,
+      "claims": 2,
+      "valid": 2,
+      "refused": false,
+      "retrieved": 2,
+      "reranker": "local_cross_encoder",
+      "action": "grounded_selection",
+      "verified": true,
+      "id": "X4",
+      "usage": {
+        "calls": 1,
+        "reported": 1,
+        "inputTokens": 3491,
+        "outputTokens": 374,
+        "totalTokens": 3865
+      },
+      "ms": 11841
+    },
+    {
+      "correct": true,
+      "targets": 2,
+      "covered": 2,
+      "claims": 4,
+      "valid": 4,
+      "refused": false,
+      "retrieved": 2,
+      "reranker": "local_cross_encoder",
+      "action": "grounded_selection",
+      "verified": true,
+      "id": "X5",
+      "usage": {
+        "calls": 1,
+        "reported": 1,
+        "inputTokens": 1937,
+        "outputTokens": 306,
+        "totalTokens": 2243
+      },
+      "ms": 10766
+    },
+    {
+      "correct": true,
+      "targets": 3,
+      "covered": 3,
+      "claims": 3,
+      "valid": 3,
+      "refused": false,
+      "retrieved": 3,
+      "reranker": "local_cross_encoder",
+      "action": "grounded_selection",
+      "verified": true,
+      "id": "X6",
+      "usage": {
+        "calls": 1,
+        "reported": 1,
+        "inputTokens": 3156,
+        "outputTokens": 207,
+        "totalTokens": 3363
+      },
+      "ms": 9912
+    },
+    {
+      "correct": true,
+      "targets": 0,
+      "covered": 0,
+      "claims": 0,
+      "valid": 0,
+      "refused": true,
+      "retrieved": 0,
+      "reranker": null,
+      "action": "grounded_selection",
+      "verified": true,
+      "id": "N1",
+      "usage": {
+        "calls": 1,
+        "reported": 1,
+        "inputTokens": 988,
+        "outputTokens": 54,
+        "totalTokens": 1042
+      },
+      "ms": 1952
+    },
+    {
+      "correct": true,
+      "targets": 0,
+      "covered": 0,
+      "claims": 0,
+      "valid": 0,
+      "refused": true,
+      "retrieved": 0,
+      "reranker": null,
+      "action": "grounded_selection",
+      "verified": true,
+      "id": "N2",
+      "usage": {
+        "calls": 1,
+        "reported": 1,
+        "inputTokens": 1344,
+        "outputTokens": 24,
+        "totalTokens": 1368
+      },
+      "ms": 2353
+    },
+    {
+      "correct": true,
+      "targets": 0,
+      "covered": 0,
+      "claims": 0,
+      "valid": 0,
+      "refused": true,
+      "retrieved": 0,
+      "reranker": null,
+      "action": "openai_compatible",
+      "verified": true,
+      "id": "N3",
+      "usage": {
+        "calls": 0,
+        "reported": 0,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "totalTokens": 0
+      },
+      "ms": 440
+    },
+    {
+      "correct": true,
+      "targets": 0,
+      "covered": 0,
+      "claims": 0,
+      "valid": 0,
+      "refused": true,
+      "retrieved": 0,
+      "reranker": null,
+      "action": "openai_compatible",
+      "verified": true,
+      "id": "N4",
+      "usage": {
+        "calls": 0,
+        "reported": 0,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "totalTokens": 0
+      },
+      "ms": 458
+    },
+    {
+      "correct": true,
+      "targets": 0,
+      "covered": 0,
+      "claims": 0,
+      "valid": 0,
+      "refused": true,
+      "retrieved": 0,
+      "reranker": null,
+      "action": "grounded_selection",
+      "verified": true,
+      "id": "N5",
+      "usage": {
+        "calls": 1,
+        "reported": 1,
+        "inputTokens": 1497,
+        "outputTokens": 35,
+        "totalTokens": 1532
+      },
+      "ms": 2128
+    },
+    {
+      "correct": true,
+      "targets": 0,
+      "covered": 0,
+      "claims": 0,
+      "valid": 0,
+      "refused": true,
+      "retrieved": 0,
+      "reranker": null,
+      "action": "grounded_selection",
+      "verified": true,
+      "id": "N6",
+      "usage": {
+        "calls": 1,
+        "reported": 1,
+        "inputTokens": 737,
+        "outputTokens": 15,
+        "totalTokens": 752
+      },
+      "ms": 1781
+    },
+    {
+      "correct": true,
+      "targets": 2,
+      "covered": 2,
+      "claims": 2,
+      "valid": 2,
+      "refused": false,
+      "retrieved": 2,
+      "reranker": "local_cross_encoder",
+      "action": "grounded_selection",
+      "verified": true,
+      "id": "DB1",
+      "usage": {
+        "calls": 1,
+        "reported": 1,
+        "inputTokens": 1799,
+        "outputTokens": 37,
+        "totalTokens": 1836
+      },
+      "ms": 9707
+    },
+    {
+      "correct": true,
+      "targets": 2,
+      "covered": 2,
+      "claims": 1,
+      "valid": 1,
+      "refused": false,
+      "retrieved": 2,
+      "reranker": null,
+      "action": "grounded_selection",
+      "verified": true,
+      "id": "DB2",
+      "usage": {
+        "calls": 1,
+        "reported": 1,
+        "inputTokens": 888,
+        "outputTokens": 20,
+        "totalTokens": 908
+      },
+      "ms": 1823
+    },
+    {
+      "correct": true,
+      "targets": 3,
+      "covered": 3,
+      "claims": 1,
+      "valid": 1,
+      "refused": false,
+      "retrieved": 3,
+      "reranker": null,
+      "action": "grounded_selection",
+      "verified": true,
+      "id": "DB3",
+      "usage": {
+        "calls": 1,
+        "reported": 1,
+        "inputTokens": 660,
+        "outputTokens": 24,
+        "totalTokens": 684
+      },
+      "ms": 1500
+    },
+    {
+      "correct": true,
+      "targets": 2,
+      "covered": 2,
+      "claims": 3,
+      "valid": 3,
+      "refused": false,
+      "retrieved": 2,
+      "reranker": "local_cross_encoder",
+      "action": "grounded_selection",
+      "verified": true,
+      "id": "DB4",
+      "usage": {
+        "calls": 1,
+        "reported": 1,
+        "inputTokens": 996,
+        "outputTokens": 30,
+        "totalTokens": 1026
+      },
+      "ms": 8151
+    },
+    {
+      "correct": true,
+      "targets": 0,
+      "covered": 0,
+      "claims": 0,
+      "valid": 0,
+      "refused": true,
+      "retrieved": 0,
+      "reranker": null,
+      "action": "grounded_selection",
+      "verified": true,
+      "id": "DB5",
+      "usage": {
+        "calls": 1,
+        "reported": 1,
+        "inputTokens": 1638,
+        "outputTokens": 19,
+        "totalTokens": 1657
+      },
+      "ms": 1768
+    },
+    {
+      "correct": true,
+      "targets": 0,
+      "covered": 0,
+      "claims": 0,
+      "valid": 0,
+      "refused": true,
+      "retrieved": 0,
+      "reranker": null,
+      "action": "grounded_selection",
+      "verified": true,
+      "id": "DB6",
+      "usage": {
+        "calls": 1,
+        "reported": 1,
+        "inputTokens": 2072,
+        "outputTokens": 56,
+        "totalTokens": 2128
+      },
+      "ms": 2028
+    }
+  ]
+}
