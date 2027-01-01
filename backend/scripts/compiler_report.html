@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>编译原理 · 证据检索实验</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #f6f7f4;
+      color: #1b302d;
+      font:
+        15px/1.65 "Microsoft YaHei",
+        sans-serif;
+      font-variant-numeric: tabular-nums;
+    }
+    main {
+      max-width: 1140px;
+      margin: auto;
+      padding: 40px 28px;
+    }
+    header,
+    nav,
+    .tools {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    header {
+      border-bottom: 1px solid #bdcbc6;
+      padding-bottom: 14px;
+      color: #056454;
+      font-weight: bold;
+      letter-spacing: 1.5px;
+    }
+    h1 {
+      font-size: clamp(26px, 4vw, 40px);
+      margin: 26px 0 0;
+      letter-spacing: -1px;
+    }
+    h2 {
+      font-size: 21px;
+      margin: 0;
+    }
+    p {
+      color: #495f59;
+      margin: 7px 0 18px;
+    }
+    button,
+    input,
+    select,
+    a {
+      background: white;
+      border: 1px solid #b8ccc6;
+      color: #174f44;
+      padding: 8px 13px;
+      font: inherit;
+      border-radius: 8px;
+      cursor: pointer;
+      text-decoration: none;
+      max-width: 100%;
+    }
+    button[aria-pressed="true"],
+    button:hover,
+    a:hover {
+      background: #095c50;
+      color: white;
+    }
+    section {
+      padding: 25px 0;
+      border-top: 1px solid #cdd8d4;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 15px;
+      margin: 22px 0;
+    }
+    .grid article {
+      padding: 14px 19px;
+      background: #e3eee9;
+      border-radius: 10px;
+    }
+    .grid article:last-child {
+      background: #f6ebd7;
+    }
+    b {
+      font-size: 28px;
+      display: block;
+    }
+    small {
+      font-size: 13px;
+      color: #485955;
+    }
+    .scroll {
+      overflow: auto;
+      margin: 14px 0;
+      background: white;
+      border-radius: 10px;
+      border: 1px solid #d7dfdc;
+    }
+    table {
+      width: 100%;
+      white-space: nowrap;
+      text-align: right;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+    th,
+    td {
+      padding: 12px;
+      border-bottom: 1px solid #e4e9e7;
+    }
+    tr:last-child td {
+      border: 0;
+    }
+    th {
+      font-size: 13px;
+      background: #e8eeeb;
+    }
+    td:first-child,
+    th:first-child {
+      text-align: left;
+    }
+    td.bar {
+      min-width: 176px;
+      position: relative;
+      text-align: right;
+    }
+    i {
+      display: block;
+      height: 9px;
+      background: #13806b;
+      border-radius: 2px;
+    }
+    span.track {
+      position: absolute;
+      top: 44%;
+      left: 11px;
+      right: 72px;
+      background: #ebefec;
+    }
+    #cases td:nth-child(2) {
+      white-space: normal;
+      min-width: 225px;
+      text-align: left;
+    }
+    #cases td:nth-child(1) {
+      font-weight: bold;
+    }
+    .good {
+      color: #006553;
+    }
+    .bad {
+      color: #93381c;
+    }
+    .tools {
+      justify-content: flex-start;
+    }
+    footer {
+      font-size: 13px;
+      color: #51625d;
+    }
+    #count {
+      margin-left: auto;
+    }
+    @media (max-width: 760px) {
+      main {
+        padding: 18px 14px;
+      }
+      .grid {
+        grid-template-columns: 1fr;
+        gap: 7px;
+      }
+      .grid article {
+        padding: 10px 14px;
+      }
+      b {
+        display: inline;
+        font-size: 20px;
+        margin-right: 12px;
+      }
+      .grid small {
+        display: block;
+      }
+    }
+    @page {
+      size: A4 landscape;
+      margin: 8mm;
+    }
+    @media print {
+      * {
+        print-color-adjust: exact;
+      }
+      body {
+        background: white;
+        font-size: 12px;
+        line-height: 1.42;
+      }
+      main {
+        padding: 0;
+      }
+      header {
+        padding-bottom: 5px;
+      }
+      h1 {
+        margin-top: 6px;
+        font-size: 28px;
+      }
+      header nav,
+      nav div,
+      .tools,
+      #details {
+        display: none;
+      }
+      section {
+        padding: 7px 0;
+      }
+      .grid {
+        margin: 7px 0;
+      }
+      .grid article,
+      td,
+      th {
+        padding: 5px 7px;
+      }
+      p {
+        margin: 5px 0;
+      }
+      .scroll {
+        overflow: visible;
+        margin: 8px 0;
+      }
+      table {
+        font-size: 13px;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      RAG NOTES　 /　课程实验 13
+      <nav>
+        <a href="compiler-details.csv" download>逐题 CSV</a
+        ><button onclick="print()">打印对照页</button>
+      </nav>
+    </header>
+    <h1>编译原理 · 哪种方案能找全证据？</h1>
+    <p>
+      1 份真实 DOCX，覆盖 6 章。30 道有答案题中，6 道需要两段证据。另设 6
+      道无答案题。
+    </p>
+    <div class="grid" id="stats"></div>
+    <section>
+      <nav>
+        <h2>五种方案，同一份题集</h2>
+        <div>
+          <button id="old">整改前</button> <button id="mid">首次改动</button>
+          <button id="new">整改后</button>
+        </div>
+      </nav>
+      <p id="info"></p>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>方案</th>
+              <th>首位命中</th>
+              <th>Recall@5</th>
+              <th>MRR@5</th>
+              <th>找全 / 30</th>
+              <th>拦截 / 6</th>
+              <th>误拒 / 30</th>
+              <th>中位 ms</th>
+              <th>P95 ms</th>
+            </tr>
+          </thead>
+          <tbody id="scores"></tbody>
+        </table>
+      </div>
+      <small
+        >按标注段落完整出现计分，先逐题计算再平均。MRR@5
+        取前五中首个相关段落名次的倒数，未命中计零。找全指前五覆盖全部参照段落。前三项及找全均在门禁前统计。拦截统计无答案题，误拒统计有答案题。</small
+      >
+    </section>
+    <section>
+      <h2>为什么重排也会漏掉证据？</h2>
+      <p id="pool"></p>
+      <small
+        >本机 CPU
+        单轮热身后计时，包含检索和排序，不含建库、门禁及生成。规则和交叉编码器共用同一混合候选池。计时受后台负载影响。题集由课程资料改写，未独立盲测，不能据此推断回答正确率或其他课程表现。</small
+      >
+    </section>
+    <section id="details">
+      <h2>逐题核对</h2>
+      <p>
+        单元格给出每段证据在前 15
+        名中的首现位置，短横线表示未入池。无答案题显示门禁行为。
+      </p>
+      <div class="tools">
+        <input
+          id="query"
+          placeholder="搜索题号、题型或关键词"
+          aria-label="查找题目"
+        /><select aria-label="筛选结果" id="filter">
+          <option value="all">所有题目</option>
+          <option value="change">交叉重排改变覆盖率</option>
+          <option value="miss">交叉重排未找全</option>
+          <option value="neg">无答案题</option></select
+        ><small id="count" aria-live="polite"></small>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>题号</th>
+              <th>问题</th>
+              <th>关键词</th>
+              <th>向量</th>
+              <th>混合</th>
+              <th>规则</th>
+              <th>交叉</th>
+            </tr>
+          </thead>
+          <tbody id="cases"></tbody>
+        </table>
+      </div>
+    </section>
+    <footer>
+      编译原理作业与课后习题复习资料　·　BGE-small-zh-v1.5　·　SQLite　·　离线评测
+    </footer>
+  </main>
+  <script type="application/json" id="report">
+    { "report_placeholder": true }
+  </script>
+  <script>
+    const { runs, questions, labels } = JSON.parse(
+      document.getElementById("report").textContent,
+    );
+    const el = (id) => document.getElementById(id),
+      pct = (x) => (x * 100).toFixed(1) + "%",
+      keys = Object.keys(labels);
+    let active = 2;
+    function render(index) {
+      active = index;
+      const run = runs[index],
+        { hybrid: h, cross: c } = run.summary;
+      el("new").setAttribute("aria-pressed", index === 2);
+      el("mid").setAttribute("aria-pressed", index === 1);
+      el("old").setAttribute("aria-pressed", index === 0);
+      el("info").textContent =
+        "结构化切块 v" +
+        run.chunker +
+        "　 · 　" +
+        run.chunks +
+        " 块　 · 　最长 " +
+        run.longest +
+        " 字符　 · 　标注段落缺失 " +
+        run.missing.length +
+        " 个";
+      el("stats").innerHTML = [
+        [pct(c.recall5), "交叉重排召回率", "混合检索 " + pct(h.recall5)],
+        [
+          c.complete5 + " / 30",
+          "交叉重排找全题数",
+          "通过门禁且找全 " + c.passed_complete5 + " 题",
+        ],
+        [
+          (c.median_ms / 1000).toFixed(2) + " 秒",
+          "交叉重排中位耗时",
+          "混合检索 " + h.median_ms + " ms",
+        ],
+      ]
+        .map(
+          ([v, t, s]) =>
+            "<article><b>" +
+            v +
+            "</b>" +
+            t +
+            "<br><small>" +
+            s +
+            "</small></article>",
+        )
+        .join("");
+      el("scores").innerHTML = keys
+        .map((k) => {
+          const r = run.summary[k];
+          return (
+            "<tr><td>" +
+            labels[k] +
+            "</td><td>" +
+            pct(r.top1) +
+            '</td><td class="bar"><span class="track"><i style="width:' +
+            pct(r.recall5) +
+            '"></i></span>' +
+            pct(r.recall5) +
+            "</td>" +
+            [
+              r.mrr5.toFixed(3),
+              r.complete5,
+              r.refused,
+              r.false_reject,
+              r.median_ms,
+              r.p95_ms,
+            ]
+              .map((x) => "<td>" + x + "</td>")
+              .join("") +
+            "</tr>"
+          );
+        })
+        .join("");
+      el("pool").textContent =
+        "混合检索的 Recall@15 为 " +
+        pct(h.recall15) +
+        "。重排只能调整这 15 个候选的顺序。交叉重排把 Recall@5 从 " +
+        pct(h.recall5) +
+        " 调整到 " +
+        pct(c.recall5) +
+        "，仍有 " +
+        (30 - c.complete5) +
+        " 题未找全。";
+      details();
+    }
+    function details() {
+      const data = runs[active].results,
+        tbody = el("cases"),
+        mode = el("filter").value;
+      tbody.replaceChildren();
+      const found = (r) => r.ranks.filter((n) => n > 0 && n <= 5).length;
+      questions.forEach((q, i) => {
+        const x = data.cross[i],
+          n = x.ranks.length;
+        if (
+          ![q.id, q.kind, q.query]
+            .join(" ")
+            .toLowerCase()
+            .includes(el("query").value.trim().toLowerCase())
+        )
+          return;
+        if (
+          (mode === "neg" && n) ||
+          (mode === "change" && found(x) === found(data.hybrid[i])) ||
+          (mode === "miss" && found(x) === n)
+        )
+          return;
+        const row = tbody.insertRow();
+        row.insertCell().textContent = q.id;
+        row.insertCell().textContent = q.query;
+        for (const k of keys) {
+          const r = data[k][i],
+            cell = row.insertCell();
+          cell.textContent = n
+            ? r.ranks.map((v) => v || "—").join(" / ")
+            : r.allow
+              ? "放行"
+              : "拦截";
+          cell.className = (n ? found(r) === n : !r.allow) ? "good" : "bad";
+        }
+      });
+      el("count").textContent = tbody.rows.length + " 道题";
+    }
+    el("old").onclick = () => render(0);
+    el("mid").onclick = () => render(1);
+    el("new").onclick = () => render(2);
+    el("query").oninput = details;
+    el("filter").onchange = details;
+    render(2);
+  </script>
+</html>

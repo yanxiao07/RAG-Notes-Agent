@@ -1,5 +1,7 @@
 # RAG Notes Agent
 
+[第十三阶段 · 真实课程验收与五组检索对照](docs/33-compiler-acceptance.md)
+
 [第十二阶段 · 工程质量与回归结果](docs/32-engineering-quality.md)
 
 [第十一阶段演示 · 掌握图谱与个性化教学](docs/31-mastery.md)
