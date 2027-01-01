@@ -97,7 +97,7 @@
   background: #e2f1ea;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .picker-menu {
+  .picker-menu[data-state="open"] {
     animation: picker-open 0.13s ease-out;
   }
   @keyframes picker-open {

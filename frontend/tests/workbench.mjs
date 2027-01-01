@@ -239,6 +239,9 @@ try {
     .waitFor();
   await shot("source-menu");
   await page.keyboard.press("Escape");
+  await page
+    .getByRole("menu", { name: "资料来源" })
+    .waitFor({ state: "detached" });
   await btn("思考强度").focus();
   await page.keyboard.press("Enter");
   await page.getByRole("menuitemradio", { name: "深入思考" }).waitFor();
@@ -248,7 +251,9 @@ try {
     .waitFor();
   await shot("effort-menu");
   await page.keyboard.press("Escape");
-  await page.getByRole("menu").waitFor({ state: "detached" });
+  await page
+    .getByRole("menu", { name: "思考强度" })
+    .waitFor({ state: "detached" });
   const menu = page.getByRole("menu", { name: "资料来源" });
   for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 820 });
