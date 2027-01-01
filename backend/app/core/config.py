@@ -31,6 +31,8 @@ class Settings(BaseSettings):
     # Bounded Agentic RAG 对关系、全局和分项问题进行有限步只读检索，所有预算由服务端强制。
     agentic_rag_enabled: bool = True
     adaptive_retrieval_enabled: bool = True
+    synthesis_enabled: bool = True
+    synthesis_evidence_tokens: int = Field(default=850, ge=128, le=32768)
     agentic_rag_max_steps: int = Field(default=3, ge=1, le=6)
     agentic_rag_min_evidence: int = Field(default=3, ge=1, le=20)
     agentic_rag_token_budget: int = Field(default=6_000, ge=256, le=32_768)

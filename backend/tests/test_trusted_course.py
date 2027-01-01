@@ -66,7 +66,7 @@ def test_followup_budget_and_duplicate_sources(monkeypatch):
         import json
 
         passages = json.loads(messages[1]["content"])["passages"]
-        return grounded.Selection(groups=[[1], [2] if len(passages) > 1 else []])
+        return grounded.Selection(groups=[[1], [2] if len(passages.splitlines()) > 1 else []])
 
     monkeypatch.setattr(grounded, "structured", select)
     result = course_review.review(query, search, Settings(agentic_rag_max_steps=2), adaptive=True)
