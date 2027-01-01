@@ -16,8 +16,12 @@ _CJK_SEQUENCE = re.compile(r"[\u4e00-\u9fff]+")
 _YEAR = re.compile(r"(?<!\d)\d{4}(?!\d)|[零〇一二三四五六七八九]{4}年")
 _DAY = re.compile(
     r"[\d一二三四五六七八九十]{1,3}\s*月\s*[\d一二三四五六七八九十]{1,3}\s*[日号]"
-    r"|(?<!\d)\d{1,2}[-./]\d{1,2}(?!\d)"
+    # 裸的 1.2、3-4、1/2 常是章节、习题编号或分数。
+    r"|(?:(?<!\d)\d{4}[-./]|(?:日期|截止|安排在|定于|时间)[:：为是到在\s]*)"
+    r"(?:0?[1-9]|1[0-2])[-./](?:0?[1-9]|[12]\d|3[01])(?!\d)"
 )
+_PERCENT = re.compile(r"\d\s*[%％]|百分之[零〇一二三四五六七八九十百点\d]")
+_VERSION = re.compile(r"(?i)(?:\bv|版本号?[是为:：\s]*v?)\d+|\b\d+\.\d+\.\d+\b")
 _GENERIC_SIGNALS = frozenset(
     {
         "什么",
@@ -77,18 +81,29 @@ class RetrievalAnswerabilityGate:
             return AnswerabilityDecision(True, "insufficient_query_signals", 0)
         corpus = "\n".join(f"{item.title}\n{item.content}".lower() for item in evidences)
         matched = sum(signal in corpus for signal in signals)
-        # 只对明确询问年份或月日的局部问题加约束，不能用另一篇无关资料的日期补足。
+        # 明确询问数值时，数值与主题信号必须在同一份证据中。
         required = None
         if re.search("几月几[日号]|哪月哪[日号]", query):
             required = _DAY
         elif re.search("哪一年|哪年|何年", query):
             required = _YEAR
-        if matched and required and not any(
-            required.search(item.content)
-            and any(signal in (item.title + "\n" + item.content).lower() for signal in signals)
-            for item in evidences
+        elif re.search("百分之几|百分比是?多少", query):
+            required = _PERCENT
+        elif re.search("版本号[为是]?多少|哪个版本号", query):
+            required = _VERSION
+        if (
+            matched
+            and required
+            and not any(
+                required.search(item.content)
+                and any(signal in (item.title + "\n" + item.content).lower() for signal in signals)
+                for item in evidences
+            )
         ):
-            return AnswerabilityDecision(False, "missing_time_evidence", matched)
+            reason = (
+                "missing_time_evidence" if required in (_DAY, _YEAR) else "missing_value_evidence"
+            )
+            return AnswerabilityDecision(False, reason, matched)
         if matched:
             return AnswerabilityDecision(True, "lexical_support", matched)
         return AnswerabilityDecision(False, "no_lexical_support", 0)

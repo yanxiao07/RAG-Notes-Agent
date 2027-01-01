@@ -60,3 +60,20 @@ def test_explicit_time_questions_require_time_in_relevant_body() -> None:
     assert not accepts("课程报告几月几日截止？", "课程报告应包含实验结果。")
     assert accepts("课程报告几月几日截止？", "课程报告截止日期为6月18日。")
     assert accepts("课程报告几月几日截止？", "课程报告须于2026-06-18前提交。")
+
+
+def test_numeric_questions_require_a_value_not_section_labels():
+    def accepts(q: str, text: str) -> bool:
+        return RetrievalAnswerabilityGate.decide(
+            query=q, evidences=[evidence(text)], enabled=True, query_profile="local"
+        ).is_answerable
+
+    assert not accepts("课程考核几月几号？", "1.2 课程考核，练习 3-4，占 1/2。")
+    assert accepts("课程考核几月几号？", "课程考核日期为 6/18。")
+    assert not accepts("作业占百分之几？", "作业 1 共 50 题。")
+    assert accepts("作业占百分之几？", "作业占百分之三十。")
+    assert accepts("作业占百分之几？", "作业占 30%。")
+    assert not accepts("软件包的版本号是多少？", "软件包安装方法见 2.1 节。")
+    assert accepts("软件包的版本号是多少？", "软件包版本为 2.1。")
+    assert accepts("软件包的版本号是多少？", "软件包 v2.1.3")
+    assert accepts("版本号是什么概念？", "版本号代表软件的发行标识。")
