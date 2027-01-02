@@ -63,7 +63,7 @@ docker compose up -d --build
 - **整理长回答**　通用对话可分段写作。默认最多追加两次生成请求，共享分章与续写预算。每次请求可能计费，可用 `APP_LLM_AUTO_CONTINUATIONS=0` 关闭自动续写。
 - **带走学习成果**　放大图解、导出图表，或将文稿下载为 Markdown。草稿仅保存在当前浏览器，请在清理站点数据前导出。
 
-> 上述工作台更新已进入 main，尚未包含在 v0.2.0 安装包中。从源码升级前先备份数据库，开发环境在 backend 目录运行 `uv run alembic upgrade head`。
+> 以上工作台功能自 [v0.3.0](https://github.com/yanxiao07/RAG-Notes-Agent/releases/tag/v0.3.0) 提供。从源码升级前先备份数据库，开发环境在 backend 目录运行 `uv run alembic upgrade head`。
 
 ## 从资料到复习
 
